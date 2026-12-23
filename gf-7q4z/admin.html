@@ -56,7 +56,12 @@ input{background:rgba(18,10,58,.7);border:2px solid var(--cyan);padding:10px;min
   var FL = { rapide: 'TRÈS RAPIDE', regulier: 'RYTHME DE MACHINE', serre: 'TAPS TRÈS SERRÉS', synthetique: 'TAPS SIMULÉS', doigts: 'PLUSIEURS DOIGTS', non_arme: 'HORLOGE NON LANCÉE', visee: 'VISÉE DE MACHINE', ralenti: 'PARTIE AU RALENTI', ancien_client: 'ANCIENNE VERSION' };
   function $(id) { return document.getElementById(id); }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function fr(ms) { return (ms / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
+  function temps(ms) {
+    if (ms < 1e5) return (ms / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    var q = Math.floor(ms / 1000), m = Math.floor(q / 60), h = Math.floor(m / 60), j = Math.floor(h / 24), z = function (n) { return (n < 10 ? '0' : '') + n; };
+    return j ? j + ' j ' + h % 24 + ' h' : h ? h + ' h ' + z(m % 60) : m + ' min ' + z(q % 60);
+  }
+  function fr(ms, u) { return temps(ms) + (ms < 1e5 ? u || '' : ''); }
   try { KEY = localStorage.getItem('gv_admin') || ''; } catch (e) { KEY = ''; }
   function call(body, cb) {
     fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ key: KEY, grp: GRP }, body)) })
@@ -85,7 +90,7 @@ input{background:rgba(18,10,58,.7);border:2px solid var(--cyan);padding:10px;min
       ? '<button class="ok" data-a="ok" data-id="' + r.id + '">VALIDER</button><button class="no" data-a="rejected" data-id="' + r.id + '">REFUSER</button>'
       : '<button class="no" data-a="rejected" data-id="' + r.id + '">RETIRER CE TEMPS</button>';
     btn += r.banned ? '' : '<button class="no" data-ban="' + esc(r.name) + '">BANNIR LE PSEUDO</button>';
-    return '<div class="card"><div class="row"><span class="nm">' + esc(r.name) + '</span><span class="tm">' + fr(r.time_ms) + ' S</span><span class="g">' + esc(when) + '</span></div>'
+    return '<div class="card"><div class="row"><span class="nm">' + esc(r.name) + '</span><span class="tm">' + fr(r.time_ms, ' S') + '</span><span class="g">' + esc(when) + '</span></div>'
       + '<div class="st" style="color:' + (r.contacts && r.contacts.length ? 'var(--ok)' : 'var(--mute)') + '">' + (r.contacts && r.contacts.length ? 'CONTACT : ' + esc(r.contacts.join(' · ')) : 'SANS CONTACT') + '</div>'
       + (fl ? '<div class="flags">' + fl + '</div>' : '') + '<div class="st">' + esc(stats(r.stats)) + '</div>' + (r.ua ? '<div class="st">' + esc(r.ua) + '</div>' : '')
       + '<div class="bar">' + btn + '</div></div>';

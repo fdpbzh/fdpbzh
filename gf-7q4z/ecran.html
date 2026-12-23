@@ -71,7 +71,12 @@ li.new{animation:flash 1.2s steps(2) 4}
   var GAME = location.href.split('#')[0].replace(/ecran\.html.*$/, '') + (CODE ? '#' + CODE : '');
   var seen = {}, first = true;
   function $(id) { return document.getElementById(id); }
-  function fr(ms) { return (ms / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
+  function temps(ms) {
+    if (ms < 1e5) return (ms / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    var q = Math.floor(ms / 1000), m = Math.floor(q / 60), h = Math.floor(m / 60), j = Math.floor(h / 24), z = function (n) { return (n < 10 ? '0' : '') + n; };
+    return j ? j + ' j ' + h % 24 + ' h' : h ? h + ' h ' + z(m % 60) : m + ' min ' + z(q % 60);
+  }
+  function fr(ms, u) { return temps(ms) + (ms < 1e5 ? u || '' : ''); }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   $('url').textContent = GAME.replace(/^https?:\/\//, '').replace(/\/$/, '');
   if (GRP === 'test') $('tag').textContent = 'MODE TEST · CLASSEMENT DU GROUPE';
@@ -84,8 +89,8 @@ li.new{animation:flash 1.2s steps(2) 4}
     }).join('') : '<li class="empty">PERSONNE ENCORE. À TOI !</li>';
     if (first) top.forEach(function (r) { seen[r.name + ':' + r.time_ms] = 1; });
     first = false;
-    $('day').innerHTML = d.day ? esc(d.day.name) + ' · <span class="v">' + fr(d.day.time_ms) + ' S</span>' + (d.day.wait ? '<small class="wait">EN ATTENTE DE VALIDATION</small>' : '') : 'PAS ENCORE DE TEMPS AUJOURD’HUI';
-    $('worst').innerHTML = d.worst ? esc(d.worst.name) + ' · <span class="v">' + fr(d.worst.time_ms) + ' S</span>' : '—';
+    $('day').innerHTML = d.day ? esc(d.day.name) + ' · <span class="v">' + fr(d.day.time_ms, ' S') + '</span>' + (d.day.wait ? '<small class="wait">EN ATTENTE DE VALIDATION</small>' : '') : 'PAS ENCORE DE TEMPS AUJOURD’HUI';
+    $('worst').innerHTML = d.worst ? esc(d.worst.name) + ' · <span class="v">' + fr(d.worst.time_ms, ' S') + '</span>' : '—';
     $('plays').textContent = ((d.plays || 0) * 50).toLocaleString('fr-FR'); $('players').textContent = String(d.players || 0);
     $('state').textContent = ''; $('state').className = '';
   }
