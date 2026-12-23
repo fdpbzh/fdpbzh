@@ -244,17 +244,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   function nowD() {                                                                  // l'heure qu'il est ; gv_hour et l'essai peuvent en forcer une autre
     var h = ESSAI_H != null ? ESSAI_H : store.get('gv_hour'), d = new Date(); if (h === 'dore') return new Date(sunset(d.getTime())); if (typeof h === 'number') d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0); return d;
   }
+  var LUMI = { d: 0.15, v: 0.85, n: 0 };                                              // le mélange de jour, de couchant et de nuit : toujours l'heure dorée, on joue surtout le soir et la nuit serait trop sombre
   function skyNow() {
-    var d = nowD();
-    var e = sunElev(d), mix = function (a, b, k) { return a + (b - a) * k; }, A, B2, k;
-    if (e >= 12) { A = SKY.day; B2 = SKY.day; k = 0; }
-    else if (e >= 2) { A = SKY.day; B2 = SKY.vc; k = (12 - e) / 10; }
-    else if (e >= -8) { A = SKY.vc; B2 = SKY.night; k = (2 - e) / 10; }
-    else { A = SKY.night; B2 = SKY.night; k = 0; }
-    k = Math.round(k * 20) / 20;                                                     // par paliers : la carte de lumière n'est recalculée qu'au changement
-    skyW = { d: 0, v: 0, n: 0 }; [[A, 1 - k], [B2, k]].forEach(function (p) { skyW[p[0] === SKY.day ? 'd' : p[0] === SKY.vc ? 'v' : 'n'] += p[1]; });
-    return { key: A === B2 ? (A === SKY.day ? 'j' : 'n') : (A === SKY.day ? 'c' : 'b') + k, amb: [0, 1, 2].map(function (i) { return mix(A.amb[i], B2.amb[i], k); }),
-      soft: mix(A.soft, B2.soft, k), lamp: mix(A.lamp, B2.lamp, k), glow: mix(A.glow, B2.glow, k), sun: [0, 1, 2, 3].map(function (i) { return mix(A.sun[i], B2.sun[i], k); }) };
+    var L = [[SKY.day, LUMI.d], [SKY.vc, LUMI.v], [SKY.night, LUMI.n]], mel = function (f) { return L.reduce(function (s, l) { return s + f(l[0]) * l[1]; }, 0); };
+    skyW = { d: LUMI.d, v: LUMI.v, n: LUMI.n };
+    return { key: 'L' + LUMI.d + '/' + LUMI.v + '/' + LUMI.n, amb: [0, 1, 2].map(function (i) { return mel(function (s) { return s.amb[i]; }); }), soft: mel(function (s) { return s.soft; }), lamp: mel(function (s) { return s.lamp; }), glow: mel(function (s) { return s.glow; }), sun: [0, 1, 2, 3].map(function (i) { return mel(function (s) { return s.sun[i]; }); }) };
   }
   function applySky() {                                                              // vrai si l'ambiance a changé
     var sk = skyNow(); if (sk.key === skyKey) return false; skyKey = sk.key;
@@ -1153,17 +1147,20 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
       both(function (x) { x.restore(); });
     }
     function mix(a, b, k) { return a + (b - a) * k; }
+    var W = { ah: 95, af: 83, out: 102, inn: 163, l1: 24, l2: 35, l3: 1.14, p: 1.5 };                  // l'aile tendue : l'angle de chaque os et sa longueur
   
-    /* une aile ouverte : l'épaule, le coude, le poignet, et les plumes en éventail. k : 0 repliée, 1 grande ouverte ; q : côté */
-    function wing(q, k) {
-      var sx = 13, sy = q * 12, e = k * k * (3 - 2 * k), fy = 0.93;
+    /* une aile ouverte : l'épaule, le coude, le poignet, et les plumes en éventail. q : le côté.
+       k : 0 repliée, 1 tendue, comme quand il plane (l'aile s'ouvre alors en entier, presque droite ; elle ne casse au poignet que dans les rafales ou en remontant).
+       lift : l'aile levée ou baissée pendant un battement. Vue d'en haut, elle paraît seulement plus courte */
+    function wing(q, k, lift) {
+      var sx = 13, sy = q * 12, e = k * k * (3 - 2 * k), fy = mix(0.93, 0.985, e) * Math.cos(lift || 0);
       function dir(d) { return [Math.cos(d * D), q * Math.sin(d * D) * fy]; }
-      var ah = mix(168, 97, e), af = mix(28, 74, e), out = mix(168, 116, e), inn = mix(176, 166, e);
-      var u = dir(ah), ex = sx + u[0] * 21, ey = sy + u[1] * 21, v = dir(af), wx = ex + v[0] * 31, wy = ey + v[1] * 31, i, t, d, n;
+      var ah = mix(168, W.ah, e), af = mix(28, W.af, e), out = mix(168, W.out, e), inn = mix(176, W.inn, e), l1 = mix(21, W.l1, e), l2 = mix(31, W.l2, e), l3 = mix(1, W.l3, e);
+      var u = dir(ah), ex = sx + u[0] * l1, ey = sy + u[1] * l1, v = dir(af), wx = ex + v[0] * l2, wy = ey + v[1] * l2, i, t, d, n;
       function A(deg) { var w2 = dir(deg); return Math.atan2(w2[1], w2[0]); }
       n = 10;
       for (i = 0; i < n; i++) {                                                         // les dix rémiges primaires, de la plus extérieure à la plus intérieure
-        t = i / (n - 1); d = mix(out, inn, Math.pow(t, 0.86)); var L = (i === 0 ? 56 : i === 1 ? 58 : mix(59, 30, Math.pow((i - 1) / (n - 2), 0.9)));
+        t = i / (n - 1); d = mix(out, inn, Math.pow(t, mix(0.86, W.p, e))); var L = (i === 0 ? 56 : i === 1 ? 58 : mix(59, 30, Math.pow((i - 1) / (n - 2), 0.9))) * mix(l3, 1, t * t);
         var bk = i < 6 ? mix(0.5, 0.86, i / 5) : 1, bands = i < 6 ? (i < 2 ? [[bk, 'l'], [0.8, 'k'], [0.9, 'w'], [0.955, 'k'], [1, 'w']] : [[bk, 'g'], [0.95, 'k'], [1, 'w']]) : [[0.86, 'g'], [1, 'w']];
         feather(wx - v[0] * t * 4, wy - v[1] * t * 4, A(d), L, 6.6, bands, 60 + i * 2, 92 + i * 2, 'l');
       }
@@ -1202,7 +1199,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
         line(F([[3, q * 15.5], [-15, q * 16.5], [-34, q * 9]]), 'l', 0.9);
         shape(F([[-27, q * 14.5], [-34, q * 12.5], [-41, q * 6.5], [-36, q * 7.5], [-29, q * 10.5]]), 'w', 130, 168, -34, q * 10, 9, 5);   // le croissant blanc des tertiaires
       }
-      if (k > 0.1) { wing(-1, k); wing(1, k); }
+      if (k > 0.1) { wing(-1, k, P.lift); wing(1, k, P.lift); }
       /* le manteau : le dos gris, taillé en V vers la queue */
       shape(sym(F([[19, 5], [15.5, 12 + 5 * k], [6, 15.5 + 5 * k], [-6, 15 + 3 * k], [-18, 11.5], [-30, 5.5], [-36, 1.5]])), 'g', 128, 236, -4, 0, 34, 17);
       for (var r = 0; r < 4; r++) for (i = -2; i <= 2; i++) {                            // les plumes du dos, en écailles à peine marquées
@@ -1242,7 +1239,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     var BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
     /* rend l'oiseau dans g, centré en (cx, cy) */
     function draw(g, cx, cy, ang, P, shadow, OUT) {
-      var R = (P.wing || 0) > 0.05 ? Math.round(126 * Math.max(1, P.sc || 1)) : Math.round(82 * Math.max(1, P.sc || 1)), n = R * 2, ix = Math.round(cx), iy = Math.round(cy), fx = cx - ix, fy = cy - iy, i, x, y;
+      var R = (P.wing || 0) > 0.05 ? Math.ceil(146 * (P.sc || 1)) + 3 : Math.round(82 * Math.max(1, P.sc || 1)), n = R * 2, ix = Math.round(cx), iy = Math.round(cy), fx = cx - ix, fy = cy - iy, i, x, y;
       if (S !== n) { S = n;[C, Z, O, SH].forEach(function (k) { k.width = k.height = n; }); }
       both(function (k) { k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, n, n); k.translate(R + fx, R + fy); k.rotate(ang); if (P.sc) k.scale(P.sc, P.sc); });
       body(P); head(P);
@@ -1286,14 +1283,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     if (!houle()) return; var x0 = Math.max(0, Math.floor(ox / 4) - 1), y0 = Math.max(0, Math.floor(oy / 4) - 1), nx = Math.min(HW - x0, Math.ceil(vw / 4) + 3), ny = Math.min(HH - y0, Math.ceil(vh / 4) + 3), x, y, i, o = 0, t = clock, C = [], S = [], k;
     if (nx < 1 || ny < 1) return; if (!eauC || eauC.width < nx || eauC.height < ny) { eauC = newC(Math.max(nx, eauC ? eauC.width : 0), Math.max(ny, eauC ? eauC.height : 0)); eauX = eauC.getContext('2d'); eauD = null; } if (!eauD || eauD.width !== nx || eauD.height !== ny) eauD = eauX.createImageData(nx, ny);
     for (k = 0; k < 4; k++) { var lag = t - k * 0.75; C.push(Math.cos(WT[0] * lag), Math.cos(WT[1] * lag)); S.push(Math.sin(WT[0] * lag), Math.sin(WT[1] * lag)); }
-    var F0 = HF[0], F1 = HF[1], F2 = HF[2], F3 = HF[3], D = eauD.data, a1 = (t * 2.1) | 0, a2 = (t * 1.3) | 0, f1 = t * 2.1 - a1, f2 = t * 1.3 - a2;
+    var gv = skyW.v * (BN ? 0 : 1), F0 = HF[0], F1 = HF[1], F2 = HF[2], F3 = HF[3], D = eauD.data, a1 = (t * 2.1) | 0, a2 = (t * 1.3) | 0, f1 = t * 2.1 - a1, f2 = t * 1.3 - a2;
     for (y = 0; y < ny; y++) { i = (y0 + y) * HW + x0; var Y1 = ((y0 + y - a1) & 127) << 7, Y1b = ((y0 + y - a1 - 1) & 127) << 7, Y2 = ((y0 + y + 51) & 127) << 7;
       for (x = 0; x < nx; x++, i++, o += 4) { var c = HC[i]; if (c < 14) { D[o + 3] = 0; continue; }
         var X = x0 + x, e = F0[i] * C[0] + F1[i] * S[0] + F2[i] * C[1] + F3[i] * S[1], n1 = HN[Y1 + (X & 127)] * (1 - f1) + HN[Y1b + (X & 127)] * f1, n2 = HN[Y2 + ((X + a2) & 127)] * (1 - f2) + HN[Y2 + ((X + a2 + 1) & 127)] * f2, w = (n1 + n2) * (c > 90 ? 0.15 : 0.08), po = HP[i], s = e * 0.52 + (e * e - 0.3) * 0.3 * (1 - po * 0.6) + w, A, R, G, B2, f = 0; if (e > 0.5) s += (e - 0.5) * 0.45;   // des crêtes étroites, des creux larges
-        if (s > 0) { R = 96 + s * 70; G = 206 + s * 26; B2 = 200 + s * 24; A = s * (0.40 + po * 0.42); R -= po * 30; G -= po * 8; B2 -= po * 40; } else { R = 2; G = 26; B2 = 62; A = -s * (0.46 + po * 0.5); if (po > 0.01) { G += po * 14; B2 -= po * 14; } }
+        if (s > 0) { R = 96 + s * 70; G = 206 + s * 26; B2 = 200 + s * 24; A = s * (0.40 + po * 0.42); R -= po * 30; G -= po * 8; B2 -= po * 40; if (gv) { var or = s < 0.5 ? 0 : s > 1.05 ? 1 : (s - 0.5) / 0.55; or *= or * gv; R += 34 * gv + (255 - R - 34 * gv) * or; G += (222 - G) * or; B2 += 10 * gv + (176 - B2) * or; A *= 1 + 0.45 * or; } } else { R = 2 + 40 * gv; G = 26 - 4 * gv; B2 = 62 + 54 * gv; A = -s * (0.46 + po * 0.5) * (1 + 0.25 * gv); if (po > 0.01) { G += po * 14; B2 -= po * 14; } }
         if (c < 200) {                                                                                  // au pied des rochers, la crête se brise, puis l'écume s'étale et s'efface
           var m = (c - 48) / 207 * 12, near = m < 0 ? 0.9 : m < 8.6 ? 1 - m / 8.6 : 0, b, q; for (k = 0; k < 4; k++) { q = F0[i] * C[k * 2] + F1[i] * S[k * 2] + F2[i] * C[k * 2 + 1] + F3[i] * S[k * 2 + 1]; b = (q * (0.62 + near) - 0.52 + near * 0.62) * (1 - k * 0.24); if (b > f) f = b; }
-          f = Math.min(0.92, f * near * 2.1 * (0.72 + (n1 - n2) * 0.8)) * (1 - po * 0.72); if (f > 0) { R += (244 - R) * f; G += (255 - G) * f; B2 += (253 - B2) * f; A = Math.max(A, f); } else f = 0;
+          f = Math.min(0.92, f * near * 2.1 * (0.72 + (n1 - n2) * 0.8)) * (1 - po * 0.72); if (f > 0) { R += (244 + 11 * gv - R) * f; G += (255 - 14 * gv - G) * f; B2 += (253 - 33 * gv - B2) * f; A = Math.max(A, f); } else f = 0;
         }
         D[o] = R; D[o + 1] = G; D[o + 2] = B2; D[o + 3] = 255 * Math.min(0.94, A) * (c < 44 ? (c - 14) / 30 : 1);
       } }
@@ -1313,7 +1310,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     for (i = 0; i < PTS.b.length; i++) { p = PTS.b[i]; if (!vu(p[0], p[1], 24)) continue; var j = (p[1] >> 2) * HW + (p[0] >> 2), e = HF ? onde(j, clock) : 0, e2 = HF ? onde(j, clock - 1.9) : 0; coque(p[0] + e * 5 + Math.sin(clock * 0.23 + i) * 1.6, p[1] + e2 * 5, -0.3 + Math.sin(clock * 0.19 + p[0] * 0.02) * 0.1 + e2 * 0.22, 21, 8.6, '#ffffff', ['#c3cde6', '#8fc9e4', '#ffc394', '#dfe5f2'][i % 4]); }
     var b = barque(clock), b2 = barque(clock + 0.4), an = Math.atan2(b2[1] - b[1], b2[0] - b[0]);
     if (vu(b[0], b[1], 170)) { for (k = 1; k < 34; k++) { var w = barque(clock - k * 0.16), w1 = barque(clock - k * 0.16 - 0.3), wa = Math.atan2(w[1] - w1[1], w[0] - w1[0]), sp = 3 + k * 0.62, nx = -Math.sin(wa) * sp, ny = Math.cos(wa) * sp; g.fillStyle = 'rgba(234,252,255,' + (0.8 * (1 - k / 34)).toFixed(2) + ')'; g.fillRect(w[0] + nx - 2, w[1] + ny - 2, 4, 4); g.fillRect(w[0] - nx - 2, w[1] - ny - 2, 4, 4); if (k < 12) g.fillRect(w[0] - 3, w[1] - 3, 6, 6); } coque(b[0], b[1], an, 27, 10.5, '#ff5a4a', '#ffd05a'); }
-    g.strokeStyle = '#fff'; g.lineWidth = 2.6; g.lineCap = 'round'; for (k = 0; k < 6; k++) { var ga = clock * (0.26 + k * 0.04) + k * 1.9, gx = [980, 1240, 860, 1430, 1120, 1580][k] + Math.cos(ga) * (62 + k * 10), gy = [560, 660, 800, 760, 330, 980][k] + Math.sin(ga) * (42 + k * 8), f = Math.sin(clock * 6 + k * 2) * 2.4, h = ga + Math.PI / 2, ca = Math.cos(h), sa = Math.sin(h); if (!vu(gx, gy, 14)) continue; g.beginPath(); g.moveTo(gx - sa * 8 - ca * (3 + f), gy + ca * 8 - sa * (3 + f)); g.lineTo(gx, gy); g.lineTo(gx + sa * 8 - ca * (3 + f), gy - ca * 8 - sa * (3 + f)); g.stroke(); }
+    g.strokeStyle = '#fff'; g.lineWidth = 2.6; g.lineCap = 'round'; for (k = 0; k < 6; k++) { var ga = clock * (0.26 + k * 0.04) + k * 1.9, gx = [980, 1240, 860, 1430, 1120, 1580][k] + Math.cos(ga) * (62 + k * 10), gy = [560, 660, 800, 760, 330, 980][k] + Math.sin(ga) * (42 + k * 8), f = Math.sin(clock * 6 + k * 2) * 2.4, h = ga + Math.PI / 2, ca = Math.cos(h), sa = Math.sin(h); if (!vu(gx, gy, 14)) continue; g.beginPath(); g.moveTo(gx - sa * 8 - ca * (1.4 + f * 0.8), gy + ca * 8 - sa * (1.4 + f * 0.8)); g.lineTo(gx, gy); g.lineTo(gx + sa * 8 - ca * (1.4 + f * 0.8), gy - ca * 8 - sa * (1.4 + f * 0.8)); g.stroke(); }
   }
   /* le paysage vu du ciel, dessiné dans g : ox, oy le coin de carte, s l'échelle, cw × ch la taille du dessin */
   function volFond(ox, oy, s, cw, ch, dt) {
@@ -1321,12 +1318,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     if (MAPIMG.complete && MAPIMG.naturalWidth) { g.imageSmoothingEnabled = Math.abs(s - MS) > 0.001; g.drawImage(MAPIMG, ox * MS, oy * MS, vw * MS, vh * MS, 0, 0, cw, ch); }
     g.setTransform(s, 0, 0, s, -ox * s, -oy * s); mer(ox, oy, vw, vh); mapLife(ox, oy, vw, vh);
     if (BN) { g.setTransform(1, 0, 0, 1, 0, 0); BN.h += dt * 0.55; bonusTint(); g.globalCompositeOperation = 'color'; g.fillStyle = bCss(BN.c); g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = 'soft-light'; g.fillRect(0, 0, cw, ch); }
-    else { g.setTransform(cw / PW, 0, 0, ch / PH, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = volTint(false); g.fillRect(0, 0, PW, PH); g.setTransform(s, 0, 0, s, -ox * s, -oy * s); volLights(ox, oy, vw, vh); }
+    else { g.setTransform(cw / PW, 0, 0, ch / PH, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = volTint(); g.fillRect(0, 0, PW, PH); if (skyW.v > 0) { g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.62 * skyW.v; g.fillStyle = volOr(); g.fillRect(0, 0, PW, PH); g.globalAlpha = 1; } g.setTransform(s, 0, 0, s, -ox * s, -oy * s); volLights(ox, oy, vw, vh); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false;
   }
-  function volTint(soft) {                                                                              // le même ciel que dans la partie : jour, couchant, nuit
-    var d = skyW.d, v = skyW.v, n = skyW.n, m = soft ? 0.5 : 1, a = [d + v * 1.0 + n * 0.38, d + v * 0.86 + n * 0.42, d + v * 0.7 + n * 0.8], b = [d + v * 0.92 + n * 0.32, d + v * 0.6 + n * 0.34, d + v * 0.86 + n * 0.74], s = function (c) { return 'rgb(' + c.map(function (q) { return Math.round(255 * (1 - (1 - Math.min(1, q)) * m)); }).join(',') + ')'; }, gr = g.createLinearGradient(0, 0, PW * 0.6, PH);
-    gr.addColorStop(0, s(a)); gr.addColorStop(1, s(b)); return gr;
+  function volTint() {                                                                                  // la lumière du soir : elle dore du côté du soleil et tourne au violet de l'autre
+    var d = skyW.d, v = skyW.v, n = skyW.n, s = function (c) { return 'rgb(' + c.map(function (q) { return Math.round(255 * Math.min(1, q)); }).join(',') + ')'; }, gr = g.createLinearGradient(0, 0, PW * 0.9, PH);
+    gr.addColorStop(0, s([d + v + n * 0.38, d + v * 0.95 + n * 0.42, d + v * 0.9 + n * 0.8])); gr.addColorStop(0.5, s([d + v + n * 0.35, d + v * 0.86 + n * 0.38, d + v * 0.96 + n * 0.77])); gr.addColorStop(1, s([d + v * 0.9 + n * 0.32, d + v * 0.68 + n * 0.34, d + v + n * 0.74])); return gr;
+  }
+  function volOr() {                                                                                    // et la lueur par-dessus : or, puis rose, puis mauve
+    var gr = g.createLinearGradient(0, 0, PW * 0.9, PH); gr.addColorStop(0, '#ffb04a'); gr.addColorStop(0.4, '#ff7a6a'); gr.addColorStop(0.72, '#e05ab4'); gr.addColorStop(1, '#7a4ae0'); return gr;
   }
   function volLights(ox, oy, vw, vh) {                                                                   // la nuit : le feu de la pointe, et rien d'autre. Une ampoule rouge, 0,6 s allumée, 0,6 s éteinte, visible de partout
     var on = clamp((skyW.v + skyW.n) * 2.5, 0, 1), x = 1151, y = 775, u = clock % 1.2, b = (u < 0.6 ? Math.min(1, u / 0.07) : Math.max(0, 1 - (u - 0.6) / 0.1)) * on, gr; if (b < 0.02 || x < ox - 80 || y < oy - 80 || x > ox + vw + 80 || y > oy + vh + 80) return;
@@ -1335,19 +1335,21 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   }
   function volCy() { return vol.cy == null ? PH * 0.5 : vol.cy; }                                       // la hauteur où il plane : au milieu de la place libre
   function volStep(dt) {
-    vol.sc = vol.sc || 0.74; if (vol.room) { vol.scF = vol.scF == null ? vol.sc : vol.scF + (clamp(vol.room / 224, 0.54, 0.74) - vol.scF) * Math.min(1, dt * 2.2); vol.sc = Math.round(vol.scF * 100) / 100; }   // sur un petit écran il se fait un peu plus petit, pour laisser le titre et le podium tranquilles
+    vol.sc = vol.sc || 0.66; if (vol.room) { vol.scF = vol.scF == null ? vol.sc : vol.scF + (clamp(vol.room / 250, 0.48, 0.66) - vol.scF) * Math.min(1, dt * 2.2); vol.sc = Math.round(vol.scF * 100) / 100; }   // sur un petit écran il se fait un peu plus petit, pour laisser le titre et le podium tranquilles
     if (vol.to != null) vol.cy = vol.cy == null ? vol.to : vol.cy + (vol.to - vol.cy) * Math.min(1, dt * 2.2);                                                                                // il plane longtemps, puis donne trois ou quatre coups d'aile
-    vol.flap -= dt; if (vol.flap < -1.7) vol.flap = 3.5 + Math.random() * 4; var tg = vol.flap < 0 ? 1 - 0.42 * Math.pow(Math.sin(-vol.flap * 7.4), 2) : 0.985 + 0.015 * Math.sin(clock * 1.7); vol.k += (tg - vol.k) * Math.min(1, dt * 22);
+    vol.flap -= dt; if (vol.flap < -1.7) vol.flap = 3.5 + Math.random() * 4; var tg = 0.985 + 0.015 * Math.sin(clock * 0.9), x = -vol.flap; vol.lift = 0;
+    if (x > 0) { var env = clamp(Math.min(x / 0.22, (1.7 - x) / 0.3), 0, 1), ph = x * 14.8; vol.lift = 0.6 * env * Math.sin(ph); tg = 1 - 0.24 * env * Math.max(0, Math.cos(ph)); }   // l'aile descend tendue, et ne se plie au poignet qu'en remontant
+    vol.k += (tg - vol.k) * Math.min(1, dt * 26);
     var lt = Math.sin(clock * 0.31) > 0.55 ? 1 : Math.sin(clock * 0.31) < -0.6 ? -1 : 0; vol.look = (vol.look || 0) + (lt - (vol.look || 0)) * Math.min(1, dt * 4);
   }
   /* la couleur du ciel sur ce qui vole : une seule teinte, mélangée à moitié pour rester lisible */
-  function skyCol(m) { var d = skyW.d, v = skyW.v, n = skyW.n; return 'rgb(' + [d + v * 0.97 + n * 0.35, d + v * 0.74 + n * 0.38, d + v * 0.78 + n * 0.77].map(function (q) { return Math.round(255 * (1 - (1 - Math.min(1, q)) * m)); }).join(',') + ')'; }
+  function skyCol(m) { var d = skyW.d, v = skyW.v, n = skyW.n; return 'rgb(' + [d + v + n * 0.35, d + v * 0.84 + n * 0.38, d + v * 0.76 + n * 0.77].map(function (q) { return Math.round(255 * (1 - (1 - Math.min(1, q)) * m)); }).join(',') + ')'; }
   function tinted(c, m, src) { var o = newC(src.width, src.height), x = o.getContext('2d'); x.drawImage(src, 0, 0); if (!BN) { x.globalCompositeOperation = 'multiply'; x.fillStyle = skyCol(m); x.fillRect(0, 0, o.width, o.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(src, 0, 0); } return o; }
-  var SPR = { c: null, a: 9, k: 9, l: 9, t: 0, sky: null };
+  var SPR = { c: null, a: 9, k: 9, b: 9, l: 9, t: 0, sky: null };
   function volSprite(a) {                                                                               // le goéland coûte cher à dessiner : on ne le refait que s'il a vraiment tourné ou bougé les ailes
-    var now = performance.now(); if (SPR.c && SPR.sky === skyKey + (BN ? 'b' : '') + vol.sc && now - SPR.t < 400 && (now - SPR.t < 30 || (Math.abs(wrapP(a - SPR.a)) < 0.014 && Math.abs(vol.k - SPR.k) < 0.02 && Math.abs(vol.look - SPR.l) < 0.12))) return SPR.c;
-    var n = 200, b = newC(n, n); GULL2.draw(b.getContext('2d'), n / 2, n / 2, a, { neck: 0, beak: 0, look: vol.look || 0, step: 0, blink: 0, fat: fatNow(), wing: vol.k, sc: vol.sc, eyes: 0 }, false, OUT);
-    SPR.c = tinted(null, 0.5, b); SPR.a = a; SPR.k = vol.k; SPR.l = vol.look; SPR.t = now; SPR.sky = skyKey + (BN ? 'b' : '') + vol.sc; return SPR.c;
+    var now = performance.now(); if (SPR.c && SPR.sky === skyKey + (BN ? 'b' : '') + vol.sc && now - SPR.t < 400 && (now - SPR.t < 30 || (Math.abs(wrapP(a - SPR.a)) < 0.014 && Math.abs(vol.k - SPR.k) < 0.02 && Math.abs((vol.lift || 0) - SPR.b) < 0.04 && Math.abs(vol.look - SPR.l) < 0.12))) return SPR.c;
+    var n = 200, b = newC(n, n); GULL2.draw(b.getContext('2d'), n / 2, n / 2, a, { neck: 0, beak: 0, look: vol.look || 0, step: 0, blink: 0, fat: fatNow(), wing: vol.k, lift: vol.lift, sc: vol.sc, eyes: 0 }, false, OUT);
+    SPR.c = tinted(null, 0.5, b); SPR.a = a; SPR.k = vol.k; SPR.b = vol.lift || 0; SPR.l = vol.look; SPR.t = now; SPR.sky = skyKey + (BN ? 'b' : '') + vol.sc; return SPR.c;
   }
   function volGlide(dt) {                                                                               // tout glisse en continu, pas de pixel en pixel : c'est ce qui évite les saccades
     vol.t += dt; volStep(dt); var p = volAt(vol.t), q = volAt(vol.t + 0.05), a = Math.atan2(q[1] - p[1], q[0] - p[0]), N = NPX, ox = p[0] - PW * ZO / 2, oy = p[1] - PH * ZO / 2, bx = Math.floor(ox / TX) * TX, by = Math.floor(oy / TX) * TX, w = Math.ceil(PW * ZO / TX) + 2, h = Math.ceil(PH * ZO / TX) + 2, X, Y, real = g, nc, k = TX / ZO * N; vol.h = a;
