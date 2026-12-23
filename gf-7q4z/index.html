@@ -1630,7 +1630,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
       var subSid = sid;
       api({ action: 'submit', sid: sid, name: myName, n: 100, trace: trace, PW: arena[0], PH: arena[1], k: arena[2], claimed: ms, ua: navigator.userAgent }, function (d) {
         lastRes = d ? d : 'off'; if (d && d.top) { boardData = d; fillSheet(); }
-        if (d && d.ok && d.needContact) { contactSid = subSid; $('contactIn').value = ''; [].forEach.call($('contact').children, function (el) { el.hidden = el.id === 'contactMsg'; }); $('contact').hidden = false; }   // entré dans le top 10 : on demande comment le joindre
+        var gc = store.get('gv_contact'); if (d && d.ok && d.needContact && gc && gc.n === d.name) api({ action: 'contact', sid: subSid, contact: gc.c }, function () {});
+        else if (d && d.ok && d.needContact) { contactSid = subSid; contactName = d.name; $('contactIn').value = ''; [].forEach.call($('contact').children, function (el) { el.hidden = el.id === 'contactMsg'; }); $('contact').hidden = false; }   // entré dans le top 10 : on demande comment le joindre
         if (state === 'over' && !$('panel').hidden) { $('verdict').innerHTML = verdictText(); }
         prefetch();
       });
@@ -1663,7 +1664,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   })();
   var TOUCH = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;     // le jeu se joue au doigt : pas d'ordinateur
   var sess = null, sid = null, boardData = null, myName = store.get('gv_name') || '', lastRes = null, online = true;
-  var contactSid = null;
+  var contactSid = null, contactName = '';
   $('contact').addEventListener('submit', function (e) {
     e.preventDefault();
     var c = $('contactIn').value.trim();
@@ -1671,7 +1672,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     $('contactOk').disabled = true;
     api({ action: 'contact', sid: contactSid, contact: c }, function (d) {
       $('contactOk').disabled = false;
-      if (d && d.ok) { [].forEach.call($('contact').children, function (el) { el.hidden = el.id !== 'contactMsg'; }); setTimeout(function () { $('contact').hidden = true; }, 1800); }
+      if (d && d.ok) { store.set('gv_contact', { n: contactName, c: c }); [].forEach.call($('contact').children, function (el) { el.hidden = el.id !== 'contactMsg'; }); setTimeout(function () { $('contact').hidden = true; }, 1800); }
       else $('contactIn').classList.add('err');
     });
   });
