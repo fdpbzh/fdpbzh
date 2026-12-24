@@ -408,83 +408,6 @@ var MV = (function () {
     if (h < BH) { peintSol(cam, t, D, ax, force, vu, h, BH - h + 1); x.drawImage(merC, 0, h); poseLaisses(cam, D, h); }
     return h;
   }
-  /* ================= LE CRABE QUI LANCE =================
-     Un tourteau : grosse carapace ovale au bord crénelé, pinces au bout noir, pattes articulées. Chaque morceau est modelé en volume, éclairé par le couchant,
-     puis gardé. Le bras qui lance tourne autour du même point, avec la même longueur et le même geste que dans la V1. */
-  var ROUGE = ['#4a1030', '#7c1a2c', '#b02a22', '#d84a26', '#f57a3c', '#ffb878'].map(hx), CREME = ['#7a3040', '#b05a4c', '#de8f66', '#f8c090', '#ffe4bc', '#fff4dc'].map(hx), NOIR = ['#120a22', '#20122e', '#34203f', '#54385a', '#8a6a86', '#c8a8b8'].map(hx), SOMBRE = ['#3a0c2a', '#5e1428', '#8a2024', '#b43a26', '#d85e34', '#f59a60'].map(hx);
-  function cap(ax, ay, bx, by, ra, rb, P, o) { return { t: 0, ax: ax, ay: ay, bx: bx, by: by, ra: ra, rb: rb, P: P, o: o || {} }; }
-  function oval(cx, cy, rx, ry, a, P, o) { return { t: 1, cx: cx, cy: cy, rx: rx, ry: ry, c: Math.cos(a), s: Math.sin(a), P: P, o: o || {} }; }
-  function modele(F, w, h, ox, oy) {                                    // F : des volumes, du plus loin au plus près ; ox, oy : où est le zéro
-    var c = newC(w, h), x = c.getContext('2d'), I = x.createImageData(w, h), D = I.data, id = new Int8Array(w * h).fill(-1), i, j, k, f, px, py, u, v, t, r, nx, ny, nz, l, e, q, K, o;
-    for (j = 0; j < h; j++) for (i = 0; i < w; i++) {
-      px = i + 0.5 - ox; py = j + 0.5 - oy; e = (BAY[(j & 3) * 4 + (i & 3)] + 0.5) / 16 - 0.5;
-      for (k = F.length - 1; k >= 0; k--) {
-        f = F[k];
-        if (f.t === 0) { u = f.bx - f.ax; v = f.by - f.ay; t = clamp(((px - f.ax) * u + (py - f.ay) * v) / (u * u + v * v || 1), 0, 1); r = f.ra + (f.rb - f.ra) * t; nx = (px - f.ax - u * t) / r; ny = (py - f.ay - v * t) / r; }
-        else { u = px - f.cx; v = py - f.cy; nx = (u * f.c + v * f.s) / f.rx; ny = (-u * f.s + v * f.c) / f.ry; if (f.o.bord) { t = Math.atan2(ny, nx); r = 1 - f.o.bord * Math.abs(Math.sin(t * f.o.n)); nx /= r; ny /= r; } u = nx * f.c - ny * f.s; ny = nx * f.s + ny * f.c; nx = u; t = 0; }
-        q = nx * nx + ny * ny; if (q > 1) continue;
-        nz = Math.sqrt(1 - q); l = 0.34 + nx * 0.2 - ny * 0.42 + nz * 0.3 + (nx > 0.55 && ny < 0.45 ? 0.14 : 0) + (f.o.l || 0);
-        if (f.o.grain) l += (fbm(px / 3 + 40, py / 2.4 + 40, 90) - 0.5) * f.o.grain; if (f.o.ligne && q > 0.7 && q < 0.8 && ny > -0.3) l -= 0.2; if (f.o.bout && t > f.o.bout) { K = NOIR; } else K = f.P;
-        l = clamp(l, 0, 0.999) * 5 + e * 0.8; l = clamp(Math.round(l), 0, 5); o = (j * w + i) * 4; D[o] = K[l][0]; D[o + 1] = K[l][1]; D[o + 2] = K[l][2]; D[o + 3] = 255; id[j * w + i] = k; break;
-      }
-    }
-    function a(ii, jj) { return ii < 0 || jj < 0 || ii >= w || jj >= h ? -1 : id[jj * w + ii]; }
-    for (j = 0; j < h; j++) for (i = 0; i < w; i++) {                   // le trait : indigo autour, bordeaux entre deux morceaux
-      k = a(i, j); o = (j * w + i) * 4; if (k >= 0) { t = Math.max(a(i - 1, j), a(i + 1, j), a(i, j - 1), a(i, j + 1)); if (t > k && !F[t].o.colle) { D[o] = 58; D[o + 1] = 14; D[o + 2] = 52; } }
-      else if (a(i - 1, j) >= 0 || a(i + 1, j) >= 0 || a(i, j - 1) >= 0 || a(i, j + 1) >= 0 || a(i - 1, j - 1) >= 0 || a(i + 1, j - 1) >= 0 || a(i - 1, j + 1) >= 0 || a(i + 1, j + 1) >= 0) { D[o] = 38; D[o + 1] = 20; D[o + 2] = 110; D[o + 3] = 255; }
-    }
-    x.putImageData(I, 0, 0); return c;
-  }
-  function patte(s, hx_, hy, kx, ky, ax, ay, fx, fy, r) { return [cap(s * hx_, hy, s * kx, ky, r + 0.4, r, SOMBRE), cap(s * kx, ky, s * ax, ay, r, r * 0.8, SOMBRE, { l: 0.05 }), cap(s * ax, ay, s * fx, fy, r * 0.75, 0.55, SOMBRE, { bout: 0.55 })]; }
-  function pince(px, py, a, ouvre, g) {                                 // une pince au bout noir ; a : où elle pointe
-    var c = Math.cos(a), s = Math.sin(a), p = function (u, v) { return [px + (u * c - v * s) * g, py + (u * s + v * c) * g]; }, A = p(0, 0), B = p(7, 0.4), b1 = p(10.5, 4.6 + ouvre * 0.4), b2 = p(18.5, 3.2 + ouvre * 0.5), h1 = p(9.5, -4), h2 = p(14, -6.4 - ouvre), h3 = p(19, -2.4 - ouvre * 1.5);
-    return [cap(b1[0], b1[1], b2[0], b2[1], 3.1 * g, 1 * g, ROUGE, { bout: 0.42 }), cap(h1[0], h1[1], h2[0], h2[1], 2.9 * g, 2.5 * g, ROUGE), cap(h2[0], h2[1], h3[0], h3[1], 2.5 * g, 0.9 * g, ROUGE, { bout: 0.22, colle: 1 }), cap(A[0], A[1], B[0], B[1], 5.2 * g, 7 * g, ROUGE, { grain: 0.5 })];
-  }
-  var CR = {}, CRW = 104, CRH = 74, CRX = 52, CRY = 50;                 // le zéro du dessin = les pieds de la V1 : CRAB_WX, GY
-  function dessousCrabe(b) {                                            // les pattes et le ventre ; b : de combien il s'accroupit
-    var F = [], i, s; for (i = 0; i < 4; i++) for (s = -1; s <= 1; s += 2) F = F.concat(patte(s, 14, 0 + b + i * 1.2, 25.5 + (3 - i) * 2.6, -8.5 + b * 1.3 + i * 4.1, 34.5 + (3 - i) * 2.4 - (i === 3 ? 1 : 0), 4 + i * 2 + b * 0.5, 38 + (3 - i) * 2.7 - i * 1.6, 13 + i * 1.5, 2.1));
-    F.push(oval(0, 4 + b, 15, 7.5, 0, CREME, { l: -0.16 }), cap(-3, 5 + b, -2.6, 9.4 + b, 2.9, 2, CREME, { l: -0.02 }), cap(3, 5 + b, 2.6, 9.4 + b, 2.9, 2, CREME, { l: 0.02 })); return modele(F, CRW, CRH, CRX, CRY);
-  }
-  function carapace(b) {                                                // le dessus, et son bord plissé comme une croûte de tarte
-    var F = [oval(0, -5.5 + b, 24, 12, 0, ROUGE, { grain: 0.5 }), oval(-8, -10.5 + b, 7, 3, -0.22, ROUGE, { l: 0.1, grain: 0.4, colle: 1 }), oval(8.5, -11 + b, 7.5, 3, 0.22, ROUGE, { l: 0.18, grain: 0.4, colle: 1 }), oval(0, -6.6 + b, 6.5, 2.6, 0, ROUGE, { l: 0.06, grain: 0.4, colle: 1 })], i, t;
-    for (i = 0; i < 15; i++) { t = 0.02 + i / 14 * 3.1; F.push(oval(Math.cos(t) * 22.6, -5 + b + Math.sin(t) * 10.4, 2.7, 2.5, 0, ROUGE, { l: 0.17 })); } return modele(F, CRW, CRH, CRX, CRY);
-  }
-  function brasFixe(o) { return modele([cap(12, 0, 25, 2.5, 3.2, 3.8, ROUGE, { l: -0.1 }), cap(25, 2.5, 32, -5, 4, 3.6, ROUGE)].concat(pince(33.5, -9, -1.78, o, 0.95)), CRW, CRH, CRX, CRY); }
-  /* le bras qui lance, dessiné tous les 2,5 degrés ; la moule est tenue à 38 pixels de l'épaule, comme dans la V1 */
-  var BRW = 128, BRO = 64;
-  function brasLance(n, o) {
-    var a = n * 0.043633, c = Math.cos(a), s = Math.sin(a), p = function (u, v) { return [u * c - v * s, u * s + v * c]; }, A = p(11, -4.2), B = p(20, -1.5), F;
-    F = [cap(0, 0, A[0], A[1], 3.6, 3.9, ROUGE, { l: -0.1 }), cap(A[0], A[1], B[0], B[1], 4.2, 3.8, ROUGE)].concat(pince(B[0] + c * 3.5, B[1] + s * 3.5, a, o, 1.02)); return modele(F, BRW, BRW, BRO, BRO);
-  }
-  /* deux yeux au bout de courtes tiges ; ils suivent la moule, et se plissent quand il arme */
-  function yeux(x, X, Y, z, b, dx, dy, ferme, plisse) {
-    [-1, 1].forEach(function (s) {
-      var u = X + s * 6 * z, v = Y + (-3 + b) * z, r = function (a, c, w, h, k) { x.fillStyle = k; x.fillRect(u + a * z, v + c * z, w * z, h * z); };
-      r(-2, 2, 4, 5, '#26146e'); r(-1, 2, 2, 5, '#d84a26'); r(-3, -5, 6, 8, '#26146e'); r(-4, -4, 8, 6, '#26146e');
-      if (ferme) { r(-3, -4, 6, 6, '#d84a26'); r(-3, -1, 6, 1, '#4a1030'); return; }
-      r(-3, -4, 6, 6, '#fff8ec'); r(-3, 1, 6, 1, '#e6d2dc'); r(-1.5 + dx, -2.5 + dy, 3, 3, '#120a22'); r(-1.5 + dx, -2.5 + dy, 1, 1, '#ffffff'); if (plisse) { r(-3, -4, 6, 1, '#b02a22'); r(s < 0 ? -1 : -3, -3, 4, 1, '#b02a22'); r(s < 0 ? 1 : -3, -2, 2, 1, '#b02a22'); }
-    });
-  }
-  function morceau(k, f) { return CR[k] || (CR[k] = f()); }
-  function mDessous(b) { return morceau('d' + b, function () { return dessousCrabe(b); }); }
-  function mCarapace(b) { return morceau('k' + b, function () { return carapace(b); }); }
-  function mFixe(o) { return morceau('f' + o, function () { return brasFixe(o); }); }
-  function mLance(n, o) { return morceau('l' + n + '/' + o, function () { return brasLance(n, o); }); }
-  function prepareCrabe(k) {                                            // un morceau à la fois, pendant l'accueil ; faux quand tout est prêt
-    if (k < 4) { mDessous(k - 1); mCarapace(k - 1); } else if (k < 7) mFixe((k - 4) * 2); else if (k < 53) { mLance(k + 28, k > 50 ? 0 : 1); if (k < 13) mLance(k + 28, 0); } else return false; return true;
-  }
-  var gc = newC(264, 232), gx = gc.getContext('2d'), saut = 0;
-  function grosCrabe(sx, y, tient, k) {                                 // k : 0 au repos, jusqu'à 1 quand il arme
-    var t = bgT, b = tient && k > 0 ? (k > 0.45 ? 2 : 1) : saut > 0 ? -1 : Math.sin(t * 2.2) > 0.72 ? 1 : 0, X = 128, Y = 110, n = Math.round(armAngle / 0.043633), tr = k > 0.2 && !calme ? Math.round(Math.sin(t * 60) * k * 1.6) : 0, o = Math.sin(t * 1.7) > 0.86 ? 4 : Math.sin(t * 1.7) > 0.7 ? 2 : 0, dx, dy, q; if (tient && k > 0) o = 0;
-    function p(im, ox, oy, u, v) { gx.drawImage(im, X + u - ox * 2, Y + v - oy * 2, im.width * 2, im.height * 2); }
-    gx.imageSmoothingEnabled = false; gx.clearRect(0, 0, 264, 232); p(mDessous(b), CRX, CRY, 0, 0); p(mFixe(o), CRX, CRY, tr, b * 2);
-    p(mLance(n, tient ? 1 : 0), BRO, BRO, PIVOT_OX + tr, PIVOT_OY);
-    if (tient) { q = ctx; ctx = gx; gx.save(); gx.translate(X + PIVOT_OX + Math.cos(armAngle) * 76, Y + PIVOT_OY + Math.sin(armAngle) * 76 + 6); pose(fige('tenue', 60, null, function () { drawMussel(0, 0, 0.7); }), tr, 0); gx.restore(); ctx = q; }
-    p(mCarapace(b), CRX, CRY, tr, 0);
-    if (tient) { dx = k > 0 ? 1 : Math.sin(t * 0.9) > 0.3 ? -1 : 0; dy = k > 0 ? -0.5 : 0; } else { dx = S && S.x > CRAB_WX ? 1.5 : 0; dy = -1; }
-    yeux(gx, X + tr, Y, 2, b, dx, dy, (t * 0.37 % 1) < 0.035, k > 0);
-    ombre(sx, y + 32, 74, 0.26); if (!leger) { ctx.save(); ctx.translate(sx, y + 34); ctx.scale(1, -0.6); ctx.globalAlpha = 0.22; ctx.drawImage(gc, -X, -Y - 34); ctx.restore(); } ctx.drawImage(gc, Math.round(sx) - X, Math.round(y) - Y);
-  }
   /* ================= LA PARTIE ================= */
   var $ = FDP.$, store = FDP.store, stage = $('stage'), canvas = $('cv'), ecran = canvas.getContext('2d'), ctx = ecran;
   var SHORE = MV.SHORE, GY = MV.GY, SY = MV.SY, METERS = MV.METERS, CRAB_WX = MV.CRAB, CRAB_SY = MV.GY, ARM_LEN = MV.BRAS, ARM_LO = MV.BAS, ARM_HI = MV.HAUT, PIVOT_OX = MV.PX, PIVOT_OY = MV.PY, armAngle = ARM_LO;
@@ -500,7 +423,7 @@ var MV = (function () {
   function fr(n) { return Math.round(n).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' '); }
 
   /* un trait indigo autour des personnages, comme sur le goéland : le dessin de la V1 est dessous, intact */
-  var oc = newC(180, 180), ox = oc.getContext('2d'), pc = newC(180, 180), pxx = pc.getContext('2d');
+  var oc = newC(224, 224), ox = oc.getContext('2d'), pc = newC(224, 224), pxx = pc.getContext('2d');
   function contour(x, y, dessin, ep, r, trait, sol) {                  // sol : la hauteur du sol sous lui ; le sable mouillé le renvoie
     var sv = ctx, e = ep || 2, R = r || 90, q = R * 2, i, j; ox.setTransform(1, 0, 0, 1, 0, 0); ox.clearRect(0, 0, q, q); ctx = ox; ox.setTransform(1, 0, 0, 1, R, R); dessin(); ctx = sv;
     pxx.globalCompositeOperation = 'source-over'; pxx.clearRect(0, 0, q, q); pxx.drawImage(oc, 0, 0, q, q, 0, 0, q, q); pxx.globalCompositeOperation = 'source-in'; pxx.fillStyle = trait || '#26146e'; pxx.fillRect(0, 0, q, q);
@@ -991,6 +914,60 @@ var MV = (function () {
     }
     // Bouche affaissée (trait droit, plus triste qu'agressive)
     px(cx,cy,-(s*.7|0),(-s*1.3)|0, s*1.4|0, Math.max(1,es*.5|0),'#0a0820');
+  }
+  function drawCrab(holding){
+    var cx=toSX(CRAB_WX),cy=CRAB_SY,s=4;
+    var lo=Math.floor(gameT/14)%2===0?s:0;
+    // Pattes — 4 de chaque côté
+    var legLX=[[-s*9,s*4],[-s*8,s*4],[-s*7,s*4],[-s*6,s*4]];
+    var legH=[s*4,s*3+lo,s*3,s*3+lo];
+    for(var i=0;i<4;i++){px(cx,cy,legLX[i][0],legLX[i][1],s,legH[i],'#b02808');}
+    var legRX=[[s*5,s*4],[s*6,s*4],[s*7,s*4],[s*8,s*4]];
+    for(var i=0;i<4;i++){px(cx,cy,legRX[i][0],legRX[i][1],s,legH[i],'#b02808');}
+    // Corps en V — large en haut, étroit en bas
+    px(cx,cy,-s*2,s*2,s*4,s*2,'#901808'); // ventre étroit
+    px(cx,cy,-s*3,0,s*6,s*3,'#b02010');   // milieu
+    px(cx,cy,-s*5,-s*2,s*10,s*3,'#c82808'); // haut large
+    px(cx,cy,-s*6,-s*3,s*3,s*2,'#c02808'); // épaule gauche
+    px(cx,cy,s*3,-s*3,s*3,s*2,'#c02808');  // épaule droite
+    px(cx,cy,-s*3,-s*3,s*6,s*2,'#e03010'); // carapace bombée
+    px(cx,cy,-s*2,-s*4,s*4,s,'#f04020');
+    px(cx,cy,-s,-s*5,s*2,s,'#ff5530');
+    // Reflets
+    px(cx,cy,-s*4,-s*2,s,s*2,'#d02808');
+    px(cx,cy,s*3,-s*2,s,s*2,'#d02808');
+    // Tiges yeux
+    px(cx,cy,-s*2,-s*7,s,s*3,'#c02808');
+    px(cx,cy,s,-s*7,s,s*3,'#c02808');
+    // Yeux
+    px(cx,cy,-s*3,-s*9,s*3,s*3,'#0a0a0a');
+    px(cx,cy,s,-s*9,s*3,s*3,'#0a0a0a');
+    px(cx,cy,-s*3,-s*9,s,s,'#fff');
+    px(cx,cy,s,-s*9,s,s,'#fff');
+    // Bras pince droite (catapulte) — part vers la droite
+    var p=getPivot(),psx=toSX(p.x),psy=p.y,AL=ARM_LEN;
+    ctx.save();ctx.translate(psx,psy);ctx.rotate(armAngle);
+    px(0,0,0,-s,AL,s*2,'#c82e08');px(0,0,0,-s,s*2,s*2,'#902008');
+    px(0,0,AL,-s*2,s*2,s*4,'#c02808');
+    px(0,0,AL+s*2,-s*3,s*4,s,'#e04010');
+    px(0,0,AL+s*2,-s*2,s*4,s,'#e84818');
+    px(0,0,AL+s*2,s,s*4,s,'#a02008');
+    px(0,0,AL+s*3,s*2,s*3,s,'#881808');
+    if(holding){ctx.save();ctx.translate(AL+s*4,0);ctx.rotate(-armAngle);drawMussel(0,0,.7);ctx.restore();}
+    ctx.restore();
+    // Grosse pince fixe — à droite du corps, s'étend vers la droite (un crabe a une pince de chaque côté)
+    var lpsx=toSX(CRAB_WX+s*4);var lpsy=CRAB_SY-s*2;
+    ctx.save();ctx.translate(lpsx,lpsy);
+    px(0,0,0,-s,AL*.8,s*2,'#c02808'); // bras
+    px(0,0,AL*.8,-s*2,s*2,s*4,'#b82008'); // coude
+    px(0,0,AL*.8+s*2,-s*3,s*4,s,'#d03010'); // mâchoire sup
+    px(0,0,AL*.8+s*2,s,s*4,s,'#d03010');   // mâchoire inf
+    px(0,0,AL*.8+s*5,-s*4,s*2,s,'#e04020'); // bout sup
+    px(0,0,AL*.8+s*5,s*2,s*2,s,'#e04020'); // bout inf
+    ctx.restore();
+    // Pivot bras
+    ctx.fillStyle='#e04818';ctx.beginPath();ctx.arc(psx,psy,6,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#ff8030';ctx.beginPath();ctx.arc(psx,psy,3,0,Math.PI*2);ctx.fill();
   }
   function drawMussel(cx,cy,sc){
     var s=Math.max(1,Math.round(8*(sc||1)));
@@ -1483,7 +1460,7 @@ var MV = (function () {
 
   /* ---- un pas de jeu : un soixantième de seconde, sur tous les écrans ---- */
   function tic() {
-    gameT++; avanceEffets(); if (saut > 0) saut--; avant.x = camX; avant.y = cam.y; avant.ha = cam.ha; avant.c = cam.c;
+    gameT++; avanceEffets(); avant.x = camX; avant.y = cam.y; avant.ha = cam.ha; avant.c = cam.c;
     if (phase === 'menu') { demo.x += 2.4; if (Math.random() < 0.8) trail.push({ wx: demo.x - 6 + (Math.random() - 0.5) * 8, wy: demo.y + (Math.random() - 0.5) * 8, vx: -1.2, vy: (Math.random() - 0.5) * 0.6, life: 1, sz: 3 + Math.random() * 3, col: getTrailColor(100) }); camX = demo.x - W * 0.5; return; }
     if (phase === 'charge') { crans = Math.min(400, Math.floor((performance.now() - tBas) / 16.6667)); armAngle = MV.angle(Math.min(crans * MV.PAS, 1)); if (Math.floor(crans * MV.PAS * 8) % 4 === 0) bip(sfxCharge); return; }
     if (phase === 'snap') { snapT++; armAngle += (ARM_HI - 0.3 - armAngle) * 0.4; if (snapT > 6) phase = 'vol'; return; }
@@ -1536,7 +1513,7 @@ var MV = (function () {
     if (phase === 'menu') { menuScene(mx, my, ma); prepare(); }
     else {
       drawThrownMussels(); squelettes(); dessineCrabes(mx, my); danse(); dessineOiseaux(1); drawTrail(); dessineEffets();
-      if (toSX(CRAB_WX) > -140) grosCrabe(toSX(CRAB_WX), GY, phase === 'pret' || phase === 'charge', phase === 'charge' ? Math.max(0.02, Math.min(1, crans * MV.PAS)) : 0);
+      if (toSX(CRAB_WX) > -140) { ombre(toSX(CRAB_WX), GY + 32, 44); contour(toSX(CRAB_WX), GY, function () { var g = camX; camX = CRAB_WX; ctx.translate(0, -GY); drawCrab(phase === 'pret' || phase === 'charge'); camX = g; }, 2, 110, null, GY + 34); }
       if (phase !== 'pret' && phase !== 'charge') { drawFireParticles(); drawFireworks(); moule(mx, my, ma); if (phase === 'fini') drawAfterRunGull(); }
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0); meteo(D);
@@ -1546,9 +1523,9 @@ var MV = (function () {
     camX = garde; if (vague) passeVague(ts);
   }
   function image(n, cl, f) { return fige('m' + n + (cl ? 'n' : 'j') + (f ? 'f' : ''), 70, cl, function () { ctx.rotate(n * 0.09817); drawMussel(0, 0, 1); if (f) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(255,130,40,.4)'; ctx.fillRect(-14, -42, 28, 60); ctx.globalCompositeOperation = 'source-over'; } }); }
-  var avance = 0, avanceC = 0;
+  var avance = 0;
   function prepare() {                                                 // deux dessins par image, le temps de l'accueil
-    if (prepareCrabe(avanceC)) { avanceC++; return; } if (avance >= 96) return; var k; for (k = 0; k < 2; k++, avance++) { if (avance < 64) image(avance, null, false); else if (avance < 96) auRepos((avance - 64) >> 2, avance & 3); }
+    if (avance >= 96) return; var k; for (k = 0; k < 2; k++, avance++) { if (avance < 64) image(avance, null, false); else if (avance < 96) auRepos((avance - 64) >> 2, avance & 3); }
     if (avance >= 96) { ecrit('CRAC !', -999, 0, 28, '#ffb35a'); ecrit('AAARK !!', -999, 0, 24, '#fff'); }
   }
   function moule(x, y, a) {
@@ -1610,7 +1587,7 @@ var MV = (function () {
   function bas() { if (phase !== 'pret' || vague) return; reveille(); phase = 'charge'; tBas = performance.now(); $('aideT').textContent = 'Relâche pour lancer !'; stage.dataset.charge = 1; }
   function haut() {
     if (phase !== 'charge') return; delete stage.dataset.charge; charge = clamp(Math.floor((performance.now() - tBas) / 16.6667), 0, MV.MAXN); armAngle = MV.angle(Math.min(charge * MV.PAS, 1)); var P = partie = { t0: performance.now(), rate: false, a: jeton && Date.now() - jeton.at < 6e5 ? MV.tirage(jeton.t) : null, b: null }; S = MV.neuf(P.a || 0, charge); prev = { x: S.x, y: S.y, ang: 0 }; oiseaux = S.g.map(function () { return { wingT: Math.random() * 6, plumes: [], stars: [], cryT: 99, ang: 0, vr: 0.1 }; });
-    phase = 'snap'; snapT = 0; saut = 14; ui('vol'); bip(sfxLaunch); M.wx = S.x; M.wy = S.y;
+    phase = 'snap'; snapT = 0; ui('vol'); bip(sfxLaunch); M.wx = S.x; M.wy = S.y;
     prend(function () {
       if (P !== partie || P.rate) return; var j = jeton; jeton = null; if (!j) { P.rate = true; return; } P.token = j.t; if (P.a === null) { P.a = MV.tirage(j.t); relance(); }
       FDP.api('mv', { action: 'lance', token: j.t, n: charge, v: 2 }, function (d) { if (P !== partie || P.hors) return; if (d && d.ok) { P.b = S.b = d.seed | 0; if (P.suite) P.suite(); } else P.rate = true; }, 6000);

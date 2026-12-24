@@ -443,7 +443,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
         }
         if (!(y & 3)) yield 0;
       }
-    } else if (id === 'lande') {                                                                   // l'herbe rase de la pointe, le sentier de terre claire, la roche nue au bord de la falaise
+    } else if (id === 'lande') {                                                                   // l'herbe de la pointe, le sentier de terre claire, la roche nue au bord de la falaise
+      Z.gr = new Uint8Array(PW * PH);
       var PATHR = ['#8a6070', '#b98a78', '#dcb48c', '#f2d6a8', '#fdebc8'].map(hx);
       for (y = Math.max(0, QY - 20); y < PH; y++) {
         for (x = 0; x < PW; x++) {
@@ -454,7 +455,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
             col = shadeOf(WR, v, x, y); if (vn(x * 0.13, y * 0.13, 86) > 0.74 && g1 < 0.6) col = [240, 176, 70]; put(x, y, col); continue;
           }
           if (pd < 19 && y > ed + 6) { v = 0.62 + (fbm(x * 0.06, y * 0.06, 87) - 0.5) * 0.6 + (g1 - 0.5) * 0.1 - clamp((pd - 14) / 5, 0, 1) * 0.3; if (g1 < 0.02) v += 0.3; put(x, y, shadeOf(PATHR, v, x, y)); continue; }
-          v = 0.46 + (fbm(x * 0.03, y * 0.03, 88) - 0.5) * 0.7 + (vn(x * 0.5 + y * 0.12, y * 0.17, 89) - 0.5) * 0.3 + (g1 - 0.5) * 0.1; if (y < ed + 4) v += 0.18;
+          v = 0.1 + fbm(x * 0.06, y * 0.06, 88) * 0.3 + (g1 - 0.5) * 0.1; Z.gr[y * PW + x] = 1 + Math.round(clamp((pd - 19) / 14, 0, 1) * clamp((y - ed) / 16, 0.25, 1) * 9);      // 1 : foulée, au bord du sentier ou de la roche. 10 : haute
           put(x, y, shadeOf(G, v, x, y));
         }
         if (!(y & 3)) yield 0;
@@ -550,17 +551,101 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     stamp(Z, Z.objC, PW - 20, PH - 24, 0.96, 40, function (u, v) { var av = Math.abs(v); if (u > 4 && u < 34) { var w = 11 - Math.max(0, u - 24) * 0.5 - (u < 8 ? (8 - u) * 0.8 : 0); if (av < w) return av < 1.2 ? '#ffe88a' : av > w - 2 ? '#e8a01e' : v < 0 ? '#ffd23f' : '#ffc02e'; } if (u > -26 && u <= 4 && av < 2.6) return v < 0 ? '#ffe88a' : '#e8a01e'; if (u > -34 && u <= -26 && av < 8.5) return u < -31 || av > 6 || u > -28 ? (v < 0 ? '#ffe88a' : '#e8a01e') : null; return null; }, [4, 5]); yield 0;
     [[0.55, 0.77, 1.1], [0.88, 0.46, 2.6]].forEach(function (m) { shell(Z, Math.round(m[0] * PW), Math.round(m[1] * PH), m[2]); });
   }
+  /* ---- l'herbe de la lande, dans le vent ----
+     Dix mille brins, dessinés d'avance dans huit positions, de couchés vers la gauche à couchés vers la droite. À chaque image, un champ de rafales
+     qui traverse la pointe choisit, point par point, quelle position montrer : on voit passer le vent, et l'herbe couchée brille davantage. */
+  var HVENT = null, HRAMP = [
+    ['#16323a', '#1f4c42', '#2f6b42', '#4b8c44', '#77ad4a', '#a9cb5c', '#dbe88a'],     // l'herbe grasse
+    ['#1a3a42', '#27564e', '#3b765a', '#5c9668', '#8ab880', '#b8d69e', '#e4f0c4'],     // la fétuque, un peu bleue
+    ['#33383a', '#5a5440', '#857748', '#ae9c56', '#d0bf6c', '#eada92', '#fbf2c0']      // l'herbe sèche
+  ];
+  function ventC() {                                                                                 // les rafales : un bruit qui se répète sans couture, plus long en travers du vent
+    if (HVENT) return HVENT; var V = new Float32Array(65536), x, y, i, lo = 9, hi = -9, q, u, v; HVENT = new Uint8Array(65536);
+    function per(x, y, px, py, s) { var xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); var a = hsh(xi % px, yi % py, s), b = hsh((xi + 1) % px, yi % py, s), c = hsh(xi % px, (yi + 1) % py, s), d = hsh((xi + 1) % px, (yi + 1) % py, s); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+    for (y = 0; y < 256; y++) for (x = 0; x < 256; x++) { u = x / 256; v = y / 256; q = per(u * 5, v * 3, 5, 3, 301) * 0.62 + per(u * 11, v * 6, 11, 6, 302) * 0.26 + per(u * 24, v * 14, 24, 14, 303) * 0.12; V[y * 256 + x] = q; if (q < lo) lo = q; if (q > hi) hi = q; }
+    for (i = 0; i < 65536; i++) HVENT[i] = Math.round((V[i] - lo) / (hi - lo) * 255); return HVENT;
+  }
   function* landePlants(Z, x2, ox, r) {
-    var k, i, t, QY = Z.qy, S0 = Z.qy + Z.wh; function isGrass(x, y) { var p = x2.getImageData(clamp(Math.round(x), 0, PW - 1), clamp(Math.round(y), 0, PH - 1), 1, 1).data; return p[1] > p[0]; }
-    var BL = ['#1f4a4c', '#3c7a48', '#7aa84a', '#b4cc5a', '#e2e486'];
-    for (k = 0; k < 900; k++) { var bx = r() * PW, by = S0 + 4 + r() * (PH - S0), hh = 3 + r() * 6, ln = (r() - 0.35) * 4; if (!isGrass(bx, by)) continue; x2.fillStyle = BL[Math.floor(r() * 5)]; for (t = 0; t < hh; t++) x2.fillRect(Math.round(bx + ln * (t / hh) * (t / hh)), Math.round(by - t), 1, 1); if (k % 150 === 0) yield 0; }
-    function blossom(cx, cy, R, n, C) { for (var i = 0; i < n; i++) { var a = r() * TAU, q = Math.sqrt(r()) * R, X = Math.round(cx + Math.cos(a) * q), Y = Math.round(cy + Math.sin(a) * q * 0.8); x2.fillStyle = 'rgba(24,30,70,.45)'; x2.fillRect(X, Y + 1, 5, 4); x2.fillStyle = C[1]; x2.fillRect(X, Y, 4, 4); x2.fillRect(X + 1, Y - 1, 2, 6); x2.fillRect(X - 1, Y + 1, 6, 2); x2.fillStyle = C[0]; x2.fillRect(X, Y, 3, 2); x2.fillStyle = C[2]; x2.fillRect(X + 1, Y, 1, 1); } }
-    var TH = ['#ff9ad0', '#e45aa8', '#fff0fa'], AJ = ['#ffe25a', '#f0a81e', '#fff6c0'], BR = ['#c98af0', '#8a4cc0', '#f0d8ff'];   // l'arméria rose, l'ajonc jaune, la bruyère
-    [[0.12, 0.27, 17, 26, TH], [0.93, 0.36, 15, 22, TH], [0.5, 0.63, 14, 16, TH], [0.06, 0.55, 16, 24, BR], [0.9, 0.63, 19, 30, BR], [0.34, 0.24, 9, 9, AJ], [0.96, 0.78, 13, 16, AJ], [0.14, 0.8, 12, 13, TH]].forEach(function (b) { blossom(b[0] * PW, b[1] * PH, b[2], b[3], b[4]); });
-    for (k = 0; k < 26; k++) { var dx = Math.round(r() * PW), dy = Math.round(S0 + 10 + r() * (PH - S0 - 20)); if (!isGrass(dx, dy)) continue; x2.fillStyle = 'rgba(24,30,70,.4)'; x2.fillRect(dx - 1, dy + 1, 5, 3); x2.fillStyle = '#fff'; x2.fillRect(dx - 1, dy, 5, 1); x2.fillRect(dx + 1, dy - 2, 1, 5); x2.fillRect(dx, dy - 1, 3, 3); x2.fillStyle = '#ffd05a'; x2.fillRect(dx + 1, dy, 1, 1); }
+    var QY = Z.qy, S0 = Z.qy + Z.wh, GR = Z.gr, B = [], b, i, k, t, x, y, n, N = 8, H = [], W = PW * PH, pal = new Uint32Array(32), F = [], q;
+    HRAMP.forEach(function (R, a) { R.forEach(function (c, l) { c = hx(c); pal[1 + a * 8 + l] = (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; }); });
+    function haut(x, y) { x = Math.round(x); y = Math.round(y); if (x < 0) x = 0; else if (x >= PW) x = PW - 1; if (y >= PH) y = PH - 1; return y < 0 ? 0 : GR[y * PW + x]; }
+    for (y = S0 - 14; y < PH + 12; y += 1) for (x = -8; x < PW + 8; x += 5) {                       // les racines, rangée par rangée, du fond vers nous
+      var X = x + r() * 5, Y = y + r(), h = haut(X, Y); if (!h) continue;
+      var tf = fbm(X * 0.045 + 7, Y * 0.045, 311), sec = fbm(X * 0.026, Y * 0.026 + 5, 312) + (r() - 0.5) * 0.16, L = (3 + h * 0.62) * (0.62 + tf * 0.9) * (0.75 + r() * 0.5);
+      B.push([X, Y, L, (r() - 0.42) * 0.7, sec > 0.6 ? 2 : sec < 0.42 ? 1 : 0, (tf - 0.5) * 2.2 + (r() - 0.5) * 1.3 - (r() < 0.14 ? 1.5 : 0), r() < 0.2 ? 2 : 1]); if (x < -7 && !(y & 15)) yield 0;
+    }
     yield 0;
-    function frond(cx, cy, a, L, W2) { stamp(Z, Z.objC, cx, cy, a, L + 2, function (u, v) { if (u < 0 || u > L) return null; var t = u / L, w = W2 * Math.pow(1 - t, 0.8) * (0.5 + 0.5 * Math.min(1, t * 6)), av = Math.abs(v); if (av < 0.9) return '#d6e07a'; var q = (u - av * 0.75) % 7; if (av > w || q < 0 || q > 4.3) return null; if (((av + u * 0.4) % 3.4) < 0.7) return '#2f6a48'; return v < 0 ? (q < 1.6 ? '#b0d260' : '#79ad4c') : (q < 1.6 ? '#79ad4c' : '#4c8a48'); }, [5, 7]); }   // les fougères du bord
-    frond(-8, PH - 4, -0.95, 92, 24); yield 0; frond(-6, PH + 4, -0.32, 78, 21); yield 0; frond(PW + 8, PH - 40, -2.5, 74, 20); yield 0; frond(PW + 6, PH + 6, -2.0, 92, 24);
+    for (b = 0; b < N; b++) {
+      var A = new Uint8Array(W), c = (b - 2) / 5; H.push(A);
+      for (i = 0; i < B.length; i++) {
+        var P = B[i], k2 = clamp(c + (P[3]) * 0.12, -0.5, 1), dx = P[2] * (P[3] * 0.45 + k2 * 0.95), hh = P[2] * (1 - 0.42 * k2 * k2), st = Math.ceil(P[2] * 1.05), base = P[4] * 8 + 1;
+        for (t = 0; t <= st; t++) {
+          var u = t / st, X2 = Math.round(P[0] + dx * u * u), Y2 = Math.round(P[1] - hh * (u - 0.1 * k2 * u * u)), l = 0.9 + u * 3.1 + P[5] + (k2 > 0 ? k2 * 2.1 : -k2) * u; if (Y2 < 0 || Y2 >= PH) continue;
+          l = base + (l < 0 ? 0 : l > 6 ? 6 : Math.round(l)); if (X2 >= 0 && X2 < PW) A[Y2 * PW + X2] = l; if (P[6] > 1 && u < 0.55 && X2 + 1 >= 0 && X2 + 1 < PW) A[Y2 * PW + X2 + 1] = l > base ? l - 1 : l;
+        }
+        if (!(i % 2500)) yield 0;
+      }
+      yield 0;
+    }
+    /* les fleurs, sur leurs tiges : l'arméria en coussins au bord de la falaise, la bruyère au ras du sol, l'ajonc, les pâquerettes, et des graminées hautes */
+    var C = function (h) { var q = hx(h); return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; }, S = {
+      arm: [[0, -2, 'a'], [1, -2, 'a'], [-1, -1, 'a'], [0, -1, 'w'], [1, -1, 'a'], [2, -1, 'b'], [-1, 0, 'a'], [0, 0, 'a'], [1, 0, 'b'], [2, 0, 'b'], [0, 1, 'c'], [1, 1, 'c']], bru: [[0, 0, 'a'], [1, 0, 'b'], [0, -1, 'w'], [0, 1, 'b'], [1, 1, 'c']], ajo: [[0, 0, 'a'], [1, 0, 'a'], [0, -1, 'w'], [1, 1, 'b'], [0, 1, 'c']],
+      paq: [[-1, 0, 'a'], [0, -1, 'a'], [1, 0, 'a'], [0, 1, 'c'], [0, 0, 'b'], [-1, -1, 'c'], [1, 1, 'c']], epi: [[0, 0, 'a'], [0, -1, 'a'], [0, -2, 'w'], [1, -1, 'b'], [1, 0, 'b'], [0, 1, 'b'], [0, -3, 'a']]
+    }, T = { arm: { a: '#f58ac4', b: '#d65a9c', c: '#96407c', w: '#ffd0ea' }, bru: { a: '#b072d8', b: '#7c4aa6', c: '#4c3272', w: '#dcb0f4' }, ajo: { a: '#ffd83e', b: '#e09a1c', c: '#8a6a1c', w: '#fff3a0' }, paq: { a: '#ffffff', b: '#ffc83c', c: '#b9c6d8', w: '#fff' }, epi: { a: '#e2cc8a', b: '#a88a54', c: '#7a6440', w: '#fbeec0' } };
+    Object.keys(S).forEach(function (n) { S[n] = S[n].map(function (p) { return [p[0], p[1], C(T[n][p[2]])]; }); });
+    var TG = { arm: C('#5f9a5a'), bru: C('#3c4a3a'), ajo: C('#2f5a3c'), paq: C('#5f9a4a'), epi: C('#b8a868') };
+    function plante(n, x, y, h) { if (x > -4 && x < PW + 4 && y > S0 - 6 && y < PH + h && haut(x, y)) F.push({ x: x, y: y, h: h, s: S[n], t: TG[n] }); }
+    function coussin(n, cx, cy, R, nb, h0, h1) { for (var i = 0; i < nb; i++) { var a = r() * TAU, q = Math.sqrt(r()); plante(n, cx + Math.cos(a) * q * R, cy + Math.sin(a) * q * R * 0.6, h0 + r() * (h1 - h0)); } }
+    [[0.08, 34, 15, 30], [0.31, 22, 10, 16], [0.47, 30, 13, 22], [0.62, 20, 8, 11], [0.97, 40, 14, 24], [0.2, 52, 7, 8]].forEach(function (p) { coussin('arm', p[0] * PW, QY + p[1], p[2], p[3], 4, 10); });       // le long de la falaise, là où elle pousse
+    [[0.12, 0.8, 11, 16], [0.93, 0.44, 12, 18], [0.5, 0.66, 9, 11]].forEach(function (p) { coussin('arm', p[0] * PW, p[1] * PH, p[2], p[3], 4, 10); });
+    [[0.05, 0.55, 17, 70], [0.95, 0.66, 20, 90]].forEach(function (p) { coussin('bru', p[0] * PW, p[1] * PH, p[2], p[3], 2, 7); });
+    [[0.3, 0.27, 9, 26], [0.98, 0.8, 11, 34]].forEach(function (p) { coussin('ajo', p[0] * PW, p[1] * PH, p[2], p[3], 3, 8); });
+    for (k = 0; k < 34; k++) plante('paq', r() * PW, S0 + 12 + r() * (PH - S0 - 20), 3 + r() * 3); for (k = 0; k < 74; k++) { x = r() * PW; y = S0 + 20 + r() * (PH - S0 - 10); if (haut(x, y) > 7) plante('epi', x, y, 12 + r() * 9); }
+    F.sort(function (a, b) { return a.y - b.y; });
+    var hc = newC(PW, PH), hX = hc.getContext('2d'), im = hX.createImageData(PW, PH);
+    Z.herbe = { H: H, pal: pal, F: F, c: hc, x: hX, im: im, o: new Uint32Array(im.data.buffer), y0: Math.max(0, S0 - 30), n: 0, sf: null }; ventC(); yield 0;
+    /* les fougères du bord : cinq positions chacune, elles se balancent */
+    Z.fou = []; var FO = [[-10, PH - 6, -0.98, 96, 25, 0.0016], [-8, PH + 6, -0.36, 82, 22, 0.002], [PW + 10, PH - 44, -2.46, 78, 21, -0.002], [PW + 8, PH + 8, -1.98, 96, 25, -0.0016]];
+    for (k = 0; k < FO.length; k++) { q = FO[k]; var im5 = []; for (n = 0; n < 5; n++) { im5.push(fougere(q[2], q[3], q[4], q[5] + (n - 1.5) * 0.0011)); yield 0; } Z.fou.push({ x: q[0], y: q[1], R: q[3] + 14, im: im5 }); }
+  }
+  function fougere(a, L, W2, cb) {                                                                    // une fronde : une nervure qui s'arque, des folioles découpées, de plus en plus courtes
+    var R = L + 14, S = R * 2, c = newC(S, S), x = c.getContext('2d'), im = x.createImageData(S, S), d = new Uint32Array(im.data.buffer), ca = Math.cos(a), sa = Math.sin(a), i, j, P = ['#16323a', '#25503f', '#3b7544', '#5c9a48', '#8cc154', '#c4e07c'].map(function (h) { var q = hx(h); return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; });
+    for (j = 0; j < S; j++) for (i = 0; i < S; i++) {
+      var dx = i - R, dy = j - R, u = dx * ca + dy * sa, v = -dx * sa + dy * ca - cb * u * u; if (u < 0 || u > L) continue; var t = u / L, w = W2 * Math.pow(1 - t, 0.75) * Math.min(1, 0.35 + t * 5), av = Math.abs(v); if (av > w) continue;
+      if (av < 0.8) { d[j * S + i] = P[5]; continue; }
+      var g2 = 6.8 - t * 2.4, m = u - av * 0.62 + (v < 0 ? g2 / 2 : 0), n = Math.floor(m / g2), f = m - n * g2, e = 1 - av / w, l = (g2 * 0.6) * Math.pow(e, 0.4) * (0.82 + 0.18 * Math.sin(av * 2.1 + n)), q = Math.abs(f - g2 / 2); if (q > l) continue;
+      var lv = 2.4 + (f < g2 / 2 ? 1.1 : -0.7) + (v * (Math.abs(a) > 1.57 ? -1 : 1) < 0 ? 0.6 : -0.5) + (hsh(n, v < 0 ? 1 : 2, 77) - 0.5) * 0.8 + e * 0.4 - (q > l - 0.9 && f > g2 / 2 ? 1 : 0); d[j * S + i] = P[clamp(Math.round(lv), 0, 5)];
+    }
+    x.putImageData(im, 0, 0); return c;
+  }
+  var HQ = new Uint8Array(256), CALMEH = null;
+  function ventA(x, y) { var V = HVENT, t = CALMEH ? 0 : clock; return V[((Math.floor(y * 0.8 - t * 22) & 255) << 8) | (Math.floor(x + y * 0.5 - t * 88) & 255)] * 0.74 + V[((Math.floor(y * 2.6 + t * 9) & 255) << 8) | (Math.floor(x * 2.4 + y - t * 170) & 255)] * 0.26; }
+  function drawHerbe(dt) {
+    var E = curZ.herbe, H = E.H, o = E.o, pal = E.pal, V = HVENT, x, y, i, k, t, w, n; if (CALMEH === null) CALMEH = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if ((E.n++ & 1) === 0 && !(CALMEH && E.n > 2)) {                                                  // trente fois par seconde, c'est assez pour l'herbe
+      t = CALMEH ? 0 : clock; var force = 0.86 + 0.24 * Math.sin(t * 0.31) + 0.1 * Math.sin(t * 0.83 + 1); for (i = 0; i < 256; i++) HQ[i] = clamp(Math.round(1.2 + (i / 255 - 0.12) * 6.6 * force), 0, 7);
+      var x1 = Math.floor(-t * 88), y1 = Math.floor(-t * 22), xx = Math.floor(-t * 170), y3 = Math.floor(t * 9);
+      for (y = E.y0; y < PH; y++) {
+        var a1 = ((Math.floor(y * 0.8) + y1) & 255) << 8, a2 = ((Math.floor(y * 2.6) + y3) & 255) << 8, b1 = x1 + (y >> 1), b2 = xx + y; i = y * PW;
+        for (x = 0; x < PW; x += 2, i += 2) { w = HQ[(V[a1 | ((x + b1) & 255)] * 3 + V[a2 | ((x * 2 + (x >> 1) + b2) & 255)]) >> 2]; n = H[w]; o[i] = pal[n[i]]; if (x + 1 < PW) o[i + 1] = pal[n[i + 1]]; }
+      }
+      /* le coup d'aile : quand il se pose ou qu'il digère, l'herbe s'écarte autour de lui */
+      if (clock - (E.vu || -9) > 0.3) E.so = 0; E.so = E.so == null ? 9 : E.so + clock - (E.vu || clock); E.vu = clock;
+      var A = CALMEH ? 0 : Math.max(E.so < 2.6 ? Math.exp(-E.so * 1.3) * (0.75 + 0.25 * Math.cos(E.so * 19)) : 0, leave && leave.wing ? leave.wing : 0);
+      if (A > 0.04) for (y = Math.max(E.y0, Math.round(B.y - 84)); y < Math.min(PH, B.y + 84); y++) for (x = Math.max(0, Math.round(B.x - 104)) & -2; x < Math.min(PW, B.x + 104); x += 2) {
+        var ex = x - B.x, ey = (y - B.y) * 1.2, ed = Math.sqrt(ex * ex + ey * ey) / 100; if (ed > 1) continue; w = HQ[HVENT[((((y * 0.8 | 0) + y1) & 255) << 8) | ((x + x1 + (y >> 1)) & 255)]]; w += (clamp(3 + ex / 14, 0, 7) - w) * A * (1 - ed * ed); n = H[clamp(Math.round(w), 0, 7)]; i = y * PW + x; o[i] = pal[n[i]]; if (x + 1 < PW) o[i + 1] = pal[n[i + 1]];
+      }
+      for (k = 0; k < E.F.length; k++) {
+        var f = E.F[k], c = clamp((ventA(f.x, f.y) / 255 - 0.2) * 1.15 * force, -0.2, 0.95), hx2 = f.h * c * 0.95, hy2 = f.h * (1 - 0.4 * c * c), st = Math.ceil(f.h), s = f.s, X, Y;
+        for (n = 1; n < st; n++) { var u = n / st; X = Math.round(f.x + hx2 * u * u); Y = Math.round(f.y - hy2 * u); if (X >= 0 && X < PW && Y >= 0 && Y < PH) o[Y * PW + X] = f.t; }
+        var X0 = Math.round(f.x + hx2), Y0 = Math.round(f.y - hy2); for (n = 0; n < s.length; n++) { X = X0 + s[n][0]; Y = Y0 + s[n][1]; if (X >= 0 && X < PW && Y >= 0 && Y < PH) o[Y * PW + X] = s[n][2]; }
+      }
+      E.x.putImageData(E.im, 0, 0);
+    }
+    g.drawImage(E.c, 0, 0);
+  }
+  function drawFougeres() {
+    for (var k = 0; k < curZ.fou.length; k++) { var f = curZ.fou[k], w = CALMEH ? 0.3 : clamp(ventA(f.x < 0 ? 30 : PW - 30, f.y - 40) / 255 + Math.sin(clock * 2.3 + k * 1.7) * 0.12, 0, 0.999); f.w = f.w == null ? w : f.w + (w - f.w) * 0.12; g.drawImage(f.im[Math.floor(f.w * 5)], Math.round(f.x - f.R), Math.round(f.y - f.R)); }
   }
   function shell(Z, cx, cy, a) { stamp(Z, Z.ground, cx, cy, a, 9, function (u, v) { var t = (u + 8) / 16; if (t < 0 || t > 1) return null; var w = 4.4 * Math.sqrt(Math.sin(Math.PI * Math.pow(t, 0.75))), av = Math.abs(v); if (av > w) return null; if (av > w - 1.2) return v < 0 ? '#4a4a8c' : '#26244f'; return t < 0.3 ? '#8f94c8' : v < -0.6 ? '#f2eeff' : v < 1.4 ? '#cfd0ee' : '#a4a8d6'; }, [2, 3]); }
   /* le petit mur breton : des cailloux ramassés dans la falaise, des gros, des petits, jamais deux pareils, calés les uns dans les autres.
@@ -628,8 +713,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     if (Z.id === 'terreplein') { /* rien : la dalle est nue, seuls passent les nuages */ } else if (Z.id === 'cale') {
       var pen = function (X, Y, k, t) { x.beginPath(); x.moveTo(X - 13, Y); x.lineTo(X + 13, Y + 2); x.lineTo(X + 3, Y + 32); x.closePath(); x.fill(); };
       curve(-10, S0 + 34, PW + 10, S0 + 74, 34, 2, pen, 6); curve(-10, PH * 0.62, PW + 10, PH * 0.56, 40, 2, pen, 6);
-    } else if (Z.id === 'lande') {                                                                                                                         // le petit phare, tout en longueur
-      x.save(); x.translate(-24, PH * 0.3); x.rotate(0.6); x.beginPath(); x.moveTo(0, -30); x.lineTo(150, -21); x.lineTo(150, 21); x.lineTo(0, 30); x.fill(); x.fillRect(150, -29, 9, 58); x.fillRect(159, -15, 27, 30); x.beginPath(); x.moveTo(186, -20); x.lineTo(206, 0); x.lineTo(186, 20); x.fill(); x.restore(); x.clearRect(0, 0, 0, 0);
     }
     var px = x.getImageData(0, 0, PW, PH).data; Z.shadeA = new Uint8Array(PW * PH); for (k = 0; k < PW * PH; k++) Z.shadeA[k] = k >= S0 * PW ? px[k * 4 + 3] : 0;
   }
@@ -671,7 +754,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
      Mer basse : les galets d'abord. Mer haute : la cale d'abord. Le reste s'intercale, la lande surtout le soir. Un décor dure deux ou trois parties, puis vient la page nature, et on atterrit dans le suivant.
      Et dix minutes par jour, autour du coucher du soleil à Pors-Poulhan : l'heure dorée, pour tout le monde en même temps. Rien ne l'explique au joueur.
      Le décor ne change rien à la partie : même barquette, mêmes règles. */
-  var nextId = null, nextZ = null, builder = null, lockQ = null, askedAt = -9, ESSAI_M = null, SUNS = {};
+  var nextId = null, nextZ = null, builder = null, lockQ = /\/test\//.test(location.pathname) && (location.hash.match(/^#d-(lande|plage|cale|galets|terreplein)$/) || [])[1] || null, askedAt = -9, ESSAI_M = null, SUNS = {};
   var PHONE = store.get('gv_tel'), PLAN = store.get('gv_plan') || { k: '', c: 0 }; if (!PHONE) { PHONE = 1 + Math.floor(Math.random() * 1e9); store.set('gv_tel', PHONE); }
   function sunset(ms) {                                                                               // l'instant du coucher, ce jour-là, à la minute
     var d = new Date(ms), k = d.toISOString().slice(0, 10), t0, m; if (SUNS[k]) return SUNS[k]; t0 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 15);
@@ -2093,10 +2176,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     g.imageSmoothingEnabled = false;
     if (BN) bonusBack(dt); else if (groundC) { g.drawImage(groundC, 0, 0); drawPrints(); }
     SHD[0] = Math.round(7 * skyW.d + 16 * skyW.v + 9 * skyW.n); SHD[1] = Math.round(9 * skyW.d + 11 * skyW.v + 10 * skyW.n);
-    drawSea(dt); updCrabs(dt); clearText(dt);
+    drawSea(dt); if (curZ.herbe) drawHerbe(dt); updCrabs(dt); clearText(dt);
     lightBack();                                                                   // la nuit tombe sur le décor ; crabes, barquette et goéland restent plus lisibles
     mainG.drawImage(objS, 0, 0); drawCrabs();
-    g.drawImage(objC, 0, 0);
+    g.drawImage(objC, 0, 0); if (curZ.fou) drawFougeres();
     drawTray(T.x, T.y, T.a);
     for (var i = flying.length - 1; i >= 0; i--) {                                 // la frite gobée file vers le bec
       var f = flying[i]; f.t += dt; if (f.t > 0.1) { flying.splice(i, 1); continue; }
