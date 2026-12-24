@@ -1244,22 +1244,61 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     GULL2.tint({ w: f(bMix(h, W1, 0.72), W1), g: f(t2, t1), h: f(t2, t1), l: f(t2, t2), k: f(deep, deep), y: f(cd, c), o: f(cd, c), r: f(deep, deep), n: f(deep, deep), e: f(W1, W1), p: f(deep, deep), f: f(cd, c), b: f(deep, deep) });
     stage.style.setProperty('--bn', BN.out);
   }
-  function bonusStart() { BN = { h: 0, rings: [], beat: 1.2, still: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }; lightC = softC = null; bonusTint(); BN.base = BN.c; }
-  function bonusEnd() { if (BN) { BN = null; GULL2.tint(null); } }
-  function bonusRing(x, y, dh) { BN.h += dh; bonusTint(); if (BN.still) BN.base = BN.c; else BN.rings.push({ x: Math.round(x), y: Math.round(y), t: 0, c: BN.c }); }
   function bonusNote(n) { var S = [0, 2, 4, 7, 9], k = n % 18; if (k > 9) k = 18 - k; var f = 330 * Math.pow(2, (S[k % 5] + 12 * Math.floor(k / 5)) / 12); tone(f, f * 1.002, 0.22, 'triangle', 0.07); tone(f * 2, f * 2, 0.1, 'sine', 0.025, 0.02); }   // chaque frite joue une note, qui monte puis redescend
-  function bonusBack(dt) {
-    if (state !== 'run') { BN.beat -= dt; if (BN.beat <= 0) { BN.beat = 1.25; bonusRing(T.x, T.y, 0.34); } }     // entre deux parties, le monde respire lentement
-    var R = BN.rings, i, far = Math.hypot(PW, PH) + 4; for (i = 0; i < R.length; i++) R[i].t += dt;
-    while (R.length && 14 + R[0].t * 400 > far) BN.base = R.shift().c;
-    g.fillStyle = bCss(BN.base); g.fillRect(0, 0, PW, PH);
-    for (i = 0; i < R.length; i++) disc(R[i].x, R[i].y, Math.round(14 + R[i].t * 400), bCss(R[i].c));
+  /* ---- la partie est un coucher de soleil en accéléré, vu dans l'eau ----
+     Le fond est calculé pixel par pixel, en aplats : deux grandes houles qui se tordent l'une l'autre, coupées en quelques tons voisins. Le soleil s'y reflète et descend à mesure qu'on mange.
+     Chaque frite envoie une onde : elle porte la teinte suivante, soulève les nappes et fait trembler le soleil. Plus on tape vite, plus ça coule vite. */
+  var BIM = null, B32 = null, BDI = null, BDW = 0, BS1 = new Int16Array(1024), BPR = new Int16Array(64), BC1 = null, BC2 = null, BCY = null, BTQ = new Uint8Array(1024), BSN = 0;
+  (function () { for (var i = 0; i < 1024; i++) { BS1[i] = Math.round(Math.sin(i / 1024 * TAU) * 64); BTQ[i] = clamp(Math.floor((i - 512) / 58 + 2.45), 0, 5); } for (i = 0; i < 64; i++) BPR[i] = Math.round(Math.sin(Math.min(1, i / 46) * Math.PI) * Math.exp(-i / 26) * 120); })();
+  function bPal(p) {                                                                               // huit tons d'une même teinte : l'eau de 0 à 5, le soleil en 6 et 7
+    var h = bHue(p), s = bHue(p, BSHD), W1 = [255, 255, 255], L = [255, 247, 214]; return new Uint32Array([bMix(h, s, 0.6), bMix(h, s, 0.36), bMix(h, s, 0.15), h, bMix(h, W1, 0.13), bMix(h, W1, 0.4), bMix(h, L, 0.78), bMix(h, L, 0.92)].map(function (c) { return (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; }));
   }
-  function bonusLayer() { if (!BDUMP) { BDUMP = newC(4, 4).getContext('2d'); BSH = newC(PW, PH); } if (BSH.width !== PW || BSH.height !== PH) { BSH.width = PW; BSH.height = PH; } bMain = g; mainG = BDUMP; g = fgX; g.clearRect(0, 0, PW, PH); g.imageSmoothingEnabled = false; }
-  function bonusFront() {                                                                             // les longues ombres : la silhouette étirée en diagonale, en doublant le pas à chaque passe
+  function bonusStart() {
+    BN = { h: 0, rings: [], beat: 1.2, still: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), t: Math.random() * 40, e: 0, sun: 0, bits: [], cout: 0, pas: 1 }; lightC = softC = null; bonusTint(); BN.base = bPal(BN.h);
+  }
+  function bonusEnd() { if (BN) { BN = null; GULL2.tint(null); } }
+  function bonusRing(x, y, dh, force) { BN.h += dh; bonusTint(); if (BN.still) BN.base = bPal(BN.h); else BN.rings.push({ x: clamp(Math.round(x), 0, PW - 1), y: clamp(Math.round(y), 0, PH - 1), t: 0, r: 0, p: bPal(BN.h), a: force || 0.4 }); }
+  var BFO = [['.xxx.', 'xxxxx', 'xxxxx', 'xxxxx', '.xxx.'], ['.xxx.', 'x...x', 'x...x', 'x...x', '.xxx.'], ['..x..', '.xxx.', 'xxxxx'], ['..x..', '.xxx.', 'xxxxx', '.xxx.', '..x..'], ['xxxxxxx', 'xxxxxxx'], ['xx', 'xx', 'xx', 'xx', 'xx', 'xx'], ['xxx', 'xxx', 'xxx'], ['xx...', 'xxx..', '.xxx.', '..xxx', '...xx']];
+  function bonusHit(x, y, n) {                                                                      // une frite gobée
+    var fin = n >= N, k, a, v, i; bonusRing(x, y, BKEY.length / N, fin ? 1.5 : 1); if (BN.still) return; BN.e = Math.min(1, BN.e + 0.24);
+    for (i = fin ? 34 : 4; i > 0 && BN.bits.length < 60; i--) { a = Math.random() * TAU; v = (fin ? 90 : 60) + Math.random() * (fin ? 190 : 110); k = BSN++ % BFO.length; BN.bits.push({ x: x + Math.cos(a) * 12, y: y + Math.sin(a) * 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, d: 0.55 + Math.random() * (fin ? 0.9 : 0.4), k: k, c: BSN % 3 }); }
+  }
+  function bonusBack(dt) {
+    var R = BN.rings, i, j, x, y, o, far = Math.hypot(PW, PH) + 60, t0 = performance.now(), run = state === 'run', n = sim && sim.hits ? sim.hits.length : 0, S = BN.pas;
+    if (state !== 'run') { BN.beat -= dt; if (BN.beat <= 0) { BN.beat = 1.6; bonusRing(T.x, T.y, 0.3, 0.55); } }     // entre deux parties, le monde respire lentement
+    BN.dt = dt; BN.e = Math.max(0, BN.e - dt * 1.1); if (!BN.still) BN.t += dt * (0.55 + BN.e * 1.9); BN.sun += ((run ? n / N : state === 'over' ? 0.12 : 0) - BN.sun) * Math.min(1, dt * (run ? 5 : 1.1));
+    for (i = 0; i < R.length; i++) { R[i].t += dt; R[i].r = Math.round(12 + R[i].t * (330 + R[i].t * 160)); } while (R.length && R[0].r > far) BN.base = R.shift().p;
+    if (!BIM || BIM.width !== PW || BIM.height !== PH) {
+      BIM = g.createImageData(PW, PH); B32 = new Uint32Array(BIM.data.buffer); BDW = PW * 2 - 1; BDI = new Uint16Array(BDW * (PH * 2 - 1)); for (y = 1 - PH, o = 0; y < PH; y++) for (x = 1 - PW; x < PW; x++) BDI[o++] = Math.round(Math.sqrt(x * x + y * y)); BC1 = new Int32Array(PW); BC2 = new Int32Array(PW); BCY = new Float32Array(PW);
+    }
+    var t = BN.t, nr = R.length, sr = PW * (0.3 + 0.008 * Math.sin(t * 0.9)) + BN.e * 4, sx = PW * (0.55 + 0.07 * Math.sin(t * 0.21)), sy = PH * (0.21 + 0.6 * BN.sun), r1 = sr * sr, r2 = r1 * 1.8, rel, fente, wx, wy, b1, b2, d2, dx, dy, bu, k, d, pal, q, ry, oi = [], rr = [], pp = [], aa = [];
+    for (i = 0; i < nr; i++) { q = R[nr - 1 - i]; rr.push(q.r); pp.push(q.p); aa.push(Math.round(q.a * Math.max(0.25, 1 - q.t * 0.55) * 64)); oi.push(q); }
+    for (x = 0; x < PW; x++) { wy = 15 * Math.sin(x / 47 - t * 0.62) + 6 * Math.sin(x / 19 + t * 0.9); BC1[x] = Math.round(x * 3.3 + wy * 5); BC2[x] = Math.round(-x * 2.2 + wy * 6.6); BCY[x] = wy * 0.06; }
+    for (y = 0; y < PH; y += S) {
+      wx = 17 * Math.sin(y / 41 + t * 0.55) + 7 * Math.sin(y / 17 - t * 0.85); b1 = Math.round(wx * 4 + y * 2.1 + t * 62) + 65536; b2 = Math.round(-wx * 2.8 + y * 3.7 - t * 80) + 65536; o = y * PW; ry = y - sy;
+      rel = ry / sr; dx = (rel > -0.25 ? 0.6 + BN.e * 1.6 + (rel + 0.25) * 2.4 : 0) * Math.sin(y * 0.34 + t * 3.6) - sx; fente = rel > -0.12 && rel < 1 && (((rel * 5.2 - t * 0.42) % 1) + 1) % 1 < 0.1 + (rel + 0.12) * 0.42;      // le bas du soleil est coupé de bandes d'eau, de plus en plus larges, et ondule
+      for (i = 0; i < nr; i++) oi[i].o = (y - oi[i].y + PH - 1) * BDW + PW - 1 - oi[i].x;
+      for (x = 0; x < PW; x += S) {
+        pal = BN.base; bu = 0; for (i = 0; i < nr; i++) { d = rr[i] - BDI[oi[i].o + x]; if (d >= 0) { pal = pp[i]; if (d < 64) bu = BPR[d] * aa[i] >> 6; break; } }
+        k = BTQ[BS1[(BC1[x] + b1) & 1023] + BS1[(BC2[x] + b2) & 1023] + bu + 512]; dy = ry + BCY[x]; d2 = (x + dx) * (x + dx) + dy * dy - bu * 6;
+        if (d2 < r1 && !fente) k = 6; else if (d2 < r2) { k += d2 < r1 ? 0 : 1; if (k > 4) k = 4; } if (i < nr && k < 6 && (d < 2 || d > 8 && d < 10 && aa[i] > 20)) k = d < 2 ? 5 : k < 4 ? k + 1 : 5;   // la crête de l'onde : une ligne claire, et une seconde plus fine derrière
+        if (S === 1) B32[o + x] = pal[k]; else { q = pal[k]; B32[o + x] = q; if (x + 1 < PW) B32[o + x + 1] = q; if (y + 1 < PH) { B32[o + PW + x] = q; if (x + 1 < PW) B32[o + PW + x + 1] = q; } }
+      }
+    }
+    g.putImageData(BIM, 0, 0);
+    BN.cout += (performance.now() - t0 - BN.cout) * 0.05; if (S === 1 && BN.cout > 7.5) BN.pas = 2;                                                            // un téléphone à la peine passe en gros pixels : même dessin, quatre fois moins de calcul
+  }
+  function bonusLayer() {
+    if (!BDUMP) { BDUMP = newC(4, 4).getContext('2d'); BSH = newC(PW, PH); } if (BSH.width !== PW || BSH.height !== PH) { BSH.width = PW; BSH.height = PH; } bMain = g; mainG = BDUMP; g = fgX; g.clearRect(0, 0, PW, PH); g.imageSmoothingEnabled = false;
+    var L = BN.bits, D = BN.dt || 0, i, b, F, r, c, s, f; for (i = L.length - 1; i >= 0; i--) {                                                                               // les petites formes : elles passent sous le goéland, et ont leur ombre comme lui
+      b = L[i]; b.t += D; if (b.t > b.d) { L.splice(i, 1); continue; } f = Math.exp(-b.t * 3.2); b.x += b.vx * f * D; b.y += b.vy * f * D; F = BFO[b.k]; r = b.t / b.d; if (r > 0.75 && (Math.floor(b.t * 24) & 1)) continue; g.fillStyle = b.c === 0 ? '#ffffff' : b.c === 1 ? BN.tray.bot : bCss(BN.deep);
+      for (r = 0; r < F.length; r++) for (c = 0; c < F[r].length; c++) if (F[r].charAt(c) === 'x') { s = c; while (c + 1 < F[r].length && F[r].charAt(c + 1) === 'x') c++; g.fillRect(Math.round(b.x) - (F[r].length >> 1) + s, Math.round(b.y) - (F.length >> 1) + r, c - s + 1, 1); }
+    }
+  }
+  function bonusFront() {                                                                             // les longues ombres : la silhouette étirée en diagonale, en doublant le pas à chaque passe. Deux longueurs, donc deux tons
     g = mainG = bMain; var x = BSH.getContext('2d'), s; x.globalCompositeOperation = 'copy'; x.drawImage(fgC, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = BN.shad; x.fillRect(0, 0, PW, PH); x.globalCompositeOperation = 'source-over';
-    for (s = 1; s < 200; s *= 2) x.drawImage(BSH, s, s);
-    g.globalAlpha = 0.62; g.drawImage(BSH, 0, 0); g.globalAlpha = 1; g.drawImage(fgC, 0, 0);
+    for (s = 1; s < 40; s *= 2) x.drawImage(BSH, s, s); g.globalAlpha = 0.46; g.drawImage(BSH, 0, 0);
+    for (; s < 260; s *= 2) x.drawImage(BSH, s, s); g.globalAlpha = 0.4; g.drawImage(BSH, 0, 0); g.globalAlpha = 1; g.drawImage(fgC, 0, 0);
   }
 
   function applyPal() { if (PAL.css) for (var k in PAL.css) document.documentElement.style.setProperty('--' + k, PAL.css[k]); }
@@ -2016,7 +2055,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     var ca = Math.cos(T.a), sa = Math.sin(T.a);
     flying.push({ x: T.x + (f.x * ca - f.y * sa) * SC, y: T.y + (f.x * sa + f.y * ca) * SC, a: T.a + f.a, l: f.l, t: 0, tx: 0, ty: 0 });
     for (var k = 0; k < 4; k++) crumbs.push({ x: T.x + (Math.random() - 0.5) * 20 * SC, y: T.y + (Math.random() - 0.5) * 12 * SC, vx: (Math.random() - 0.5) * 70 * SC, vy: (Math.random() - 0.5) * 70 * SC, t: 0 });
-    if (BN) { bonusRing(T.x, T.y, BKEY.length / N); bonusNote(sim.hits.length); }
+    if (BN) { bonusHit(T.x, T.y, sim.hits.length); bonusNote(sim.hits.length); }
     if (popPlan.length && sim.hits.length >= popPlan[0]) { popPlan.shift(); popEyes(0.62); }
     peck = 1; peckT = 0; scarePeck(); buzz(hits.length >= N ? [30, 40, 60] : 12);
     var hs = sim.hits, n3 = Math.min(3, hs.length - 1), cad = n3 > 0 ? 1000 * n3 / Math.max(40, hs[hs.length - 1].t - hs[hs.length - 1 - n3].t) : 4;
