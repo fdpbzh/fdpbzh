@@ -400,45 +400,44 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     var Q = QUAIS[id], Z = { id: id, qy: Math.round(PH * (Q.qy || 0.088)), wh: Q.wh || 35, pw: PW, ph: PH }, QY = Z.qy, WH = Z.wh, S0 = QY + WH;
     if (Q.vide) { Z.ground = Z.objC = Z.objS = newC(PW, PH); Z.lamps = []; Z.sky = 'bonus'; return Z; }
     var c2 = newC(PW, PH), x2 = c2.getContext('2d'), r = rng(29), x, y, i, k, v, im = x2.createImageData(PW, PH), d = im.data, G = Q.g.map(hx), WR = Q.w ? Q.w.map(hx) : null, col, ox;
-    Z.ground = c2; Z.objC = newC(PW, PH); Z.objS = newC(PW, PH); ox = Z.objC.getContext('2d');
+    yield* laceC(); Z.ground = c2; Z.objC = newC(PW, PH); Z.objS = newC(PW, PH); ox = Z.objC.getContext('2d');
     function put(x, y, c) { var i = (y * PW + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; }
     if (id === 'lande') { Z.shore = []; for (x = 0; x < PW; x++) Z.shore.push(Math.round(QY - 1 + (fbm(x * 0.035, 3, 121) - 0.5) * 30 + (vn(x * 0.22, 5, 123) - 0.5) * 6)); }
     var GRASS = ['#25504a', '#3f7a46', '#79a84c', '#b4cc62'].map(hx);
 
     function blown(x, y) { return fbm(x * 0.021 + 3, y * 0.03, 41) + clamp((y - PH * 0.5) / PH, 0, 0.5) * 0.55 - 0.11; }   // le sable que le vent pousse sur la cale
     if (id === 'cale') Z.sand = function (x, y) { return y > QY + 62 && blown(x, y) > 0.615; };
-    if (id === 'terreplein') {                                                                    // la dalle : 800 m² coulés d'un seul tenant. Pas de joint : des nuances de coulage, des graviers, la patine, deux fissures fines
-      var cracks = [[PW * 0.3, PH * 0.42, 0.9, 74], [PW * 0.86, PH * 0.62, 2.3, 46]], CK = {};
-      cracks.forEach(function (c, q) { var X = c[0], Y = c[1], a = c[2]; for (var i = 0; i < c[3]; i++) { a += (r() - 0.5) * 0.9; a += (c[2] - a) * 0.16; X += Math.cos(a) * 1.3; Y += Math.sin(a) * 1.3; CK[Math.round(X) + ',' + Math.round(Y)] = 1; } });
+    if (id === 'terreplein') {                                                                    // la dalle : 800 m² coulés d'un seul tenant. Pas de joint, pas de fissure : une dalle bien tenue, des nuances de coulage, des graviers
+      for (i = 0; i < 120; i++) r();                                                                 // le tirage du muret, juste après, garde sa place : mêmes pierres
       for (y = S0 - 9; y < PH; y++) {
         for (x = 0; x < PW; x++) {
           var n = hsh(x, y, 7), n2 = hsh(x >> 1, y >> 1, 17), mid = fbm(x * 0.034, y * 0.034, 33), lis = vn(x * 0.02 + y * 0.09, y * 0.012 - x * 0.05, 35);
-          v = 0.645 + (fbm(x * 0.018, y * 0.018, 31) - 0.5) * 0.46 + (lis - 0.5) * 0.06 + (fbm(x * 0.11, y * 0.11, 5) - 0.5) * 0.17 + (n - 0.5) * 0.07;   // lis : les traces de règle du coulage
+          v = 0.645 + (fbm(x * 0.018, y * 0.018, 31) - 0.5) * 0.46 + (lis - 0.5) * 0.06 + (fbm(x * 0.11, y * 0.11, 5) - 0.5) * 0.17 + (vn(x * 0.2, y * 0.2, 23) - vn((x + 1) * 0.2, (y + 1) * 0.2, 23)) * -0.34 + (n - 0.5) * 0.07;   // lis : les traces de règle du coulage
           if (n2 < 0.03) v -= 0.15; else if (n2 > 0.965) v += 0.16;                                 // les graviers qui affleurent
           v -= 0.13 * clamp(1 - (y - S0) / 30, 0, 1) * (0.6 + mid * 0.8);                            // l'humidité au pied du mur
-          var oil = Math.hypot((x - PW * 0.74) / 1.3, y - PH * 0.8) + (vn(x * 0.1, y * 0.1, 13) - 0.5) * 18; if (oil < 17) v -= 0.12 * (1 - oil / 17) + 0.03;
           var rst = fbm(x * 0.018 + 9, y * 0.018, 37); col = shadeOf(G, v, x, y);
           var ro = clamp((rst - 0.52) / 0.4, 0, 1); if (ro > 0) col = [Math.min(255, col[0] * (1 + 0.015 * ro)), col[1] * (1 - 0.05 * ro), col[2] * (1 - 0.13 * ro)];   // le sable et la rouille qui teintent, par endroits
-          if (FDPM && marque('b', x, y, PW * 0.5, PH * 0.315, -0.04, 1)) { var us = fbm(x * 0.09, y * 0.09, 61) + (n - 0.5) * 0.42 + (n2 - 0.5) * 0.3; if (us > 0.3) { var pe = us > 0.42 ? 0.74 : 0.42; col = [col[0] + (255 - col[0]) * pe, col[1] + (250 - col[1]) * pe, col[2] + (244 - col[2]) * pe]; } }   // le pochoir, usé par les pneus et le sel
-          if (CK[x + ',' + y]) col = G[1]; else if (CK[x + ',' + (y - 1)] || CK[(x - 1) + ',' + y]) col = shadeOf(G, v + 0.16, x, y);
+          if (FDPM && marque('b', x, y, PW * 0.5, Math.max(PH * 0.315, S0 + 46), -0.04, 1)) { var us = fbm(x * 0.09, y * 0.09, 61) + (n - 0.5) * 0.42 + (n2 - 0.5) * 0.3; if (us > 0.3) { var pe = us > 0.42 ? 0.74 : 0.42; col = [col[0] + (255 - col[0]) * pe, col[1] + (250 - col[1]) * pe, col[2] + (244 - col[2]) * pe]; } }   // le pochoir, usé par les pneus et le sel
           put(x, y, col);
         }
         if (!(y & 3)) yield 0;
       }
-    } else if (id === 'cale') {                                                                   // le béton clair strié, le goémon près de l'eau, le sable qui remonte en bas
-      var ALG = ['#17443f', '#22604a', '#3b8250', '#79ab58'].map(hx), SAND = ['#b98f72', '#d9b083', '#efcd98', '#fbe2b3', '#fff2d2'].map(hx);
-      for (y = QY; y < PH; y++) {
+    } else if (id === 'cale') {                                                                   // le béton clair strié, le goémon près de l'eau, le sable qui remonte en bas. Les stries sont creuses : l'eau y file en premier
+      var ALG = ['#143a3e', '#1d5648', '#2f7650', '#58a052', '#96c65e'].map(hx), SAND = ['#b98f72', '#d9b083', '#efcd98', '#fbe2b3', '#fff2d2'].map(hx), HC = Z.haut = new Float32Array(PW * Math.min(PH, QY + 84)); Z.alg = [];
+      for (y = 0; y < PH; y++) {
         for (x = 0; x < PW; x++) {
-          var s = y - QY, nn = hsh(x, y, 7), gy = y + x * 0.06 + (vn(x * 0.05, y * 0.05, 2) - 0.5) * 2.5, ph = ((gy % 11) + 11) % 11, sl = (x + 18 + y * 0.03) % 114;
-          v = 0.66 + (fbm(x * 0.03, y * 0.03, 5) - 0.5) * 0.52 + (nn - 0.5) * 0.06;
-          if (ph < 1.1) v -= 0.2; else if (ph < 2.2) v += 0.1;
-          if (sl < 1.1) v -= 0.24; if (nn < 0.012) v -= 0.22;
-          v -= clamp(1 - (s - 14) / 34, 0, 1) * 0.22;
-          col = shadeOf(G, v, x, y);
-          var al = clamp(1.05 - s / 46, 0, 1) + (fbm(x * 0.07, y * 0.05, 14) - 0.62) * 1.5 - (ph < 1.6 ? -0.12 : 0.06);
-          if (al > 0.42 && s < 74) col = shadeOf(ALG, 0.35 + (fbm(x * 0.3, y * 0.12, 15) - 0.5) * 1.5 + (nn - 0.5) * 0.2, x, y);
+          var s = y - QY, nn = hsh(x, y, 7), n4 = hsh(x >> 1, y >> 1, 19), gy = y + x * 0.06 + (vn(x * 0.05, y * 0.05, 2) - 0.5) * 2.5, ph = ((gy % 11) + 11) % 11, sl = (x + 18 + y * 0.03) % 114, us = vn(x * 0.07, y * 0.07, 21), cr = ph < 1.2 + us * 0.9;
+          v = 0.64 + (fbm(x * 0.03, y * 0.03, 5) - 0.5) * 0.46 + (fbm(x * 0.13, y * 0.13, 22) - 0.5) * 0.2 + (nn - 0.5) * 0.07;
+          if (cr) v -= 0.24 - us * 0.06; else if (ph < 2.4 + us * 0.9) v += 0.13; else if (ph > 9.8) v -= 0.05;                 // le creux, l'arête qui prend le jour
+          if (sl < 1.1) v -= 0.26; else if (sl < 2.1) v += 0.1; if (n4 < 0.02) v -= 0.17; else if (n4 > 0.975) v += 0.13;                 // les joints, les graviers du béton
+          v -= clamp(1 - (s - 14) / 34, 0, 1) * 0.12;
+          col = shadeOf(G, v, x, y); if (y * PW + x < HC.length) HC[y * PW + x] = cr ? 0 : 3 + us * 3;
+          var al = clamp(1.05 - s / 46, 0, 1.1) + (fbm(x * 0.07, y * 0.05, 14) - 0.62) * 1.5 - (cr ? -0.12 : 0.06);
+          if (al > 0.42 && s < 58) { col = shadeOf(ALG, 0.3 + (fbm(x * 0.3, y * 0.12, 15) - 0.5) * 1.3 + (nn - 0.5) * 0.2, x, y); if (y * PW + x < HC.length) HC[y * PW + x] += 2; if (nn < 0.05 && s > -24 && s < 44) Z.alg.push([x, y, clamp((al - 0.42) * 2, 0.2, 1)]); }
+          else if (al > 0.34 && s < 80 && nn < 0.6) col = [col[0] * 0.78, col[1] * 0.9, col[2] * 0.76];                                     // le film vert, au bord
           var sd = blown(x, y);
-          if (sd > 0.6 && s > 60) col = shadeOf(SAND, 0.62 + (fbm(x * 0.05, y * 0.11, 42) - 0.5) * 0.7 + (sd < 0.625 ? -0.22 : 0) + (nn - 0.5) * 0.08, x, y);
+          if (sd > 0.6 && s > 60) { var h5 = fbm(x * 0.05, y * 0.11, 42), h6 = fbm((x + 1) * 0.05, (y + 1) * 0.11, 42); col = shadeOf(SAND, 0.6 + (h6 - h5) * 5 + Math.sin(y * 0.6 + x * 0.1 + h5 * 14) * 0.06 + (sd < 0.62 ? -0.24 : sd < 0.632 ? 0.14 : 0) + (nn - 0.5) * 0.1, x, y); }
+          else if (sd > 0.54 && s > 60 && nn > 1.06 - (sd - 0.54) * 5) col = SAND[2];                                                       // quelques grains éparpillés autour
           put(x, y, col);
         }
         if (!(y & 3)) yield 0;
@@ -460,16 +459,23 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
         }
         if (!(y & 3)) yield 0;
       }
-    } else if (id === 'plage') {                                                                    // le sable mouillé qui brille, la laisse de mer, puis le sable sec ridé par le vent
-      Z.pools = [];
-      for (y = QY; y < PH; y++) {
+    } else if (id === 'plage') {                                                                    // le sable, en relief : des rides de vent, des bosses ; le jour vient d'en haut à gauche
+      var HS = new Float32Array(PW * (PH + 1)), DR = new Float32Array(PW * (PH + 1));
+      for (y = 0; y <= PH; y++) {
         for (x = 0; x < PW; x++) {
-          var s3 = y - QY, g3 = hsh(x, y, 7), tl = 60 + Math.sin(x * 0.028 + 0.6) * 9 + (fbm(x * 0.05, 4, 151) - 0.5) * 22, dry = clamp((s3 - tl + 12) / 16, 0, 1), rid = Math.sin(y * 0.52 + x * 0.05 + fbm(x * 0.028, y * 0.02, 152) * 17);
-          v = 0.66 + (fbm(x * 0.022, y * 0.022, 153) - 0.5) * 0.44 + (fbm(x * 0.1, y * 0.1, 154) - 0.5) * 0.14 + rid * 0.055 * dry * clamp(fbm(x * 0.014, y * 0.014, 155) * 3 - 0.9, 0, 1) + (g3 - 0.5) * 0.08;
-          v -= (1 - dry) * 0.3 * clamp(1.2 - s3 / 90, 0.4, 1); if (dry < 1 && Math.abs(Math.sin(s3 * 0.19 + fbm(x * 0.03, 9, 156) * 7)) < 0.07) v += 0.12;
-          if (dry > 0.5 && g3 < 0.014) v -= 0.22; else if (dry > 0.5 && g3 > 0.988) v += 0.2;
-          if (FDPM && Math.abs(y - PH * 0.375) < 48) { var sx = PW * 0.5, sy = PH * 0.375, B0 = function (i, j) { return marque('b', x + i, y + j, sx, sy, -0.1, 0.96); }, m0 = B0(0, 0), bo = m0 !== B0(1, 0) || m0 !== B0(0, 1) || m0 !== B0(-1, 0) || m0 !== B0(0, -1) || m0 !== B0(1, 1) || m0 !== B0(-1, 1), m1 = B0(2, 2), b1 = m1 !== B0(3, 2) || m1 !== B0(2, 3) || m1 !== B0(1, 2) || m1 !== B0(2, 1) || m1 !== B0(3, 3); if (bo) v -= 0.46 - g3 * 0.14; else if (b1) v += 0.26; }   // tracé au doigt : un sillon, et le sable repoussé au bord
-          col = shadeOf(G, v, x, y); if (dry < 0.5) { col = [col[0] * 0.93, col[1] * 0.93, Math.min(255, col[2] * 1.03)]; if ((x * 7 + y * 3) % 61 === 0 && s3 > 16) Z.pools.push([x, y]); }
+          var s4 = y - QY, tl = 60 + Math.sin(x * 0.028 + 0.6) * 9 + (fbm(x * 0.05, 4, 151) - 0.5) * 22, dq = clamp((s4 - tl + 12) / 16, 0, 1), rp = (y * 0.52 + x * 0.05 + fbm(x * 0.028, y * 0.02, 152) * 17) / TAU, rf = rp - Math.floor(rp), rh = rf < 0.7 ? rf / 0.7 : (1 - rf) / 0.3; rh = rh * rh * (3 - 2 * rh);
+          DR[y * PW + x] = dq; HS[y * PW + x] = rh * 1.15 * dq * clamp(fbm(x * 0.014, y * 0.014, 155) * 3.4 - 0.95, 0.12, 1) + fbm(x * 0.045, y * 0.045, 157) * 9 * (0.35 + 0.65 * dq) + vn(x * 0.34, y * 0.34, 158) * 0.55 * dq;
+        }
+        if (!(y & 7)) yield 0;
+      }
+      for (y = 0; y < PH; y++) {
+        for (x = 0; x < PW; x++) {
+          var g3 = hsh(x, y, 7), pp = y * PW + x, dry = DR[pp], hx1 = HS[pp + (x < PW - 1 ? 1 : 0)] - HS[pp - (x ? 1 : 0)], hy1 = HS[pp + PW] - HS[pp - (y ? PW : 0)];
+          v = 0.63 + (fbm(x * 0.022, y * 0.022, 153) - 0.5) * 0.34 + (hx1 * 0.13 + hy1 * 0.17) * (0.6 + 0.4 * dry) + (g3 - 0.5) * 0.07 - (1 - dry) * 0.13;
+          if (dry > 0.4 && g3 < 0.007) v -= 0.17; else if (dry > 0.4 && g3 > 0.988) v += 0.2;
+          if (FDPM && Math.abs(y - Math.max(PH * 0.375, QY + 118)) < 48) { var sx = PW * 0.5, sy = Math.max(PH * 0.375, QY + 118), B0 = function (i, j) { return marque('b', x + i, y + j, sx, sy, -0.1, 0.96); }, m0 = B0(0, 0), bo = m0 !== B0(1, 0) || m0 !== B0(0, 1) || m0 !== B0(-1, 0) || m0 !== B0(0, -1) || m0 !== B0(1, 1) || m0 !== B0(-1, 1), m1 = B0(2, 2), b1 = m1 !== B0(3, 2) || m1 !== B0(2, 3) || m1 !== B0(1, 2) || m1 !== B0(2, 1) || m1 !== B0(3, 3); if (bo) v -= 0.46 - g3 * 0.14; else if (b1) v += 0.26; }   // tracé au doigt : un sillon, et le sable repoussé au bord
+          col = shadeOf(G, v, x, y); if (dry < 0.5) { col = [col[0] * 0.95, col[1] * 0.95, Math.min(255, col[2] * 1.02)]; }
+          if (dry > 0.6 && g3 > 0.4 && g3 < 0.4016) col = [226, 132, 116]; else if (dry > 0.6 && g3 > 0.5 && g3 < 0.5008) col = [122, 100, 136];   // des grains de coquille, des grains de mica
           put(x, y, col);
         }
         if (!(y & 3)) yield 0;
@@ -488,43 +494,55 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     }
     if (id === 'terreplein') {
       stamp(Z, Z.objC, Math.round(PW * 0.2), QY + 12, 0, 11, function (u, v) { var q = Math.hypot(u, v), a = Math.atan2(v, u); if (q > 9.6) return null; if (q > 8.4) return u + v < 0 ? '#ffffff' : '#b9c6e6'; if (q > 6.7 + Math.sin(a * 3 + 1) * 0.6) return u + v < 0 ? '#ffb52e' : '#d47a16'; var bb = hsh(Math.round(u * 0.8), Math.round(v * 0.8), 3); return bb < 0.14 ? '#e8d3a2' : u + v > 5 ? '#f1e2bd' : bb > 0.88 ? '#ffffff' : '#fff4d8'; }, [5, 6]);   // une pinte oubliée sur le muret
-      netPile(Z, 0, PH - 14, 46);
+      netPile(Z, 0, PH - 14, 46); Z.fl.sort(function (a, b) { return a.y - b.y; }); yield* tiges(Z, Z.fl);
       [[0.88, 0.27, 0.5], [0.945, 0.3, 2.4], [0.14, 0.33, 1.2], [0.8, 0.71, 4.1]].forEach(function (m) { shell(Z, Math.round(m[0] * PW), Math.round(m[1] * PH), m[2]); });   // des moules cassées : les goélands les lâchent sur le béton pour les ouvrir
     }
     if (id === 'lande') { yield* landePlants(Z, x2, ox, r); }
     if (id === 'plage') { yield* beachStuff(Z, x2, ox, r); }
     if (id === 'galets') { yield* lowTide(Z, x2, ox, r); }
+    if (RIVS[id]) { yield 0; yield* rivage(Z, Q); }
+    if (id === 'cale') { yield* goemon(Z); yield* fanions(Z); }
     yield 0; yield* makeSea(Z, Q); makeShade(Z); yield 0; if (!cloudC || cloudC.ph !== PH) makeCloud(); yield 0; yield* makeLight(Z);
     return Z;
   }
-  /* les galets du port à marée basse, dessinés comme le mur : des formes rondes, un trait, trois aplats, et du sable blanc doré à un seul endroit */
+  /* les galets du port à marée basse : chaque pierre a son volume, sa roche (granite moucheté, schiste rayé, veine de quartz), son ombre sur la voisine. Et du sable blanc doré à un seul endroit */
   function* cobbles(Z, put, d, r, G) {
-    var QY = Z.qy, x, y, i, k, P = [], CEL = 24, GR = {}, W2 = PW, SX = PW * 0.36, SY = PH * 0.6;
-    var DRY = [['#67638a', '#a09db4', '#c6c4ce', '#e6e4e4'], ['#585d86', '#868caa', '#aeb5c8', '#d4d9e0'], ['#8680a0', '#c4bed0', '#eae7e8', '#fffdf6'], ['#6f5a70', '#a78b8c', '#d1b7a2', '#eedbbf'], ['#745670', '#b2888c', '#dbb1a8', '#f3d5c8'], ['#2f3058', '#4b4e7a', '#6a6f98', '#949ab8']].map(function (R) { return R.map(hx); }), WET = [['#2f3560', '#565f8c', '#7d8aa8', '#a9b9c8'], ['#28305c', '#465180', '#697aa0', '#94a8c0'], ['#4a4f7c', '#8490b0', '#b2c0cc', '#dceae6'], ['#453a5c', '#78687c', '#a29088', '#c8b8a2'], ['#4c3a60', '#84667e', '#ae8c92', '#d0b2ac'], ['#1c2250', '#333c6c', '#4e5a88', '#7685a8']].map(function (R) { return R.map(hx); }), PICK = [0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4, 5, 0];
+    var QY = Z.qy, x, y, i, k, P = [], CEL = 24, GR = {}, W2 = PW, SX = PW * 0.36, SY = PH * 0.6, HM = Math.min(PH, QY + 84), HT = Z.haut = new Float32Array(PW * HM);
+    var R6 = [['#3b3862', '#625f86', '#8e8ca8', '#b3b1c2', '#d3d2d8', '#f0efec'], ['#2f3563', '#4f5a88', '#7683a6', '#9faabf', '#c5cdd8', '#e8eeec'], ['#55507c', '#8c86a6', '#bcb6c6', '#dcd7db', '#f1eee9', '#fffef6'], ['#46365a', '#7a5f6c', '#a98a82', '#cdb099', '#e6cfb0', '#f9ecd0'], ['#4e3560', '#8a6078', '#ba8c8e', '#d8b0a4', '#edcfbe', '#fdebdc'], ['#20224c', '#363a66', '#52587f', '#757c9c', '#9ca3b8', '#c8cfd6'], ['#2f4058', '#50687a', '#7a948f', '#a2b6a4', '#c8d3b8', '#ebf0d6']].map(function (R) { return R.map(hx); }), PICK = [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 5, 6, 0], TEX = [1, 2, 0, 1, 1, 3, 2];
     function sandy(x, y) { return 1.05 - Math.hypot((x - SX) / 74, (y - SY) / 58) + (fbm(x * 0.022, y * 0.022, 161) - 0.5) * 1.3; }
-    for (y = QY; y < PH; y++) {
-      for (x = 0; x < W2; x++) { var n = hsh(x, y, 7), sa = sandy(x, y), v; if (sa > 0) { v = 0.7 + (fbm(x * 0.04, y * 0.04, 162) - 0.5) * 0.44 + (n - 0.5) * 0.05 - (sa < 0.07 ? 0.2 : 0); put(x, y, shadeOf(G, v, x, y)); } else { var gv = hsh(x >> 1, y >> 1, 9), wt = y < QY + 46; put(x, y, hx(gv < 0.3 ? (wt ? '#56618a' : '#9a96ae') : wt ? '#333c68' : '#6a6688')); } }
-      if (!(y & 7)) yield 0;
+    function hs(x, y) { var rp = (y * 0.6 - x * 0.09 + fbm(x * 0.03, y * 0.025, 163) * 13) / TAU, f = rp - Math.floor(rp); return (f < 0.7 ? f / 0.7 : (1 - f) / 0.3) * 1.5 * clamp(fbm(x * 0.02, y * 0.02, 165) * 3 - 0.8, 0.2, 1) + fbm(x * 0.05, y * 0.05, 164) * 8; }
+    for (y = 0; y < PH; y++) {
+      for (x = 0; x < W2; x++) { var n = hsh(x, y, 7), sa = sandy(x, y), v; if (sa > 0) { var h0 = hs(x, y); v = 0.66 + (fbm(x * 0.04, y * 0.04, 162) - 0.5) * 0.3 + (hs(x + 1, y) - h0) * 0.2 + (hs(x, y + 1) - h0) * 0.26 + (n - 0.5) * 0.07 - (sa < 0.07 ? 0.18 : 0); if (n < 0.008) v -= 0.25; put(x, y, shadeOf(G, v, x, y)); } else { var gv = hsh(x >> 1, y >> 1, 9); put(x, y, hx(gv < 0.16 ? '#8c86a2' : gv < 0.5 ? '#5a5680' : '#454168')); } }
+      if (!(y & 3)) yield 0;
     }
     function free(a) { var cx = Math.floor(a.x / CEL), cy = Math.floor(a.y / CEL), u, w, L, q; for (u = -2; u <= 2; u++) for (w = -2; w <= 2; w++) { L = GR[(cx + u) + ',' + (cy + w)]; if (L) for (q = 0; q < L.length; q++) { var o = L[q], dx = a.x - o.x, dy = a.y - o.y, D = Math.hypot(dx, dy); if (D > a.a + o.a) continue; var h = Math.atan2(dy, dx), f = function (s) { var c = Math.cos(h - s.t) / s.a, e = Math.sin(h - s.t) / s.b; return 1 / Math.sqrt(c * c + e * e); }; if (D < (f(a) + f(o)) * 0.86) return false; } } return true; }
-    var CL = [[12.5, 15, 16], [9, 11.5, 150], [6.6, 8.6, 1500], [4.4, 6, 5200], [2.6, 3.6, 7000]];
-    for (var c = 0; c < CL.length; c++) for (i = 0; i < CL[c][2]; i++) {
-      var A = CL[c][0] + r() * (CL[c][1] - CL[c][0]), p = { x: r() * (W2 + 16) - 8, y: QY + r() * (PH - QY + 10), a: A, b: A * (0.66 + r() * 0.24), t: (r() - 0.5) * 2.4, w: r() * 6, f: PICK[Math.floor(r() * 16)], z: r() }, s0 = sandy(p.x, p.y); if (s0 > 0 && (c < 3 || r() < 0.985 || s0 > 0.4)) continue; if (s0 > -0.12 && c < 2) continue;
-      if (!free(p)) continue; var key = Math.floor(p.x / CEL) + ',' + Math.floor(p.y / CEL); (GR[key] = GR[key] || []).push(p); P.push(p); if (!(i % 400)) yield 0;
+    var CL = [[13, 17, 14], [9.5, 12.5, 130], [6.6, 9, 1300], [4.4, 6, 5200], [2.6, 3.6, 7000]], LRG = Math.max(1, PW / 195);
+    for (var c = 0; c < CL.length; c++) for (i = 0; i < CL[c][2] * LRG; i++) {
+      var A = CL[c][0] + r() * (CL[c][1] - CL[c][0]), p = { x: r() * (W2 + 16) - 8, y: -6 + r() * (PH + 16), a: A, b: A * (0.62 + r() * 0.3), t: (r() - 0.5) * 2.4, w: r() * 6, f: PICK[Math.floor(r() * 16)], z: r(), i: i }, s0 = sandy(p.x, p.y); if (s0 > 0 && (c < 3 || r() < 0.985 + s0 * 0.03)) continue; if (s0 > -0.12 && c < 2) continue;
+      if (!free(p)) continue; var key = Math.floor(p.x / CEL) + ',' + Math.floor(p.y / CEL); (GR[key] = GR[key] || []).push(p); P.push(p); if (!(P.length % 60)) yield 0;
     }
-    P.sort(function (a, b) { return a.a - b.a; }); yield 0;                                          // les plus gros par-dessus
+    var px3 = 0; P.sort(function (a, b) { return a.a - b.a; }); yield 0;                                          // les plus gros par-dessus
     for (i = 0; i < P.length; i++) {
-      var s = P[i], R = Math.ceil(s.a * 1.1) + 1, X0 = Math.round(s.x), Y0 = Math.round(s.y), ca = Math.cos(s.t), si = Math.sin(s.t), F = (s.y < QY + 40 + (s.z - 0.5) * 16 ? WET : DRY)[s.f], big = s.a > 6, px, py;
-      for (py = Y0 - R; py <= Y0 + R + 2; py++) { if (py < QY || py >= PH) continue; for (px = X0 - R; px <= X0 + R + 1; px++) {
-        if (px < 0 || px >= W2) continue; var q = function (ox, oy, m) { var dx = px - s.x - ox, dy = py - s.y - oy, u = (dx * ca + dy * si) / (s.a - m), w = (-dx * si + dy * ca) / (s.b - m), an = Math.atan2(w, u), rd = 1 + 0.08 * Math.sin(an * 2 + s.w) + 0.06 * Math.sin(an * 3 + s.w * 2.3); return (u * u + w * w) / (rd * rd); };   // jamais un ovale parfait
-        if (q(0, 0, 0) > 1) { if (q(1, 1.6, 0) < 1 && sandy(px, py) > -0.05) { k = (py * W2 + px) * 4; d[k] *= 0.72; d[k + 1] *= 0.66; d[k + 2] *= 0.78; } continue; }
-        var T = q(0, 0, 1) > 1 ? 0 : q(-s.a * 0.16, -s.a * 0.2, 1) > 0.94 ? 1 : big && q(-s.a * 0.24, -s.a * 0.3, 1) < 0.3 ? 3 : 2;   // le trait, l'ombre, la teinte, la lumière
-        if (T === 2 && s.f === 5 && big && s.z > 0.4 && Math.abs((px - s.x) * 0.5 + (py - s.y) * 0.9) < 1) T = 3;                    // un filon clair dans l'ardoise
-        put(px, py, F[T]);
+      var s = P[i], R = Math.ceil(s.a * 1.12) + 2, X0 = Math.round(s.x), Y0 = Math.round(s.y), ca = Math.cos(s.t), si = Math.sin(s.t), F = R6[s.f], big = s.a > 6, px, py, tx = big ? TEX[s.f] : 0, ve = big && s.z > 0.7, va = s.w, al = big && s.y < QY + 50 && s.z < 0.24 && s.f !== 2;
+      for (py = Y0 - R; py <= Y0 + R + 3; py++) { if (py < 0 || py >= PH) continue; for (px = X0 - R; px <= X0 + R + 2; px++) {
+        if (px < 0 || px >= W2) continue; var dx = px - s.x, dy = py - s.y, u = (dx * ca + dy * si) / s.a, w = (-dx * si + dy * ca) / s.b, an = Math.atan2(w, u), rd = 1 + 0.07 * Math.sin(an * 2 + s.w) + 0.055 * Math.sin(an * 3 + s.w * 2.3) + (big ? 0.025 * Math.sin(an * 5 + s.w * 4) : 0), q = Math.sqrt(u * u + w * w) / rd;   // jamais un ovale parfait
+        if (q > 1) { var dx3 = dx - 1.4, dy3 = dy - 2.2, u3 = (dx3 * ca + dy3 * si) / s.a, w3 = (-dx3 * si + dy3 * ca) / s.b; if (u3 * u3 + w3 * w3 < 1.02) { k = (py * W2 + px) * 4; d[k] *= 0.6; d[k + 1] *= 0.56; d[k + 2] *= 0.72; } continue; }
+        var ed = (1 - q) * s.b, fl = Math.pow(q, 1.7), nx = Math.cos(an + s.t) * fl, ny = Math.sin(an + s.t) * fl, nz = Math.sqrt(Math.max(0.05, 1 - fl * fl)), li = -nx * 0.5 - ny * 0.66 + nz * 0.56, g1 = hsh(px, py, 12);
+        v = 0.2 + li * 0.66 + (s.z - 0.5) * 0.14;
+        if (tx === 1) v += g1 < 0.13 ? -0.19 : g1 > 0.9 ? 0.15 : (vn(px * 0.3, py * 0.3, s.i % 97) - 0.5) * 0.16; else if (tx === 2) v += Math.sin((dx * Math.cos(s.t + 0.5) * 0.5 + dy) * 1.5 + vn(px * 0.12, py * 0.12, s.i % 97) * 5) * 0.075; else if (tx === 3) v += (vn(px * 0.18, py * 0.18, s.i % 97) - 0.5) * 0.22; else v += (g1 - 0.5) * 0.06;
+        if (ve) { var lv = Math.abs(dx * Math.cos(va) + dy * Math.sin(va) - s.a * 0.2 + (vn(px * 0.16, py * 0.16, 5) - 0.5) * 5); if (lv < 0.75) v += 0.34; else if (lv < 1.6) v -= 0.07; }
+        if (ed < 0.85) v = Math.min(v, 0.13 + Math.max(0, li) * 0.14); if (big && Math.hypot(nx + 0.42, ny + 0.5) < 0.2 && ed > 2) v += 0.14;                                          // le trait, et l'éclat
+        var col = shadeOf(F, clamp(v, 0, 0.999), px, py); if (al && ed > 1 && vn(px * 0.2, py * 0.2, 171) + li * 0.3 > 0.72) col = hx(li > 0.62 ? '#a6bf58' : li > 0.35 ? '#6d9a4c' : '#3d6a4a');   // un peu de vert, là où la mer passe
+        put(px, py, col); if (py < HM) HT[py * W2 + px] = nz * s.b * 2.1;
       } }
-      if (!(i % 120)) yield 0;
+      if ((px3 += R * R) > 5000) { px3 = 0; yield 0; }
     }
-    Z.sandy = sandy; Z.pools = []; for (i = 0; i < 60; i++) Z.pools.push([Math.round(r() * PW), Math.round(QY + 18 + r() * 34)]);
+    /* des balanes sur les plus gros, en petits cratères blancs */
+    P.forEach(function (s) { if (s.a < 9.5 || s.z > 0.5 || s.y > PH * 0.5) return; for (var j = 0; j < 9; j++) { var a = r() * TAU, q = r() * 0.5, X = Math.round(s.x + Math.cos(a) * q * s.a), Y = Math.round(s.y + Math.sin(a) * q * s.b); if (X < 1 || Y < 1 || X >= PW - 2 || Y >= PH - 2) continue; put(X, Y, [255, 250, 240]); put(X + 1, Y, [226, 214, 214]); put(X, Y + 1, [226, 214, 214]); put(X + 1, Y + 1, [120, 100, 130]); } });
+    Z.sandy = sandy; Z.pools = null;
+  }
+  function drawSable() {                                                                              // le vent couche des filets de sable, juste au-dessus du sol
+    for (var k = 0; k < 54; k++) { var v = 60 + hsh(k, 1, 421) * 70, L = PW + 60, y = QY + 78 + hsh(k, 2, 421) * (PH - QY - 78) + Math.sin(clock * 1.3 + k) * 3, x = ((hsh(k, 3, 421) * L + clock * v) % L) - 30, w = HVENT[((Math.floor(y * 0.8 - clock * 22) & 255) << 8) | (Math.floor(x - clock * 88) & 255)]; if (w < 132) continue; g.fillStyle = 'rgba(255,248,228,' + (Math.min(1, (w - 132) / 60) * 0.5).toFixed(2) + ')'; g.fillRect(Math.round(x), Math.round(y + x * 0.05), 3 + (k % 5), 1); }
   }
   /* des algues sèches : des brins emmêlés, du brun au violet, avec un reflet */
   function weed(Z, cx, cy, rx, ry, n, r, C) {
@@ -534,8 +552,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   }
   function* lowTide(Z, x2, ox, r) {
     var S0 = Z.qy + Z.wh, BRN = ['#2c2140', '#4a3044', '#6b4844', '#8a6a4a', '#c2a06a'], GRN = ['#2a3a44', '#3f5a48', '#6d7f4c', '#a8a862'];
-    weed(Z, PW * 0.2, S0 + 34, 44, 7, 34, r, BRN); weed(Z, PW * 0.62, S0 + 27, 34, 6, 22, r, GRN); weed(Z, PW * 0.84, S0 + 40, 26, 8, 18, r, BRN); yield 0;
-    weed(Z, PW * 0.07, PH * 0.47, 17, 8, 15, r, BRN); weed(Z, PW * 0.84, PH * 0.69, 20, 9, 16, r, BRN); yield 0;
+    [[0.08, 34, 0.3, FBR, 3], [0.24, 38, -0.7, FBR, 3], [0.34, 30, 2.2, FNO, 2], [0.62, 27, 0.4, FGR, 3], [0.74, 33, 2.8, FGR, 2], [0.9, 42, -2.4, FBR, 3]].forEach(function (f) { fucus(Z, Math.round(f[0] * PW), S0 + f[1], f[2], f[4], 8, r, f[3]); }); yield 0;
+    weed(Z, PW * 0.15, S0 + 36, 20, 5, 7, r, BRN); fucus(Z, Math.round(PW * 0.05), Math.round(PH * 0.46), 0.4, 3, 8, r, FBR); fucus(Z, Math.round(PW * 0.86), Math.round(PH * 0.69), 2.6, 3, 8, r, FNO); fucus(Z, Math.round(PW * 0.93), Math.round(PH * 0.71), -2.2, 2, 7, r, FBR); yield 0;
     stamp(Z, Z.objC, -8, PH - 16, -0.72, 52, function (u, v, sx, sy) {                                 // la bouée orange, posée sur les galets en attendant l'eau, son anneau vers la mer
       var q = Math.hypot(u, v), n = 0; if (q > 35.5) { if (u < 47 && u > 0 && Math.abs(v) < 8 - Math.max(0, u - 42)) { if (Math.hypot(u - 40.5, v) < 3) return null; return v < -4 ? '#ffe9cf' : v < 3 ? '#e9d3bd' : '#b79c9c'; } return null; }
       var X = u * 0.752 + v * 0.659, Y = -u * 0.659 + v * 0.752, l = -(X * 0.6 + Y * 0.8) / 36 - (q / 36) * (q / 36) * 0.5 + (BAYER[(sy & 3) * 4 + (sx & 3)] / 16 - 0.5) * 0.16; if (Math.hypot(X + 12, Y + 16) < 5) return '#fff3e0'; if (Math.abs(u - 24) < 1) return '#b83f2c';
@@ -543,13 +561,195 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     [[0.52, 0.5, 0.6], [0.3, 0.86, 2.2], [0.66, 0.33, 3.6]].forEach(function (m) { limpet(Z, Math.round(m[0] * PW), Math.round(m[1] * PH), m[2]); });
   }
   function limpet(Z, cx, cy, a) { stamp(Z, Z.ground, cx, cy, a, 8, function (u, v) { var q = Math.hypot(u, v * 1.15); if (q > 6.4) return null; if (q < 1.3) return '#fffaf0'; return Math.sin(Math.atan2(v, u) * 9) > 0.35 ? '#a88a86' : u + v < 0 ? '#f3e2c8' : '#cbb09c'; }, [2, 3]); }
-  /* la plage : la laisse de mer, un coin de serviette, une pelle oubliée. Rien de haut : la barquette passe partout. Les traces de pattes, c'est le goéland qui les fait */
+  /* le varech : des lames plates qui se fourchent, une nervure, des flotteurs par paires */
+  function fucus(Z, cx, cy, ang, n, L, r, C) {
+    var x4 = Z.ground.getContext('2d'), S = [], B = [], fan;
+    function br(x, y, a, k, w) {
+      var len = Math.round(L * (0.55 + r() * 0.75)), cu = (r() - 0.5) * 0.3, i, pts = []; for (i = 0; i < len; i++) { a += cu * 0.5 + (r() - 0.5) * 0.12; x += Math.cos(a); y += Math.sin(a) * 0.8; pts.push([x, y, k === 0 ? w * (0.7 + 0.5 * Math.sin(i / len * Math.PI)) : w]); }
+      S.push([pts, k]); if (!k) return; var o = 0.3 + r() * 0.42; br(x, y, a + o, k - 1, Math.max(1.6, w * 0.86)); if (r() < 0.86) br(x, y, a - o * (0.6 + r() * 0.8), k - 1, Math.max(1.6, w * 0.86)); if (r() < 0.3) B.push([x, y]);
+    }
+    for (fan = 0; fan < 2 + (r() < 0.5 ? 1 : 0); fan++) br(cx, cy, ang + (fan - 0.8) * 0.9 + (r() - 0.5) * 0.5, n, 2.9);
+    function pass(ox, oy, g1, c, f) { x4.fillStyle = c; S.forEach(function (s) { s[0].forEach(function (p, i) { if (f && !f(i, s[1])) return; var w = Math.max(1, Math.round(p[2] + g1)); x4.fillRect(Math.round(p[0] + ox - w / 2), Math.round(p[1] + oy - w / 2), w, w); }); }); }
+    x4.globalAlpha = 0.3; pass(1, 2, 0, '#3a1f5a'); x4.globalAlpha = 1; pass(0, 0, 0.6, C[0]); pass(0, 0, -1, C[1]); pass(-0.5, -0.5, -9, C[2], function (i, k) { return i % 6 < 4; }); pass(0, 0, -9, C[3], function (i, k) { return !k && i % 5 === 2; });
+    B.forEach(function (b) { x4.fillStyle = C[2]; x4.fillRect(Math.round(b[0]) - 1, Math.round(b[1]) - 1, 2, 2); x4.fillStyle = C[3]; x4.fillRect(Math.round(b[0]) - 1, Math.round(b[1]) - 1, 1, 1); });
+  }
+  var FBR = ['#2c1a3c', '#64402f', '#94692f', '#d2a44e'], FGR = ['#1d2e44', '#3d5f3c', '#6f9040', '#c0cc58'], FNO = ['#1f1636', '#3d2a48', '#5f4456', '#9a7a72'];
+  /* la plage : la laisse de mer, ce que la mer a rendu, un coin de serviette, une pelle oubliée. Rien de haut : la barquette passe partout */
   function* beachStuff(Z, x2, ox, r) {
-    var k, BRN = ['#33263f', '#5a3b46', '#7d5a48', '#c2a06a'];
-    for (k = 0; k < 9; k++) { var wx = PW * (k + 0.5) / 9, wy = Z.qy + 60 + Math.sin(wx * 0.028 + 0.6) * 9 + (fbm(wx * 0.05, 4, 151) - 0.5) * 22; weed(Z, wx, wy, 15, 4, 5 + Math.floor(r() * 7), r, BRN); if (r() < 0.5) limpet(Z, Math.round(wx + 9), Math.round(wy + 5), r() * 6); } yield 0;   // la laisse de mer
-    stamp(Z, Z.objC, -30, PH - 6, -0.42, 150, function (u, v) { if (u > 92 || u < -150 || Math.abs(v) > 62) return null; if (u > 84) return (Math.floor(v + 200) % 4) < 2 ? '#fff6ea' : null; var b = Math.floor((v + 62) / 17.8) % 3, n = hsh(Math.round(u), Math.round(v), 4), fold = Math.sin(u * 0.05 + v * 0.02) > 0.82; if (Math.abs((v + 62) % 17.8) < 1.6) return '#fff6ea'; return (b === 0 ? ['#ff4f8f', '#e0356f'] : b === 1 ? ['#fff0dc', '#ecd6c0'] : ['#27c4c0', '#1a9fae'])[n > 0.8 || fold ? 1 : 0]; }, [4, 5]); yield 0;   // le coin d'une serviette
+    var k, BRN = ['#33263f', '#5a3b46', '#7d5a48', '#c2a06a'], gx = x2, NB = Math.round(PW / 22), wy;
+    function ly(wx) { return Z.qy + 60 + Math.sin(wx * 0.028 + 0.6) * 9 + (fbm(wx * 0.05, 4, 151) - 0.5) * 22; }
+    for (k = 0; k < NB; k++) { var wx = PW * (k + 0.5) / NB; wy = ly(wx); weed(Z, wx, wy, 14, 3, 4 + Math.floor(r() * 5), r, BRN); if ((k * 7 + 2) % 9 < 5) fucus(Z, Math.round(wx + (r() - 0.5) * 10), Math.round(wy), r() * TAU, r() < 0.4 ? 3 : 2, 6 + r() * 2.5, r, [FBR, FNO, FBR, FGR, FNO][k % 5]); if (!(k & 3)) yield 0; } yield 0;
+    for (k = 0; k < PW * 0.7; k++) { var dx0 = r() * PW, dy0 = ly(dx0) + (r() + r() - 1) * 9; gx.fillStyle = ['#6b4a52', '#fff6e4', '#8a6a5a', '#e8a088', '#4a3850'][Math.floor(r() * 5)]; gx.fillRect(Math.round(dx0), Math.round(dy0), r() < 0.3 ? 2 : 1, 1); }   // des miettes de coquilles
+    function py(fx, d) { return Math.round(ly(fx * PW) + d); }
+    limpet(Z, Math.round(PW * 0.36), py(0.36, 8), 1.2); limpet(Z, Math.round(PW * 0.97), py(0.97, 6), 4);
+    stamp(Z, Z.ground, Math.round(PW * 0.13), py(0.13, 17), 0.42, 15, function (u, v) { var q = u * u / 150 + v * v / 24; return q > 1 ? null : v > 2.6 || u > 10 ? '#cfc4d2' : v < -2.4 ? '#ffffff' : Math.abs(u + 3) % 5 < 0.7 && Math.abs(v) < 3 ? '#e2d8dc' : '#f7f0ea'; }, [2, 3]);   // un os de seiche
+    stamp(Z, Z.ground, Math.round(PW * 0.74), py(0.74, 9), -0.5, 6, function (u, v) { var q = u * u / 17 + v * v / 8 + u * v * 0.03; return q > 1 ? null : u + v < -1.6 ? '#d8fff0' : u + v < 1.4 ? '#62d8ac' : '#2c9a86'; }, [2, 2]);   // un éclat de verre poli
+    stamp(Z, Z.ground, Math.round(PW * 0.53), py(0.53, 14), 2.5, 9, function (u, v) { var q = Math.hypot(u, v * 1.06), a = Math.atan2(v, u + 7.5); if (q > 6.8) return null; if (u < -5.4) return '#e8b8a0'; var s = Math.floor((a + 2) * 8.5) % 2; return q > 5.6 ? '#fff4e6' : s ? (v < 0 ? '#ffe3cc' : '#ecc0a6') : '#c98a7c'; }, [2, 3]);   // une coque
+    [[0.88, 0.5, 2.6], [0.12, 0.62, 0.7]].forEach(function (m) { shell(Z, Math.round(m[0] * PW), Math.round(m[1] * PH), m[2]); }); yield 0;
+    stamp(Z, Z.objC, -30, PH - 6, -0.42, 150, function (u, v) { if (u > 92 || u < -150 || Math.abs(v) > 62) return null; if (u > 84) return (Math.floor(v + 200) % 4) < 2 ? (u > 89 ? '#e6d2c6' : '#fff6ea') : null; var b = Math.floor((v + 62) / 17.8) % 3, wv = Math.sin(u * 0.05 + v * 0.022) + 0.5 * Math.sin(u * 0.017 - v * 0.07), k2 = wv + ((Math.round(u) + Math.round(v)) & 1 ? 0.12 : -0.12) + (hsh(Math.round(u), Math.round(v), 4) - 0.5) * 0.3, C = b === 0 ? ['#ff86b0', '#ff4f8f', '#d42e68', '#a31f58'] : b === 1 ? ['#ffffff', '#fff0dc', '#ecd2bd', '#cba9a4'] : ['#6fe8da', '#27c4c0', '#1a9fae', '#167690'], e = Math.abs((v + 62) % 17.8); if (e < 1.6) return k2 < -0.75 ? '#e4cfc4' : '#fff6ea'; return C[k2 > 1.02 ? 0 : k2 > -0.45 ? 1 : k2 > -1.02 ? 2 : 3]; }, [5, 7]); yield 0;   // le coin d'une serviette, ses plis
     stamp(Z, Z.objC, PW - 20, PH - 24, 0.96, 40, function (u, v) { var av = Math.abs(v); if (u > 4 && u < 34) { var w = 11 - Math.max(0, u - 24) * 0.5 - (u < 8 ? (8 - u) * 0.8 : 0); if (av < w) return av < 1.2 ? '#ffe88a' : av > w - 2 ? '#e8a01e' : v < 0 ? '#ffd23f' : '#ffc02e'; } if (u > -26 && u <= 4 && av < 2.6) return v < 0 ? '#ffe88a' : '#e8a01e'; if (u > -34 && u <= -26 && av < 8.5) return u < -31 || av > 6 || u > -28 ? (v < 0 ? '#ffe88a' : '#e8a01e') : null; return null; }, [4, 5]); yield 0;
-    [[0.55, 0.77, 1.1], [0.88, 0.46, 2.6]].forEach(function (m) { shell(Z, Math.round(m[0] * PW), Math.round(m[1] * PH), m[2]); });
+  }
+  /* ---- le rivage : la plage, les galets, la cale ----
+     La mer n'est plus une image qui glisse. Chaque vague a son élan : elle casse, monte en festons, ralentit, puis se retire de plus en plus vite.
+     L'eau a une épaisseur, donc elle contourne ce qui dépasse. Le sol qu'elle quitte brille comme un miroir, devient mat, puis sèche par plaques.
+     L'écume est une dentelle : une seule carte de bulles, dont on montre plus ou moins de fils selon l'âge de la mousse. */
+  var LACE = null, RIVS = {
+    plage: { amp: 1, base: 7, k: 1, dry: 15, sky: [214, 226, 248], mir: 0.5, clair: 1 },
+    galets: { amp: 0.8, base: 9, k: 1, dry: 22, sky: [206, 224, 240], mir: 0.12, clair: 0.8 },
+    cale: { amp: 0.86, base: 8, k: 1, dry: 17, sky: [220, 228, 240], mir: 0.26, clair: 0.9 }
+  };
+  function* laceC() {
+    if (LACE) return; var T = 128, N = 96, P = [], L = new Uint8Array(T * T), x, y, q;
+    for (q = 0; q < N; q++) P.push([hsh(q, 1, 401) * T, hsh(q, 2, 401) * T, 0.8 + hsh(q, 3, 401) * 0.5]);
+    for (y = 0; y < T; y++) {
+      for (x = 0; x < T; x++) {
+        var a = 1e9, b = 1e9, X = x + Math.sin(y / T * TAU * 3) * 1.8 + Math.sin(y / T * TAU * 9 + 1 + Math.sin(x / T * TAU * 5)) * 1.3, Y = y + Math.sin(x / T * TAU * 4) * 1.6 + Math.sin(x / T * TAU * 11 + Math.sin(y / T * TAU * 6) * 1.2) * 1.2;
+        for (q = 0; q < N; q++) { var ex = Math.abs(X - P[q][0]) % T, ey = Math.abs(Y - P[q][1]) % T; if (ex > T / 2) ex = T - ex; if (ey > T / 2) ey = T - ey; if (ex > 26 || ey > 26) continue; var e = (ex * ex + ey * ey * 1.7) * P[q][2]; if (e < a) { b = a; a = e; } else if (e < b) b = e; }
+        L[y * T + x] = Math.min(255, (Math.sqrt(b) - Math.sqrt(a)) * 24);
+      }
+      if (!(y & 7)) yield 0;
+    }
+    LACE = L;
+  }
+  function* rivage(Z, Q) {                                                                            // une fois le sol fini : sa version mouillée, et les tables de l'eau
+    yield* laceC(); ventC(); var K = RIVS[Z.id], H = Math.min(PH, Z.qy + (Z.id === 'plage' ? 92 : 84)), W = PW, n = W * H, src = Z.ground.getContext('2d').getImageData(0, 0, W, H), G = new Uint32Array(src.data.buffer), M = new Uint32Array(n), DN = new Uint8Array(n), x, y, p, k, S = Q.sea.map(hx);
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      p = y * W + x; var c = G[p], r = c & 255, g1 = c >> 8 & 255, b = c >> 16 & 255, l = (r * 3 + g1 * 5 + b) / 9; r = l + (r - l) * 1.35; g1 = l + (g1 - l) * 1.35; b = l + (b - l) * 1.35; var d = 0.64 + 0.12 * l / 255;
+      M[p] = (255 << 24 | clamp(b * (d + 0.1), 0, 255) << 16 | clamp(g1 * (d + 0.01), 0, 255) << 8 | clamp(r * d, 0, 255)) >>> 0; DN[p] = clamp((fbm(x * 0.05, y * 0.09, 402) * 0.75 + hsh(x, y, 403) * 0.25) * 255, 0, 255);
+      if (x === W - 1 && !(y & 7)) yield 0;
+    }
+    yield 0;
+    /* la couleur de l'eau selon la profondeur : du film transparent au large */
+    var NL = 26, AL = new Int32Array(NL + 2), TR = new Int32Array(NL + 2), TG = new Int32Array(NL + 2), TB = new Int32Array(NL + 2), CU = new Int32Array(NL + 2), pale = S[3];
+    for (k = 0; k < NL + 2; k++) {
+      var u = Math.min(1, k / (NL - 1)), al = u < 0.1 ? 0.14 + u * 2.5 : Math.min(1, 0.39 + (u - 0.1) * 1.2 / K.clair), q = clamp(u * 3.3 - 0.35, 0, 2.999), i = Math.floor(q), f = q - i, A = S[3 - i], B2 = S[2 - i] || S[0];
+      AL[k] = Math.round((1 - al) * 256); TR[k] = Math.round((A[0] + (B2[0] - A[0]) * f) * al * 256); TG[k] = Math.round((A[1] + (B2[1] - A[1]) * f) * al * 256); TB[k] = Math.round((A[2] + (B2[2] - A[2]) * f) * al * 256);
+      CU[k] = u < 0.06 ? 0 : Math.round(34 * Math.min(1, (u - 0.04) * 7) * (1 - u * 0.62));
+    }
+    var cv = newC(W, H), cx = cv.getContext('2d'), im = cx.createImageData(W, H);
+    Z.riv = { K: K, H: H, G: G, M: M, HT: Z.haut || null, DN: DN, WT: new Float32Array(n), FM: new Float32Array(n), F: new Float32Array(W), UP: new Uint8Array(W), C: [], AL: AL, TR: TR, TG: TG, TB: TB, CU: CU, NL: NL, c: cv, x: cx, im: im, o: new Uint32Array(im.data.buffer), V: [], BR: Float32Array.from({ length: W }, function (_, i) { return clamp((vn(i * 0.035, 3, 406) - 0.25) * 1.9 + (vn(i * 0.16, 4, 407) - 0.5) * 0.3, 0, 1); }), next: -1, k: 0, n: 0, acc: 0 }; yield 0;
+  }
+  function deferle(R, at, big) {                                                                        // une vague : l'heure où elle touche le bord, son élan, ses festons
+    var a = (big ? 38 + Math.random() * 13 : 13 + Math.random() * 10) * R.K.amp, s = Math.random() * 900, w = { t: at, A: new Float32Array(PW), sl: (Math.random() - 0.5) * 0.006, up: 0.95 + a / 70, dn: 2.3 + a / 26, big: big, hit: false, snd: false, a: a }, x;
+    for (x = 0; x < PW; x++) w.A[x] = a * (0.66 + vn(x * 0.024 + s, 1, 404) * 0.52 + (vn(x * 0.085 + s, 2, 405) - 0.5) * 0.26);
+    R.V.push(w);
+  }
+  function drawRivage(dt) {
+    var br, R = curZ.riv, W = PW, H = R.H, x, y, k, p, w, V = R.V, F = R.F, UP = R.UP, K = R.K, lx = QY / 1.9;
+    /* les vagues : trois petites, une grande */
+    if (R.next < 0) { deferle(R, clock - 2.2, false); deferle(R, clock + 1.9, true); R.next = clock + 5; R.k = 1; }
+    if (clock > R.next) { var big = R.k++ % 3 === 0; deferle(R, clock + 2.1, big); if (big) swellSound(2.1); R.next = clock + (big ? 4.4 : 3) + Math.random() * 0.9; }
+    for (k = V.length - 1; k >= 0; k--) if (clock - V[k].t > V[k].up + V[k].dn + 1) V.splice(k, 1);
+    R.acc += dt; if (R.n++ & 1) { g.drawImage(R.c, 0, 0); eclats(); return; }                          // l'eau se recalcule trente fois par seconde
+    dt = R.acc; R.acc = 0; R.C.length = 0;
+    for (x = 0; x < W; x++) { F[x] = QY + K.base + 2 * Math.sin(clock * 0.9 + x * 0.031) + 1.3 * Math.sin(clock * 1.7 - x * 0.083) + 0.8 * Math.sin(x * 0.21 + clock * 0.6); UP[x] = 0; }
+    for (k = 0; k < V.length; k++) {
+      w = V[k]; var CR = null; if (clock < w.t + 0.7) { CR = new Float32Array(W); R.C.push(CR); }
+      for (x = 0; x < W; x++) {
+        var ta = clock - w.t - w.sl * (x - W / 2) - (w.A[x] / w.a - 0.92) * 0.16, run = -99;
+        if (ta < 0) { CR[x] = QY + K.base + ta * lx + (w.A[x] / w.a - 0.92) * 9 * Math.min(1, -ta); continue; } if (CR) CR[x] = -99;
+        if (w.big && !w.snd) { w.snd = true; splashSound(); }
+        if (ta < w.up) { var q = 1 - ta / w.up; run = w.A[x] * (1 - q * q); } else { q = (ta - w.up) / w.dn; if (q < 1) run = w.A[x] * (1 - Math.pow(q, 1.75)); }
+        if (w.big && ta < 0.12) scareAt(x);
+        if (run > 0 && QY + K.base + run > F[x]) { F[x] = QY + K.base + run; UP[x] = ta < w.up * 0.93 ? 1 : 0; }
+      }
+    }
+    for (x = 0; x < W; x++) { var e0 = F[x] - QY; wet[x] = e0 > (wet[x] || 0) ? e0 : Math.max(e0, wet[x] - dt * 5); }
+    var o = R.o, M = R.M, HT = R.HT, WT = R.WT, FM = R.FM, DN = R.DN, AL = R.AL, TR = R.TR, TG = R.TG, TB = R.TB, CU = R.CU, NL = R.NL, L = LACE, C0 = R.C[0] || null, C1 = R.C[1] || null, sky = K.sky, t = clock;
+    var dW = Math.exp(-dt / 1.15), dS = Math.exp(-dt / 2.1), dD = 255 / K.dry * dt, a1 = Math.floor(t * 9), a2 = Math.floor(t * 6.4), a3 = Math.floor(t * 5), tick = Math.floor(t * 6);
+    for (y = 0; y < H; y++) {
+      var by = (y & 3) * 4, rx = Math.round(Math.sin(y * 0.5 + t * 2.1) * 1.3), ry = Math.sin(y * 0.23 - t * 1.3) > 0.3 ? W : 0, sw = Math.sin(y * 0.19 - t * 1.05) * 2.2, l1 = ((y * 2 + a2) & 127) << 7, l2 = ((y * 2 - a1 + 50) & 127) << 7; p = y * W;
+      for (x = 0; x < W; x++, p++) {
+        var f = F[x], dep = f - y, fo = FM[p], wt = WT[p], cr, dc, sh = 0; if (HT) dep -= HT[p] * (1 - Math.min(0.75, (f - y) * 0.012));
+        if (dep > 0) {
+          var th = (BAYER[by + (x & 3)] + 0.5) / 16, lv = dep * 0.4 + sw + Math.sin(x * 0.05 + y * 0.11 + t * 0.7) * 1.4 + th;
+          if (C0) { dc = y - C0[x]; if (dc > -14 && dc < 7) sh = dc > 0 ? 2.6 * (1 - dc / 7) : -4.4 * (1 + dc / 14); } if (C1) { dc = y - C1[x]; if (dc > -14 && dc < 7) sh += dc > 0 ? 2.6 * (1 - dc / 7) : -4.4 * (1 + dc / 14); }
+          lv = lv + sh; k = lv < 0 ? 0 : lv > NL ? NL : lv | 0;
+          var c = M[p + rx + ry < 0 ? p : p + rx + ry >= M.length ? p : p + rx + ry], ia = AL[k], r = ((c & 255) * ia + TR[k]) >> 8, gg = ((c >> 8 & 255) * ia + TG[k]) >> 8, b = ((c >> 16 & 255) * ia + TB[k]) >> 8;
+          var ca = CU[k]; if (ca) { var m1 = L[l1 | ((x + a3 + (y >> 2)) & 127)], m2 = L[l2 | ((x - a3 + 40) & 127)], m = m1 < m2 ? m1 : m2; if (m < 18 && (m1 + m2) < 150) { r += ca; gg += ca + 8; b += ca + 4; } else if (m < 34 && (m1 + m2) < 120) { r += ca >> 1; gg += ca >> 1; b += ca >> 1; } }
+          if (dep < 1.6 && !UP[x]) { r += 46; gg += 46; b += 40; }                                 // la lèvre brillante de l'eau qui se retire
+          o[p] = (255 << 24 | (b > 255 ? 255 : b) << 16 | (gg > 255 ? 255 : gg) << 8 | (r > 255 ? 255 : r)) >>> 0; WT[p] = 255; fo *= dW;
+          if (UP[x] && dep < 3.4 + L[((y & 127) << 7) | ((x + 31) & 127)] * 0.012) fo = 1;
+          if (C0) { dc = y - C0[x]; if (dc > -3 && dc < 4) { br = (C0[x] - QY + 26 - R.BR[x] * 24) * 0.3; if (br > 0 && Math.abs(dc - 0.4) < Math.min(br, 1.5 + L[((y * 3 + a1 * 2) & 127) << 7 | ((x * 2) & 127)] * 0.014)) fo = Math.max(fo, br < 1 ? 0.75 : 1); } }
+          if (C1) { dc = y - C1[x]; if (dc > -3 && dc < 4) { br = (C1[x] - QY + 26 - R.BR[(x + 61) % W] * 24) * 0.3; if (br > 0 && Math.abs(dc - 0.4) < Math.min(br, 1.5 + L[((y * 3 + a1 * 2) & 127) << 7 | ((x * 2) & 127)] * 0.014)) fo = Math.max(fo, br < 1 ? 0.75 : 1); } }
+          if (fo > 0.09) { var la = L[((y - ((f * 0.55) | 0)) & 127) << 7 | (x & 127)], q2 = fo > 0.95 ? 256 : fo * fo * 128 + fo * 20; if (la < q2) o[p] = fo > 0.95 ? (la > 104 && dep > 2.4 ? 0xfff6ead8 : 0xffffffff) : la < q2 * 0.7 ? 0xffffffff : 0xfffbf2dc; }
+          FM[p] = fo; continue;
+        }
+        if (UP[x] && dep > -1.6 && wt < 150) wt = 150;                                              // l'ombre fine, juste devant l'eau
+        if (wt <= 0) { o[p] = 0; continue; }
+        wt -= dD * (wt > 190 ? 2.6 : 0.8); WT[p] = wt > 0 ? wt : 0; fo *= dS; FM[p] = fo;
+        if (wt < 96 && wt < DN[p] * 0.42 - 6) o[p] = 0;
+        else {
+          c = M[p]; if (wt > 150) { var mi = (wt - 150) / 105 * K.mir * (0.55 + 0.45 * Math.sin(x * 0.06 + y * 0.9 + Math.sin(x * 0.021) * 3)), th2 = BAYER[by + (x & 3)] / 16; mi = Math.floor(mi * 7 + th2) / 7; r = c & 255; gg = c >> 8 & 255; b = c >> 16 & 255; r += (sky[0] - r) * mi; gg += (sky[1] - gg) * mi; b += (sky[2] - b) * mi; c = (255 << 24 | b << 16 | gg << 8 | r) >>> 0; if (wt > 196 && hsh(x >> 1, y, tick) < 0.012) c = 0xffffffff; }
+          else if (wt < 118 && wt < 60 + DN[p] * 0.23) { var G2 = R.G[p]; c = (255 << 24 | ((c >> 16 & 255) + (G2 >> 16 & 255)) >> 1 << 16 | ((c >> 8 & 255) + (G2 >> 8 & 255)) >> 1 << 8 | ((c & 255) + (G2 & 255)) >> 1) >>> 0; }
+          o[p] = c;
+        }
+        if (fo > 0.05 && L[(y & 127) << 7 | (x & 127)] < fo * fo * 150 + fo * 12) o[p] = fo > 0.4 ? 0xffffffff : 0xfff6f0ea;   // la mousse échouée, qui claque bulle après bulle
+      }
+    }
+    if (R.S) drawGoemon(R, dt);
+    R.x.putImageData(R.im, 0, 0); g.drawImage(R.c, 0, 0); eclats();
+  }
+  function eclats() {                                                                                 // le couchant et la nuit, en éclats sur l'eau
+    var x, y; if (skyW.v > 0.05) for (y = 1; y < QY - 1; y += 2) for (x = (y * 3) % 5; x < PW; x += 5) { var gv2 = hsh(x, y, Math.floor(clock * 2 + x * 0.02)), nr = 1 - x / PW * 0.75; if (gv2 < 0.1 * nr * skyW.v) { g.fillStyle = gv2 < 0.05 * nr * skyW.v ? '#ffe08a' : '#ff9ac0'; g.fillRect(x, y, 4, 1); } }
+    if (PAL.glints) for (y = 1; y < QY - 2; y += 2) for (x = (y * 5) % 7; x < PW; x += 7) { var gl = hsh(x, y, Math.floor(clock * 2.5 + x * 0.01)); if (gl < 0.035) { g.fillStyle = gl < 0.014 ? '#ffd05a' : '#ff8fbf'; g.fillRect(x, y, 3, 1); } }
+  }
+  /* le goémon de la cale : des lanières plaquées par l'eau qui descend, soulevées par celle qui monte */
+  function* goemon(Z) {
+    var R = Z.riv, A = Z.alg, S = [], i, C = ['#1a4a44', '#2c6e4a', '#4f9a4e', '#8cc458', '#cfe88a'].map(function (h) { h = hx(h); return h; }), CB = ['#2c2440', '#5a4032', '#8a6430', '#bf9040', '#e8c878'].map(hx);
+    for (i = 0; i < A.length; i++) { var h = hsh(A[i][0], A[i][1], 431); if (h > 0.62) continue; S.push({ x: A[i][0], y: A[i][1], n: Math.round(6 + A[i][2] * 9 + h * 8), p: h * 40, C: hsh(A[i][0] >> 3, A[i][1] >> 3, 432) < 0.24 ? CB : C, a: -Math.PI / 2 + (h - 0.3) * 1.2, d: (h - 0.3) * 1.1, w: h < 0.2 ? 2 : 1 }); }
+    S.sort(function (a, b) { return b.y - a.y; }); R.S = S; R.fl = new Float32Array(PW); R.F0 = new Float32Array(PW); yield 0;
+  }
+  function drawGoemon(R, dt) {
+    var S = R.S, F = R.F, F0 = R.F0, fl = R.fl, o = R.o, W = PW, H = R.H, i, k, t = clock, HT = R.HT;
+    for (i = 0; i < W; i++) { var q = clamp((F[i] - F0[i]) / dt, -40, 60); F0[i] = F[i]; fl[i] += (q - fl[i]) * Math.min(1, 6 * dt); }
+    for (i = 0; i < S.length; i++) {
+      var s = S[i], dep = F[s.x] - s.y - 3, sub = dep > 0, but = sub ? (fl[s.x] > 3 ? Math.PI / 2 : -Math.PI / 2) + s.d + Math.sin(t * 1.7 + s.p + s.x * 0.06) * 0.7 : -Math.PI / 2 + s.d * 1.2, df = but - s.a; s.a += df * Math.min(1, (sub ? 1.6 + Math.abs(fl[s.x]) * 0.09 : 1.2) * dt);
+      var x = s.x, y = s.y, a = s.a, L = s.n, kv = sub ? clamp(Math.round(dep * 0.4), 0, R.NL) : 0, ia = sub ? R.AL[kv] : 256;
+      for (k = 0; k < L; k++) {
+        a += sub ? Math.sin(t * 3.1 + s.p - k * 0.55) * 0.13 : Math.sin(s.p + k * 0.7) * 0.09; x += Math.cos(a); y += Math.sin(a) * 0.85; var X = Math.round(x), Y = Math.round(y); if (X < 0 || Y < 0 || X >= W || Y >= H) break;
+        var p = Y * W + X, c = o[p]; if (c === 0xffffffff || c === 0xfffbf2dc) continue; var cl = s.C[clamp(1 + Math.floor(k / L * 2.6 + (s.p % 1) * 0.9 + (k & 3 ? 0 : 0.7)), 0, 4)], w; for (w = 0; w < (k > L * 0.7 ? 1 : s.w); w++) { if (X + w >= W) break; o[p + w] = (255 << 24 | Math.min(255, (cl[2] * ia + (sub ? R.TB[kv] : 0)) >> 8) << 16 | Math.min(255, (cl[1] * ia + (sub ? R.TG[kv] : 0)) >> 8) << 8 | Math.min(255, (cl[0] * ia + (sub ? R.TR[kv] : 0)) >> 8)) >>> 0; }
+        if (w && Y + 1 < H && !sub && o[p + W] === 0) o[p + W] = 0x553a1430;
+      }
+    }
+  }
+  /* l'ombre des fanions de la Fête, qui battent : huit poses, posées en multiplié avec la lumière */
+  function* fanions(Z) {
+    var S0 = Z.qy + Z.wh, f, L = [[-10, S0 + 34, PW + 10, S0 + 74, 34, 6], [-10, PH * 0.62, PW + 10, PH * 0.56, 40, 6]], N = Math.max(1, PW / 195), k, q; Z.fan = [];
+    for (f = 0; f < 10; f++) {
+      var c = newC(PW, PH), x = c.getContext('2d'), th = f / 10 * TAU; x.fillStyle = x.strokeStyle = '#000'; x.lineWidth = 2;
+      L.forEach(function (l, j) {
+        var n = Math.round(l[5] * N), pt = function (t) { return [l[0] + (l[2] - l[0]) * t, l[1] + (l[3] - l[1]) * t + Math.sin(t * Math.PI) * (l[4] + Math.sin(th + j * 2) * 1.6)]; };
+        x.beginPath(); for (k = 0; k <= 40; k++) { q = pt(k / 40); if (k) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); } x.stroke();
+        for (k = 0; k < n; k++) { var t = (k + 0.5) / n, A = pt(t - 13 / (l[2] - l[0])), B = pt(t + 13 / (l[2] - l[0])), a = Math.sin(th - k * 1.15 + j) , b = Math.sin(th - k * 1.15 + j + 1.1), M = pt(t), TX = M[0] + 5 + a * 8, TY = M[1] + 31 - Math.abs(a) * 4; x.beginPath(); x.moveTo(A[0], A[1]); x.lineTo(B[0], B[1]); x.quadraticCurveTo((B[0] + TX) / 2 + b * 5, (B[1] + TY) / 2, TX, TY); x.quadraticCurveTo((A[0] + TX) / 2 + b * 5, (A[1] + TY) / 2, A[0], A[1]); x.fill(); }
+      });
+      var im = x.getImageData(0, 0, PW, PH), d = im.data; for (k = 0; k < d.length; k += 4) { if (d[k + 3] > 110 && k >= S0 * PW * 4) { d[k] = 180; d[k + 1] = 164; d[k + 2] = 220; d[k + 3] = 255; } else d[k + 3] = 0; } x.putImageData(im, 0, 0); Z.fan.push(c); yield 0;
+    }
+  }
+  function drawFanions() { var k = clamp(skyW.d * 0.5 + skyW.v * 0.85, 0, 1); if (k < 0.03) return; g.globalAlpha = k; g.drawImage(curZ.fan[Math.floor((clock * 7 + Math.sin(clock * 0.7) * 3) % 10 + 10) % 10], Math.round(skyW.v * 24), Math.round(skyW.v * 13)); g.globalAlpha = 1; }
+  /* ---- le terre-plein : ce que le vent et les embruns y font bouger ---- */
+  function* tiges(Z, L) {                                                                             // des brins d'herbe et des fleurs au vent, plantés un par un
+    ventC(); Z.tiges = L; yield 0;
+  }
+  function drawTiges() {
+    var L = curZ.tiges, i, k; for (i = 0; i < L.length; i++) {
+      var s = L[i], w = CALMEH ? 0.3 : clamp(ventA(s.x, s.y) / 255 * 1.25 - 0.2 + Math.sin(clock * 5 + s.x) * 0.05, -0.1, 1), dx = s.d + s.h * w * 0.8, dy = s.h * (1 - 0.35 * w * w); g.fillStyle = s.c;
+      for (k = 0; k <= s.h; k++) { var u = k / s.h; if (k === Math.floor(s.h * 0.6)) g.fillStyle = s.c2; g.fillRect(Math.round(s.x + dx * u * u), Math.round(s.y - dy * u), 1, 1); }
+      if (s.f) { var X = Math.round(s.x + dx), Y = Math.round(s.y - dy); g.fillStyle = s.f[1]; g.fillRect(X - 1, Y, 4, 2); g.fillStyle = s.f[0]; g.fillRect(X - 1, Y - 1, 3, 2); g.fillStyle = s.f[2]; g.fillRect(X, Y - 1, 1, 1); }
+    }
+  }
+  var GOUT = [];
+  function embruns(x) {                                                                               // la vague a tapé le mur : des gouttes retombent sur la dalle, et sèchent
+    if (Math.random() < 0.42) GOUT.push({ x: x + (Math.random() - 0.5) * 26, y: QY + WH + 4 + Math.pow(Math.random(), 1.8) * 92, t: -0.18 - Math.random() * 0.75, r: Math.random() < 0.13 ? 2 : Math.random() < 0.5 ? 1 : 0, f: Math.random() });
+    if (GOUT.length > 420) GOUT.splice(0, GOUT.length - 420);
+  }
+  function drawGouttes(dt) {
+    for (var k = GOUT.length - 1; k >= 0; k--) {
+      var q = GOUT[k], a; q.t += dt; if (q.t > 7 + q.f * 5) { GOUT.splice(k, 1); continue; } var X = Math.round(q.x), Y = Math.round(q.y);
+      if (q.t < 0) { a = -q.t / 0.93; if (a < 0.55) { g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(Math.round(q.x - a * 10 * (q.f - 0.5)), Math.round(q.y - a * 60), 1, 2); } continue; }
+      if (q.t < 0.12) { g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(X - 1 - q.r, Y, 3 + q.r * 2, 1); g.fillRect(X, Y - 1, 1, 3); }
+      a = 0.27 * Math.min(1, (7 + q.f * 5 - q.t) / 4); g.fillStyle = 'rgba(70,40,84,' + a.toFixed(3) + ')'; if (q.r === 2) { g.fillRect(X - 1, Y - 1, 4, 3); g.fillRect(X, Y - 2, 2, 5); } else if (q.r) g.fillRect(X, Y, 3, 2); else g.fillRect(X, Y, 1, 1);
+    }
   }
   /* ---- l'herbe de la lande, dans le vent ----
      Dix mille brins, dessinés d'avance dans huit positions, de couchés vers la gauche à couchés vers la droite. À chaque image, un champ de rafales
@@ -683,8 +883,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   }
   function wallPlants(Z, x2, r) {                                                                     // ce qui pousse dans les trous : deux touffes d'arméria, un peu d'herbe au pied
     var QY = Z.qy, i, k; function dot(X, Y, w, h, c) { x2.fillStyle = c; x2.fillRect(Math.round(X), Math.round(Y), w, h); }
-    [[0.43, 19], [0.93, 22]].forEach(function (p) { var cx = p[0] * PW, cy = QY + p[1]; for (i = 0; i < 26; i++) { var a = r() * TAU, q = r() * 8; dot(cx + Math.cos(a) * q, cy + Math.sin(a) * q * 0.6, 2, 2, ['#2b5a48', '#3f7f4c', '#79ad4c'][i % 3]); } for (i = 0; i < 6; i++) { var b = r() * TAU, l = 3 + r() * 6, X = cx + Math.cos(b) * l, Y = cy - 2 + Math.sin(b) * l * 0.6; dot(X, Y + 1, 4, 3, '#a83a80'); dot(X, Y, 4, 3, '#f07cbc'); dot(X, Y, 2, 1, '#ffd0ea'); } });
-    for (i = 0; i < 46; i++) { var gx = r() * PW, gy = Z.foot[clamp(Math.round(gx), 0, PW - 1)], hh = 2 + r() * 5; if (vn(gx * 0.05, 1, 141) < 0.52) continue; for (k = 0; k < hh; k++) dot(gx + (r() - 0.5) * 1.2, gy + 3 - k, 1, 1, k > hh * 0.6 ? '#a8c85a' : '#4c8a48'); }
+    [[0.43, 17], [0.93, 20], [0.7, 9], [0.06, 14]].forEach(function (p, j) { var cx = p[0] * PW, cy = QY + p[1], n = j < 2 ? 1 : 0.5; for (i = 0; i < 30 * n; i++) { var a = r() * TAU, q = r() * 8 * n; dot(cx + Math.cos(a) * q, cy + Math.sin(a) * q * 0.6, 2, 2, ['#2b5a48', '#3f7f4c', '#79ad4c'][i % 3]); } Z.fl = Z.fl || []; for (i = 0; i < 11 * n; i++) { var b = r() * TAU, l = 2 + r() * 6 * n; Z.fl.push({ x: cx + Math.cos(b) * l, y: cy + Math.sin(b) * l * 0.6, h: 5 + r() * 6, d: Math.cos(b) * 2.4, c: '#3f7f4c', c2: '#79ad4c', f: ['#f58ac4', '#b5488e', '#ffd8ee'] }); } });
   }
   function netPile(Z, cx, cy, R) {                                                                  // un tas de filet turquoise et ses flotteurs
     stamp(Z, Z.objC, cx, cy, 0, R + 6, function (u, v) {
@@ -710,10 +909,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   function makeShade(Z) {
     var c = newC(PW, PH), x = c.getContext('2d'), S0 = Z.qy + Z.wh, k, t; x.fillStyle = x.strokeStyle = '#000'; x.lineCap = 'round';
     function curve(x0, y0, x1, y1, sag, w, fn, n) { x.lineWidth = w; x.beginPath(); for (var k = 0; k <= 40; k++) { var t = k / 40, X = x0 + (x1 - x0) * t, Y = y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag; if (k) x.lineTo(X, Y); else x.moveTo(X, Y); } x.stroke(); for (k = 0; k < (n || 0); k++) { t = (k + 0.5) / n; fn(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag, k, t); } }
-    if (Z.id === 'terreplein') { /* rien : la dalle est nue, seuls passent les nuages */ } else if (Z.id === 'cale') {
-      var pen = function (X, Y, k, t) { x.beginPath(); x.moveTo(X - 13, Y); x.lineTo(X + 13, Y + 2); x.lineTo(X + 3, Y + 32); x.closePath(); x.fill(); };
-      curve(-10, S0 + 34, PW + 10, S0 + 74, 34, 2, pen, 6); curve(-10, PH * 0.62, PW + 10, PH * 0.56, 40, 2, pen, 6);
-    }
+    if (Z.id === 'terreplein') { /* rien : la dalle est nue, seuls passent les nuages */ }
     var px = x.getImageData(0, 0, PW, PH).data; Z.shadeA = new Uint8Array(PW * PH); for (k = 0; k < PW * PH; k++) Z.shadeA[k] = k >= S0 * PW ? px[k * 4 + 3] : 0;
   }
   function makeCloud() {                                                                              // de grandes ombres de nuages, qui passent
@@ -746,7 +942,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   function useScene(Z) {
     if (Z.id !== 'bonus') bonusEnd(); if (Z.id !== 'bonus' && Z.sky !== skyKey) run(makeLight(Z));
     curZ = Z; QUAI = Z.id; QY = Z.qy; WH = Z.wh; groundC = Z.ground; objC = Z.objC; objS = Z.objS; seaC = Z.seaC; shadeA = Z.shadeA; pools = Z.pools || null; lightC = Z.lightC; softC = Z.softC; lampsAt = Z.lamps;
-    hitT = []; wet = []; spray = []; wave = null; prints = [];
+    hitT = []; wet = []; spray = []; GOUT.length = 0; wave = null; prints = [];
     stage.setAttribute('data-q', Z.id); if (Z.id === 'bonus') bonusStart();
   }
   function run(gen) { var q; do q = gen.next(); while (!q.done); return q.value; }
@@ -880,7 +1076,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   var bioP = [];
   function fw(x, y, w, h, al) { g.fillStyle = al >= 1 ? '#ffffff' : 'rgba(255,255,255,' + al.toFixed(2) + ')'; g.fillRect(x, y, w, h); if (PAL.bio) bioP.push(x, y, w, h, al); }
   function drawSea(dt) {
-    if (BN) return;
+    if (BN) return; if (curZ.riv) { drawRivage(dt); if (QUAI === 'plage') drawSable(); return; }
     var x, y, a, k; bioP.length = 0;
     var shore = curZ.shore, low = !!QUAIS[QUAI].mur || QUAI === 'lande';
     g.drawImage(seaC, 0, 0);
@@ -892,8 +1088,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
       wave.t += dt;
       var any = false;
       for (x = 0; x < PW; x++) {
-        var yc = Math.round(-8 + wave.v * wave.t + wave.sl * (x - PW / 2));
-        if (yc >= QY - 1) { if (hitT[x] == null) { hitT[x] = clock; wet[x] = 1; if (x % 3 === 0) for (k = 0; k < 2; k++) spray.push({ x: x + Math.random() * 3, y: QY + Math.random() * WH * 0.4, vx: (Math.random() - 0.5) * 30, vy: 25 + Math.random() * 60, t: 0, life: 0.5 + Math.random() * 0.7 }); if (!wave.snd) { wave.snd = true; splashSound(); } scareAt(x); } continue; }
+        var yc = Math.round(-8 + wave.v * wave.t + wave.sl * (x - PW / 2) + Math.sin(x * 0.045 + wave.v) * 2.4 + Math.sin(x * 0.12 + wave.sl * 50) * 1.2);
+        if (yc >= QY - 1) { if (hitT[x] == null) { hitT[x] = clock; wet[x] = 1; if (x % 3 === 0) for (k = 0; k < 2; k++) spray.push({ x: x + Math.random() * 3, y: QY + Math.random() * WH * 0.4, vx: (Math.random() - 0.5) * 30, vy: 25 + Math.random() * 60, t: 0, life: 0.5 + Math.random() * 0.7 }); if (!wave.snd) { wave.snd = true; splashSound(); } scareAt(x); if (QUAI === 'terreplein') embruns(x); } continue; }
         any = true;
         if (yc < -6) continue;
         var near = clamp(yc / QY, 0, 1);
@@ -906,14 +1102,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     if (skyW.v > 0.05) for (y = 1; y < QY - 1; y += 2) for (x = (y * 3) % 5; x < PW; x += 5) { var gv2 = hsh(x, y, Math.floor(clock * 2 + x * 0.02)), nr = 1 - x / PW * 0.75; if (gv2 < 0.1 * nr * skyW.v) { g.fillStyle = gv2 < 0.05 * nr * skyW.v ? '#ffe08a' : '#ff9ac0'; g.fillRect(x, y, 4, 1); } }   // le couchant sur l'eau
     if (PAL.glints) for (y = 1; y < QY - 2; y += 2) for (x = (y * 5) % 7; x < PW; x += 7) { var gl = hsh(x, y, Math.floor(clock * 2.5 + x * 0.01)); if (gl < 0.035) { g.fillStyle = gl < 0.014 ? '#ffd05a' : '#ff8fbf'; g.fillRect(x, y, 3, 1); } }   // il scintille rose et or
     /* l'écume : le petit clapot permanent au pied du mur, et la gerbe quand la série tape */
-    if (QUAIS[QUAI].eau) { slipway(dt); return; }
     for (x = 0; x < PW; x++) {
       var YB = shore ? shore[x] : QY;
       if (hsh(x, Math.floor(clock * 3 + x * 0.05), 2) < 0.45) fw(x, YB - 1 - Math.floor(hsh(x, 3, Math.floor(clock * 3)) * 2), 1, 1, 0.75); if (shore && hsh(x >> 1, Math.floor(clock * 2 + x * 0.03), 6) < 0.55) fw(x, YB - 3 - Math.floor(hsh(x >> 1, 4, Math.floor(clock * 2)) * 3), 1, 2, 0.5);
       var h0 = hitT[x]; if (h0 == null) continue;
       a = clock - h0; if (a > 2.6) continue;
       var hh = QY * 0.6 * (a < 0.22 ? a / 0.22 : Math.max(0, 1 - (a - 0.22) / 1.8)), dens = a < 0.4 ? 0.9 : Math.max(0, 0.9 - (a - 0.4) / 2.2);
-      for (y = 0; y < hh; y++) if (hsh(x >> 1, y >> 1, Math.floor(a * 7)) < dens * (1 - y / (hh + 1) * 0.6)) fw(x, YB - 1 - y, 1, 1, y < hh * 0.6 ? 1 : 0.6);
+      for (y = 0; y < hh; y++) if (LACE[((y + Math.floor(h0 * 9)) & 127) << 7 | ((x + Math.floor(h0 * 31)) & 127)] < Math.pow(dens * (1 - y / (hh + 1) * 0.55), 2) * (a < 0.5 ? 320 : 190)) fw(x, YB - 1 - y, 1, 1, y < hh * 0.6 ? 1 : 0.6);
       if (a < 0.4 && QUAI !== 'lande') { var over = Math.round(WH * 0.9 * (1 - a / 0.4)); for (y = 0; y < over; y++) if (hsh(x >> 1, (y >> 1) + 50, Math.floor(a * 12)) < 0.55 * (1 - y / (over + 1))) fw(x, QY + y, 1, 1, 0.85); }   // la gerbe passe par-dessus le mur
     }
     if (shore) g.drawImage(groundC, 0, 0, PW, seaC.height, 0, 0, PW, seaC.height);     // la côte découpée, par-dessus l'écume
@@ -926,23 +1121,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
       sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vx *= Math.exp(-3 * dt); sp.vy *= Math.exp(-3 * dt);
       fw(Math.round(sp.x), Math.round(sp.y), sp.t < 0.15 ? 2 : 1, 1, 0.9 * (1 - sp.t / sp.life));
     }
-  }
-
-  /* la cale : pas de mur, l'eau monte sur la pente, laisse un liseré d'écume et redescend */
-  function slipway(dt) {
-    var x, a, run, E = QUAIS[QUAI].eau, amp = QUAI === 'plage' ? 34 : QUAI === 'galets' ? 20 : 27;
-    for (x = 0; x < PW; x++) {
-      var lap = 9 + 2.6 * Math.sin(clock * 0.9 + x * 0.031) + 1.6 * Math.sin(clock * 1.7 - x * 0.083) + 1.2 * Math.sin(x * 0.21 + clock * 0.6), h0 = hitT[x]; run = 0;
-      if (h0 != null) { a = clock - h0; run = a < 1 ? amp * Math.sin(a * Math.PI / 2) : amp * Math.pow(Math.max(0, 1 - (a - 1) / 3.2), 1.4); run *= 0.86 + 0.14 * Math.sin(x * 0.09 + 1); }
-      var f = Math.round(lap + run), up = h0 != null && clock - h0 < 1;
-      if (f > (wet[x] || 0)) wet[x] = f; else wet[x] = Math.max(f, wet[x] - dt * 5);
-      g.fillStyle = E[3]; g.fillRect(x, QY, 1, Math.round(wet[x]) + 2);                                   // le sol mouillé
-      var f1 = Math.round(f * 0.4), f2 = Math.round(f * 0.75);
-      g.fillStyle = E[0]; g.fillRect(x, QY - 1, 1, f1 + 1); g.fillStyle = E[1]; g.fillRect(x, QY + f1, 1, f2 - f1); g.fillStyle = E[2]; g.fillRect(x, QY + f2, 1, f - f2);
-      fw(x, QY + f - 1, 1, up ? 3 : 2, 1); if (hsh(x >> 1, Math.floor(clock * 5), 3) < (up ? 0.6 : 0.3)) fw(x, QY + f - 4 - Math.floor(hsh(x, 5, Math.floor(clock * 4)) * 5), 1, 1, 0.8);
-      if (hsh(x >> 1, 9, Math.floor(clock * 2)) < 0.3) fw(x, QY + f1 - 2, 1, 1, 0.6);
-    }
-    spray.length = 0;
   }
 
   /* ---------- la lumière : un dégradé qui traverse la scène (or, pêche, rose, violet au couchant), les ombres portées et les lampes ----------
@@ -963,9 +1141,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     var o = [0, 0, 0], buf = new Float32Array(PW * PH * 3), NL = 12;
     var c = newC(PW, PH), cx = c.getContext('2d'), im = cx.createImageData(PW, PH), d = im.data;
       for (y = 0; y < PH; y++) { if (!(y & 7)) yield 0; for (x = 0; x < PW; x++) {
-        var u = clamp((x / PW * 0.52 + (y - QY) / (PH - QY) * 0.62), 0, 1), sea = y < QY; vcAt(sea ? 0.62 : u, o);
+        var u = clamp((x / PW * 0.52 + (y - QY) / (PH - QY) * 0.62), 0, 1), sea = RIVS[QUAI] ? clamp((QY + 34 - y) / 44, 0, 1) : y < QY ? 1 : 0; vcAt(u + (0.62 - u) * sea, o);
         var r = wd * (1 - 0.05 * u) + wv * o[0] + wn * (0.27 - 0.05 * u), gg = wd * (1 - 0.02 * u) + wv * o[1] + wn * (0.29 - 0.08 * u), b = wd * (0.95 + 0.05 * u) + wv * o[2] + wn * (0.6 - 0.1 * u);
-        if (sea) { r *= 1 - 0.1 * wv; b = Math.min(1, b + 0.2 * wv); }
+        if (sea) { r *= 1 - 0.1 * wv * sea; b = Math.min(1, b + 0.2 * wv * sea); }
         for (k = 0; k < L.length; k++) { var l = L[k], dd = Math.hypot(x - l.x, y - l.y) / l.r, f = l.i * on * (Math.pow(Math.max(0, 1 - dd), 1.7) + 0.05 / (1 + dd * dd * 4)); r += l.c[0] * f; gg += l.c[1] * f; b += l.c[2] * f; }
         var sxx = x - shx, syy = y - shy, sh = (sxx < 0 || syy < 0 ? 0 : shadeA[syy * PW + sxx]) / 255 * clamp(wd * 0.5 + wv * 0.85, 0, 1); r *= 1 - 0.3 * sh; gg *= 1 - 0.36 * sh; b *= 1 - 0.14 * sh;
         var j = (y * PW + x) * 3; buf[j] = r; buf[j + 1] = gg; buf[j + 2] = b;
@@ -980,7 +1158,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     if (BN) { bonusLayer(); return; }
     if (!lightC) return;
     if (cloudC && skyW.d + skyW.v * 0.5 > 0.1) { var cw = 160, xo = Math.floor((clock * 2.2) % cw); g.save(); g.beginPath(); g.rect(0, 0, PW, PH); g.clip(); g.globalAlpha = 0.17 * clamp(skyW.d + skyW.v * 0.5, 0, 1); g.drawImage(cloudC, -xo * 2 , 0, cw * 4, cloudC.height * 2); g.restore(); }
-    g.globalCompositeOperation = 'multiply'; g.drawImage(lightC, 0, 0); g.globalCompositeOperation = 'source-over'; mainG = g; g = fgX; g.clearRect(0, 0, PW, PH); g.imageSmoothingEnabled = false;
+    g.globalCompositeOperation = 'multiply'; g.drawImage(lightC, 0, 0); if (curZ.fan) drawFanions(); g.globalCompositeOperation = 'source-over'; mainG = g; g = fgX; g.clearRect(0, 0, PW, PH); g.imageSmoothingEnabled = false;
   }
   function lightFront() {
     if (BN) { bonusFront(); return; }
@@ -2176,7 +2354,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     g.imageSmoothingEnabled = false;
     if (BN) bonusBack(dt); else if (groundC) { g.drawImage(groundC, 0, 0); drawPrints(); }
     SHD[0] = Math.round(7 * skyW.d + 16 * skyW.v + 9 * skyW.n); SHD[1] = Math.round(9 * skyW.d + 11 * skyW.v + 10 * skyW.n);
-    drawSea(dt); if (curZ.herbe) drawHerbe(dt); updCrabs(dt); clearText(dt);
+    drawSea(dt); if (GOUT.length) drawGouttes(dt); if (curZ.tiges) drawTiges(); if (curZ.herbe) drawHerbe(dt); updCrabs(dt); clearText(dt);
     lightBack();                                                                   // la nuit tombe sur le décor ; crabes, barquette et goéland restent plus lisibles
     mainG.drawImage(objS, 0, 0); drawCrabs();
     g.drawImage(objC, 0, 0); if (curZ.fou) drawFougeres();
