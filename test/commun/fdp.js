@@ -55,7 +55,7 @@
     var fait = false, to = setTimeout(function () { if (!fait) { fait = true; cb(null); } }, attente || 8000);
     function fin(d) { if (!fait) { fait = true; clearTimeout(to); cb(d); } }
     try {
-      fetch(BASE + nom, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ grp: GRP, cle: CLE }, corps)) })
+      fetch(BASE + nom, { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(Object.assign({ grp: GRP, cle: CLE }, corps)) })
         .then(function (r) { return r.json(); }).then(fin, function () { fin(null); });
     } catch (e) { fin(null); }
   }
