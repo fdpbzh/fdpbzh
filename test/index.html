@@ -426,7 +426,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     var GRASS = ['#25504a', '#3f7a46', '#79a84c', '#b4cc62'].map(hx);
 
     function blown(x, y) { return fbm(x * 0.021 + 3, y * 0.03, 41) + clamp((y - PH * 0.5) / PH, 0, 0.5) * 0.55 - 0.11; }   // le sable que le vent pousse sur la cale
-    if (id === 'cale') Z.sand = function (x, y) { return y > QY + 62 && blown(x, y) > 0.615; };
     if (id === 'terreplein') {                                                                    // la dalle : 800 m² coulés d'un seul tenant. Pas de joint, pas de fissure : une dalle bien tenue, des nuances de coulage, des graviers
       for (i = 0; i < 120; i++) r();                                                                 // le tirage du muret, juste après, garde sa place : mêmes pierres
       for (y = S0 - 9; y < PH; y++) {
@@ -937,7 +936,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) { var u = x / w, a = vn(x * 0.03, y * 0.03, 71) * (1 - u) + vn((x - w) * 0.03, y * 0.03, 71) * u + (vn(x * 0.11, y * 0.11, 72) - 0.5) * 0.12; if (a + (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 0.05 > 0.6) { x2.fillRect(x, y, 1, 1); x2.fillRect(x + w, y, 1, 1); } }
     c.ph = PH; cloudC = c;
   }
-  /* les traces du goéland : une patte palmée tous les vingt pixels, l'une puis l'autre, là où le sol est du sable. La mer les efface en montant, et les plus vieilles s'estompent */
+  /* les traces du goéland : une patte palmée tous les vingt pixels, l'une puis l'autre, sur la plage et entre les galets seulement. La mer les efface en montant, et les plus vieilles s'estompent */
   var prints = [], trk = null, WEB = [];
   function webAt(a) {
     var k = ((Math.round(a / TAU * 24) % 24) + 24) % 24; if (WEB[k]) return WEB[k];
@@ -2437,6 +2436,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start); else start();
 })();
 </script>
-<script src="commun/fdp.js" data-racine="./" data-ici="goeland"></script>
+<script src="commun/fdp.js?v=99bb3174" data-racine="./" data-ici="goeland"></script>
 </body>
 </html>
