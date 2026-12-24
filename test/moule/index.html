@@ -1497,11 +1497,10 @@ var MV = (function () {
   function reveille() { try { getAC(); if (ac.state === 'suspended') ac.resume(); masterGain.gain.value = store.get('gv_muet') ? 0 : BASE_VOL; } catch (e) { /* pas de son */ } }
 
   /* ---- le serveur : il tire la mer et les goélands, et c'est lui qui dit où la moule tombe ---- */
-  var RESTE = null;
   var attente = null;
   function prend(cb) {                                                 // un jeton d'avance ; si le réseau est lent, on attend celui qui est déjà demandé
     if (jeton && Date.now() - jeton.at < 6e5) { if (cb) cb(); return; } if (attente) { if (cb) attente.push(cb); return; } attente = cb ? [cb] : [];
-    FDP.api('mv', { action: 'start' }, function (d) { var f = attente; attente = null; jeton = d && d.ok ? { t: d.token, at: Date.now() } : null; if (d && d.ok) RESTE = d.reste; f.forEach(function (g) { g(); }); });
+    FDP.api('mv', { action: 'start' }, function (d) { var f = attente; attente = null; jeton = d && d.ok ? { t: d.token, at: Date.now() } : null; f.forEach(function (g) { g(); }); });
   }
   function charger() { FDP.api('mv', { action: 'board', name: myName }, function (d) { if (d && d.ok) { board = d; podium(); if (!$('sheet').hidden) tableau(); } }); }
   function attendSeed() {                                                // vrai si le prochain pas toucherait quelque chose : on attend la réponse
@@ -1518,16 +1517,16 @@ var MV = (function () {
   function bas() { if (phase !== 'pret' || vague) return; reveille(); phase = 'charge'; tBas = performance.now(); $('aideT').textContent = 'Relâche pour lancer !'; stage.dataset.charge = 1; }
   function haut() {
     if (phase !== 'charge') return; delete stage.dataset.charge; charge = clamp(Math.floor((performance.now() - tBas) / 16.6667), 0, MV.MAXN); armAngle = MV.angle(Math.min(charge * MV.PAS, 1)); S = MV.neuf(0, charge); prev = { x: S.x, y: S.y, ang: 0 }; oiseaux = S.g.map(function () { return { wingT: Math.random() * 6, plumes: [], stars: [], cryT: 99, ang: 0, vr: 0.1 }; });
-    phase = 'snap'; snapT = 0; ui('vol'); bip(sfxLaunch); M.wx = S.x; M.wy = S.y; var P = partie = { t0: performance.now(), rate: false, compte: false };
+    phase = 'snap'; snapT = 0; ui('vol'); bip(sfxLaunch); M.wx = S.x; M.wy = S.y; var P = partie = { t0: performance.now(), rate: false };
     prend(function () {
       if (P !== partie || P.rate) return; var j = jeton; jeton = null; if (!j) { P.rate = true; return; } P.token = j.t;
-      FDP.api('mv', { action: 'lance', token: j.t, n: charge }, function (d) { if (P !== partie || P.hors) return; if (d && d.ok) { seed = d.seed | 0; P.compte = d.compte; P.reste = RESTE = d.reste; relance(); } else P.rate = true; }, 6000);
+      FDP.api('mv', { action: 'lance', token: j.t, n: charge }, function (d) { if (P !== partie || P.hors) return; if (d && d.ok) { seed = d.seed | 0; relance(); } else P.rate = true; }, 6000);
     });
   }
   function atterri() {
     phase = 'fini'; setSlowMo(false); var d = S.dist, P = partie; if (d >= 14) saveThrownMussel(S.x, S.y, S.ang); afterRunGullDelay = 0; if (Math.random() < 0.01) setTimeout(function () { if (phase === 'fini') spawnAfterRunGull(); }, 1200);
     var rec = d > record; if (rec) { record = d; store.set('mv_rec', d); } P.rec = rec; dernier = { d: d, attend: !P.hors && !!P.token, r: null };
-    if (dernier.attend) { var L = dernier; FDP.api('mv', { action: 'arrive', token: P.token, name: myName }, function (r) { L.attend = false; L.r = r && r.ok ? r : null; if (L.r && L.r.dist !== L.d) { L.d = L.r.dist; if (L === dernier && panneau) $('big').textContent = fr(L.d) + ' m'; } if (r && r.ok) { if (r.name && r.name !== myName) { myName = r.name; store.set('gv_name', myName); L.renomme = true; } if (r.board) { board = r.board; } RESTE = r.reste; } if (L === dernier) verdict(); prend(); }); } else prend();
+    if (dernier.attend) { var L = dernier; FDP.api('mv', { action: 'arrive', token: P.token, name: myName }, function (r) { L.attend = false; L.r = r && r.ok ? r : null; if (L.r && L.r.dist !== L.d) { L.d = L.r.dist; if (L === dernier && panneau) $('big').textContent = fr(L.d) + ' m'; } if (r && r.ok) { if (r.name && r.name !== myName) { myName = r.name; store.set('gv_name', myName); L.renomme = true; } if (r.board) { board = r.board; } } if (L === dernier) verdict(); prend(); }); } else prend();
     setTimeout(function () { try { stopBGM(); } catch (e) { /* rien */ } }, 500); setTimeout(function () { if (phase !== 'fini') return; panneau = 1; resultat(); }, 950);
   }
   function mot(d) { return d < 15 ? 'La moule a pas bougé…' : d < 600 ? 'Mou du crabe !' : d < 800 ? 'Pas mal, vise les crabes !' : d < 1000 ? 'Belle catapulte !' : d < 1500 ? 'Énorme ! Les crabes ont aidé ?' : d < 2000 ? 'Légendaire !' : d < 3000 ? 'La moule est en mer !' : d < 4000 ? 'En Irlande !' : d < 5000 ? 'Zone de gloire' : d < 6000 ? 'La moule est en orbite !' : 'Conquérant de l’espace !'; }
@@ -1536,7 +1535,6 @@ var MV = (function () {
   function verdict() {
     var L = dernier, r = L.r, t; if (L.attend) t = partie.rec ? '<b>Ton record !</b>' : 'Ton record <b>' + fr(record) + ' m</b>';
     else if (!r) t = 'Hors ligne, distance non enregistrée';
-    else if (!r.compte) t = 'Tes ' + r.max + ' lancers du jour sont faits.<br>Continue, ça ne compte plus jusqu’à demain.';
     else if (!r.me) t = 'Ton record <b>' + fr(record) + ' m</b>'; else { var me = r.me; t = (r.rank === 1 ? '<b>1er de la semaine !</b>' : (r.mieux ? '<b>Ton record de la semaine !</b><br>' : '') + rang(me.rank) + ' de la semaine' + (r.next ? r.next.dist > me.dist ? '<br>devant toi : ' + FDP.esc(r.next.name) + ', <b>+' + fr(r.next.dist - me.dist) + ' m</b>' : '<br>à égalité avec ' + FDP.esc(r.next.name) : '')) + (L.renomme ? '<span class="wait">Pseudo déjà pris : tu es ' + FDP.esc(r.name) + '</span>' : ''); }
     $('verdict').innerHTML = t; pied();
   }
