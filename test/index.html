@@ -76,6 +76,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
 .links{display:flex;gap:4px 10px;justify-content:center;flex-wrap:wrap;margin-top:-4px}
 .share{appearance:none;background:none;border:0;cursor:pointer;font-size:1.1em;line-height:1.1;color:#fff;text-shadow:2px 2px 0 var(--out);padding:10px 14px;min-height:44px;display:inline-flex;align-items:center;gap:.4em}
 .share svg{width:.72em;height:.72em}
+/* la carte du top 10 */
+.carte{display:none;appearance:none;background:none;border:0;margin:0;padding:8px;cursor:pointer;pointer-events:auto;position:absolute;z-index:4;top:max(8px,env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px))}
+.stage:is([data-ui="menu"],[data-ui="over"]) .carte:not([hidden]){display:block}.ouvert .carte,.stage:has(.sheet:not([hidden])) .carte{display:none!important}
+.carte span{display:flex;align-items:center;justify-content:center;width:34px;height:44px;border:3px solid #fff;box-shadow:0 -3px 0 #26146e,0 3px 0 #26146e,-3px 0 0 #26146e,3px 0 0 #26146e,3px 6px 0 #120a3a;transform:rotate(-5deg);background:linear-gradient(180deg,#ffc21e 0 30%,#ff8f1e 30% 55%,#ff3ba7 55% 78%,#c026b8 78%)}
+.carte b{font-family:var(--t);font-weight:400;font-size:31px;line-height:1;color:#fff;text-shadow:2px 0 0 #26146e,-2px 0 0 #26146e,0 2px 0 #26146e,0 -2px 0 #26146e,2px 2px 0 #26146e,-2px 2px 0 #26146e}
+.carte[aria-pressed="false"] span{border-color:#a99bd6;background:repeating-linear-gradient(45deg,#3a2a86 0 4px,#2d1f70 4px 8px);transform:none}.carte[aria-pressed="false"] b{opacity:.55}
+.carte.tourne span{animation:tourne .32s steps(6)}@keyframes tourne{0%{transform:scaleX(1)}50%{transform:scaleX(.06)}100%{transform:scaleX(1)}}
+.carte:focus-visible{outline:3px solid var(--cyan);outline-offset:-2px}@media (prefers-reduced-motion:reduce){.carte.tourne span{animation:none}}
 #son{padding-inline:12px}#son svg{width:22px;height:18px}
 .share:active{transform:translateY(2px)}
 .share:focus-visible{outline:3px solid var(--cyan);outline-offset:-2px}
@@ -178,6 +186,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
 .mj a,.mj button{font-size:1.95em}.mj button{color:var(--gold)}.mj small{font-size:.5em;color:#ffd6e8;opacity:.85;position:relative;top:.28em}.ouvert .title,.ouvert .panel{opacity:0;pointer-events:none}.mf a{font-size:1.4em}.menu a:active,.menu button:active{color:var(--gold)}
 @media (prefers-reduced-motion:reduce){.menu{animation:none}}
 @media (max-height:620px){.menu{gap:6px;justify-content:flex-start}.mj a,.mj button{font-size:1.65em}.mf a{font-size:1.25em}.menu .mj+.mh{margin-top:14px}}
+
+/* ---- le pseudo, à garder avec son mail : dans le menu, pareil partout ---- */
+.menu .cp{width:100%;max-width:20em;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}.menu .cp[hidden],.menu .mi[hidden],.menu .cp>[hidden]{display:none}
+.menu .cp p{margin:0;text-wrap:balance}.menu .cp .mh{font-size:1.7em;line-height:1;color:#ffd05a;margin-bottom:4px}.menu .cp b{font-weight:400;color:#ffd98a}.menu .cp .cps{font-size:.8em;line-height:1.25;color:#ffe3ef}
+.menu .cp input{appearance:none;box-sizing:border-box;width:100%;max-width:13.5em;font-family:var(--t);font-size:1.3em;line-height:1.1;text-align:center;color:#fff;padding:10px;background:rgba(18,8,60,.9);border:3px solid #fff;border-radius:0;outline:none;user-select:text;-webkit-user-select:text}
+.menu .cp input::placeholder{color:#fff;opacity:.62}.menu .cp input:focus{border-color:#ffd05a}.menu .cp input.err{border-color:#ff3e8c;animation:cperr .3s}.menu .cp .cpn{text-transform:uppercase;font-size:1.6em;max-width:10.5em}
+.menu .cp .cpok{justify-content:center;min-width:8em;padding:10px 20px;background:#ff3e8c;border:3px solid #26146e;box-shadow:0 0 0 3px #ff3e8c;font-size:1.35em;margin:6px 0 0}.menu .cp .cpok:active{color:#fff;transform:translateY(2px)}.menu .cp .cpok:disabled{opacity:.55}.menu .cp .cpno{font-size:1.1em;padding:8px 18px}
+.menu .mj+.mh~.mh{margin-top:22px}.menu .mp{font-size:1.4em}.menu .mp small{font-size:.72em;color:#ffd6e8;opacity:.9}
+@keyframes cperr{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.menu .cp input.err{animation:none}}
+@media (max-height:620px){.menu .mj+.mh~.mh{margin-top:4px}.menu .mi a,.menu .mi button{min-height:40px;padding:5px 0}}
 </style>
 <style>[hidden]{display:none!important}</style>
 </head>
@@ -219,6 +238,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
       <div class="links"><button class="share" id="share" type="button" hidden>Défier un ami</button><button class="share" id="boardBtn" type="button">Classement</button><button class="share" id="who" type="button" hidden aria-label="Changer de pseudo"></button><button class="share" id="son" type="button" hidden></button><button class="share" id="garder" type="button" hidden>Garder mon pseudo</button></div>
       <p class="fete" id="fete">Fête du Port, 7 août 2027</p>
     </section>
+    <button class="carte" id="carte" type="button" aria-label="Les couleurs du top 10" aria-pressed="true" hidden><span><b></b></span></button>
     <div class="turn" id="turn" aria-live="polite"><p>Tourne ton téléphone</p></div>
     <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetH" hidden>
       <h2 class="sheet-h" id="sheetH">Classement</h2>
@@ -278,7 +298,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   }
   var ESSAI_H = null, SHD = [9, 11];                                                  // SHD : l'ombre des animaux, courte de jour, longue au couchant
   function nowD() {                                                                  // l'heure qu'il est ; gv_hour et l'essai peuvent en forcer une autre
-    var h = ESSAI_H != null ? ESSAI_H : store.get('gv_hour'), d = new Date(); if (h === 'dore') return new Date(sunset(d.getTime())); if (typeof h === 'number') d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0); return d;
+    var h = ESSAI_H != null ? ESSAI_H : store.get('gv_hour'), d = new Date(); if (typeof h === 'number') d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0); return d;
   }
   var LUMI = { d: 0.15, v: 0.85, n: 0 };                                              // le mélange de jour, de couchant et de nuit : toujours l'heure dorée, on joue surtout le soir et la nuit serait trop sombre
   function skyNow() {
@@ -343,7 +363,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   /* ---------- les décors de Pors-Poulhan, vus du dessus, d'après les photos au drone ----------
      terreplein : la dalle de béton coulée d'un seul tenant, le petit mur de cailloux où l'on s'assoit, la mer trois mètres plus bas. cale : la pente où la mer monte et descend, et les plates.
      lande : l'herbe rase de la pointe, les armérias, la falaise. plage : le sable blond d'à côté, un jour d'été. galets : le port à marée basse.
-     bonus : l'heure dorée, un monde en aplats, dix minutes par jour.
+     bonus : l'heure dorée, un monde en aplats, réservé au top 10.
      Chaque matière a sa rampe de couleurs (ombres violettes, lumières chaudes), et la lumière est calculée à part.
      Un décor se fabrique par petits bouts (yield), entre deux images, pour ne jamais faire ramer le jeu. */
   var QUAIS = {
@@ -948,15 +968,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   function run(gen) { var q; do q = gen.next(); while (!q.done); return q.value; }
   /* le planning des décors : personne ne tire au sort, tout découle du jour, de la vraie marée, du soleil et du téléphone. Deux voisins n'ont donc pas le même décor au même moment.
      Mer basse : les galets d'abord. Mer haute : la cale d'abord. Le reste s'intercale, la lande surtout le soir. Un décor dure deux ou trois parties, puis vient la page nature, et on atterrit dans le suivant.
-     Et dix minutes par jour, autour du coucher du soleil à Pors-Poulhan : l'heure dorée, pour tout le monde en même temps. Rien ne l'explique au joueur.
+     Et le monde en aplats, celui du top 10 : voir elite().
      Le décor ne change rien à la partie : même barquette, mêmes règles. */
-  var nextId = null, nextZ = null, builder = null, lockQ = /\/test\//.test(location.pathname) && (location.hash.match(/^#d-(lande|plage|cale|galets|terreplein)$/) || [])[1] || null, askedAt = -9, ESSAI_M = null, SUNS = {};
+  var nextId = null, nextZ = null, builder = null, lockQ = /\/test\//.test(location.pathname) && (location.hash.match(/^#d-(lande|plage|cale|galets|terreplein)$/) || [])[1] || null, askedAt = -9, ESSAI_M = null;
   var PHONE = store.get('gv_tel'), PLAN = store.get('gv_plan') || { k: '', c: 0 }; if (!PHONE) { PHONE = 1 + Math.floor(Math.random() * 1e9); store.set('gv_tel', PHONE); }
-  function sunset(ms) {                                                                               // l'instant du coucher, ce jour-là, à la minute
-    var d = new Date(ms), k = d.toISOString().slice(0, 10), t0, m; if (SUNS[k]) return SUNS[k]; t0 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 15);
-    for (m = 0; m < 480; m++) if (sunElev(new Date(t0 + m * 6e4)) < -0.833) break; return (SUNS[k] = t0 + m * 6e4);
-  }
-  function golden() { var t = nowD().getTime(); return Math.abs(t - sunset(t)) <= 5 * 6e4; }
+  /* la récompense : tant qu'un joueur est dans le top 10, il joue dans le monde en aplats. Il y entre dès la partie suivante, et il en sort si on le double.
+     Un temps en attente ne compte pas. Et au tout début, quand il y a moins de trente joueurs, tout le monde serait dans le top 10 : on attend. */
+  function top10() { var d = boardData, m = d && d.me; if (!d) return !!store.get('gv_top'); return !!m && !m.wait && m.rank <= 10 && (GRP === 'test' || d.players >= 30); }     // avant la réponse du serveur : ce qu'on savait la dernière fois
+  /* la carte : elle n'apparaît qu'au top 10, en haut à gauche, avec le rang. La toucher la retourne : couleurs ou décors habituels */
+  var CARTE = store.get('gv_carte') !== 0, bascule = false;
+  function elite() { return CARTE && top10(); }
+  function carteBtn() { var b = $('carte'), t = top10(), m = boardData && boardData.me; if (boardData) store.set('gv_top', t ? m.rank : 0); b.hidden = !t; if (t) b.querySelector('b').textContent = m ? m.rank : store.get('gv_top'); b.setAttribute('aria-pressed', CARTE ? 'true' : 'false'); }
   function tide(ms) {                                                                                 // la hauteur d'eau autour du niveau moyen, en mètres : six ondes, calées sur les horaires d'Audierne (à une demi-heure près)
     ms += 32 * 6e4; var d = (ms - Date.UTC(2000, 0, 1, 12)) / 864e5, s = 218.3165 + 13.17639648 * d, h = 280.4661 + 0.98564736 * d, p = 83.3532 + 0.11140353 * d, T = ((ms / 36e5) % 24) * 15;
     return [[2.05, 2 * T - 2 * s + 2 * h, 109.4], [0.75, 2 * T, 148.7], [0.417, 2 * T - 3 * s + 2 * h + p, 90.5], [0.212, 2 * T + 2 * h, 146.3], [0.064, T + h - 90, 75.6], [0.066, T - 2 * s + h + 90, 324.6]].reduce(function (a, w) { return a + w[0] * Math.cos((w[1] - w[2]) * Math.PI / 180); }, 0);
@@ -969,11 +991,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     while ((c = Object.keys(W)).length) { var tot = c.reduce(function (a, q) { return a + W[q]; }, 0), u = r() * tot; for (i = 0; i < c.length - 1 && (u -= W[c[i]]) >= 0; i++) { /* un tirage pondéré, toujours le même pour ce téléphone à ce moment */ } O.push(c[i]); delete W[c[i]]; }
     return O;
   }
-  function ici() { var O = planned(); return golden() ? 'bonus' : O[PLAN.c % O.length]; }              // à l'ouverture : là où on en était
+  function ici() { var O = planned(); return elite() ? 'bonus' : O[PLAN.c % O.length]; }              // à l'ouverture : là où on en était
   function ailleurs() { var O = planned(), j = PLAN.c; while (O[j % O.length] === QUAI) j++; return j; }   // PLAN.c : la place du décor dans l'ordre du moment
-  function want() { var id = lockQ || (golden() ? 'bonus' : planned()[ailleurs() % 4]); if (id !== nextId) { nextId = id; nextZ = null; builder = null; } return id; }
+  function want() { var id = lockQ || (elite() ? 'bonus' : planned()[ailleurs() % 4]); if (id !== nextId) { nextId = id; nextZ = null; builder = null; } return id; }
   function prepare() {                                                                                 // le décor suivant se fabrique hors des parties, quelques millisecondes par image
-    if (state === 'run' || lockQ) return; if (Math.abs(clock - askedAt) > 1) { askedAt = clock; want(); }
+    if (state === 'run' || lockQ) return; if (bascule || Math.abs(clock - askedAt) > 1) { askedAt = clock; want(); } if (bascule && nextId === QUAI) bascule = false;
+    if (bascule && nextZ && (state === 'menu' || state === 'over') && !wipe) { bascule = false; pose(nextId, ailleurs()); return; }
     if (nextZ || !nextId || nextId === QUAI) return; if (!builder) builder = buildScene(nextId);
     var t = performance.now(), q; do { q = builder.next(); if (q.done) { nextZ = q.value; builder = null; return; } } while (performance.now() - t < 4);
   }
@@ -981,9 +1004,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   var wipe = null, snapC = null;
   function show(Z) { if (!snapC || snapC.width !== PW || snapC.height !== PH) snapC = newC(PW, PH); snapC.getContext('2d').drawImage(pc, 0, 0); useScene(Z); wipe = { t: 0 }; if (AC) splashSound(); }
   var atterrit = false;
-  function swapScene() {                                                                               // au départ d'une partie. Le décor ne change qu'en revenant de la page nature
-    if (lockQ || !atterrit) return; atterrit = false; var id = want(), j = ailleurs(); if (id === QUAI) return;
-    if (!nextZ || nextZ.pw !== PW || nextZ.ph !== PH) nextZ = run(builder || buildScene(id)); builder = null;
+  function swapScene() {                                                                               // au départ d'une partie. Le décor change en revenant de la page nature, ou dès qu'on entre dans le top 10 (ou qu'on en sort)
+    if (lockQ || (!atterrit && elite() === (QUAI === 'bonus'))) return; atterrit = false; var id = want(), j = ailleurs(); if (id === QUAI) return;
+    pose(id, j);
+  }
+  function pose(id, j) {
+    if (!nextZ || nextZ.pw !== PW || nextZ.ph !== PH) nextZ = run(builder || buildScene(id)); builder = null; bascule = false;
     if (vol.on) useScene(nextZ); else show(nextZ); nextZ = null;                                        // en l'air, une seule vague suffit
     if (id !== 'bonus') { PLAN.c = j; store.set('gv_plan', PLAN); }
   }
@@ -1187,7 +1213,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     if (QUAI === 'lande' && on > 0.25) for (k = 0; k < 13; k++) { var ft = clock * 0.35 + k * 2.1, fxx = Math.round((hsh(k, 1, 6) + Math.sin(ft) * 0.05) * PW), fyy = Math.round(QY + WH + 20 + (hsh(k, 2, 6) + Math.cos(ft * 1.3) * 0.02) * (PH - QY - WH - 40)), fa = Math.max(0, Math.sin(clock * 1.6 + k * 1.9)) * on; if (fa > 0.05) { disc(fxx, fyy, 4, 'rgba(190,255,90,' + (0.13 * fa).toFixed(3) + ')'); g.fillStyle = 'rgba(236,255,160,' + fa.toFixed(2) + ')'; g.fillRect(fxx, fyy, 2, 2); } }   // les vers luisants
     g.globalCompositeOperation = 'source-over';
   }
-  /* ---------- l'heure dorée : le monde bonus, dix minutes par jour autour du coucher du soleil ----------
+  /* ---------- l'heure dorée : le monde bonus, la récompense du top 10 ----------
      Plus de matière, plus de lumière : des aplats, une seule couleur à la fois, de longues ombres d'affiche. Chaque frite envoie un cercle de la teinte suivante :
      jaune, orange, corail, rose, mauve, puis retour. Ni vert, ni bleu, nulle part. La barquette est violette sur les fonds dorés, jaune sur les fonds roses et mauves.
      Les teintes voisines se suivent de près : rien ne clignote, même en tapant très vite. */
@@ -1642,7 +1668,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     var vw = cw / s, vh = ch / s; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#0a4a62'; g.fillRect(0, 0, cw, ch);
     if (MAPIMG.complete && MAPIMG.naturalWidth) { g.imageSmoothingEnabled = Math.abs(s - MS) > 0.001; g.drawImage(MAPIMG, ox * MS, oy * MS, vw * MS, vh * MS, 0, 0, cw, ch); }
     g.setTransform(s, 0, 0, s, -ox * s, -oy * s); mer(ox, oy, vw, vh); mapLife(ox, oy, vw, vh);
-    if (BN) { g.setTransform(1, 0, 0, 1, 0, 0); BN.h += dt * 0.55; bonusTint(); g.globalCompositeOperation = 'color'; g.fillStyle = bCss(BN.c); g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = 'soft-light'; g.fillRect(0, 0, cw, ch); }
+    if (BN) { g.setTransform(1, 0, 0, 1, 0, 0); BN.h += dt * 0.55; bonusTint(); var cou = function (m, c) { g.globalCompositeOperation = m; g.fillStyle = c; g.fillRect(0, 0, cw, ch); }; cou('color', '#808080'); cou('color-dodge', '#8c8c8c'); cou('multiply', bCss(bMix(BN.c, [255, 255, 255], 0.25))); cou('lighten', BN.shad); }   // la mer en deux encres : l'ombre du monde sunset, et sa couleur pour l'écume et la côte
     else { g.setTransform(cw / PW, 0, 0, ch / PH, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = volTint(); g.fillRect(0, 0, PW, PH); if (skyW.v > 0) { g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.62 * skyW.v; g.fillStyle = volOr(); g.fillRect(0, 0, PW, PH); g.globalAlpha = 1; } g.setTransform(s, 0, 0, s, -ox * s, -oy * s); volLights(ox, oy, vw, vh); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false;
   }
@@ -1923,6 +1949,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
 
   function relight() { if (BN) return; run(makeLight(curZ)); lightC = curZ.lightC; softC = curZ.softC; lampsAt = curZ.lamps; }
   function setUi(p) { stage.dataset.ui = p; $('panel').hidden = p !== 'menu' && p !== 'over'; $('title').hidden = p !== 'menu'; $('hud').hidden = p === 'menu' || p === 'nature'; $('nature').hidden = p !== 'nature'; }
+  $('carte').addEventListener('click', function () { CARTE = !CARTE; store.set('gv_carte', CARTE ? 1 : 0); bascule = true; this.classList.remove('tourne'); void this.offsetWidth; this.classList.add('tourne'); carteBtn(); audio(); if (AC) tone(CARTE ? 660 : 440, CARTE ? 990 : 330, 0.16, 'triangle', 0.08); }); carteBtn();
   $('son').addEventListener('click', function () { muet = !muet; store.set('gv_muet', muet); audio(); if (MG) MG.gain.setTargetAtTime(muet ? 0 : 1, AC.currentTime, 0.05); sonBtn(); });
   ['pointerup', 'touchend', 'click'].forEach(function (n) { document.addEventListener(n, function () { if (SONS && (!AC || AC.state === 'suspended') && !document.hidden) audio(); }); });   // un navigateur ne joue rien avant le premier toucher
   document.addEventListener('visibilitychange', function () { if (AC) try { if (document.hidden) AC.suspend(); else AC.resume(); } catch (e) { /* rien */ } });
@@ -2136,13 +2163,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   function s3(ms) { return temps(ms); }
   function rang(n) { return n + (n === 1 ? 'er' : 'e'); }
   function showWho() { var ok = !!myName; $('pseudo').hidden = ok || !TOUCH; $('who').hidden = !ok || !TOUCH; $('who').innerHTML = '<span>' + esc(myName) + '</span><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h2v1h1v2H8v1H7V3H6V2H5V1h1zM4 2h1v1h1v1h1v1H6v1H5v1H4v1H3v1H0V6h1V5h1V4h1V3h1z"/></svg>'; }
-  $('who').addEventListener('click', function () { $('pseudo').hidden = false; this.hidden = true; $('pseudo').focus(); $('pseudo').select(); });
+  $('who').addEventListener('click', function () { FDP.compte(); }); document.addEventListener('fdp:pseudo', function (e) { pseudoEst(e.detail); showWho(); loadBoard(); });
   function showRec() {                                                                // le podium à l'accueil : le premier au milieu, sous sa couronne. Le toucher ouvre le classement
     var t = boardData && boardData.top, el = $('rec'); if (DEFI && !DEFI.won && state === 'menu') { el.hidden = false; el.classList.add('defi'); el.innerHTML = '<span class="nm"><b>' + esc(DEFI.name) + '</b> te défie</span><span class="tm">' + s3(DEFI.ms) + '</span>'; return; } el.classList.remove('defi'); el.hidden = state !== 'menu' || !t || !t.length; if (el.hidden) return;
     el.innerHTML = [1, 0, 2].map(function (i) { var x = t[i]; return '<div class="p' + (i + 1) + '">' + (x ? '<span class="rk">' + (i ? i + 1 : CROWN) + '</span><span class="nm">' + esc(x.name) + '</span><span class="tm">' + s3(x.time_ms) + '</span>' : '') + '</div>'; }).join('');
   }
   $('rec').addEventListener('click', function () { $('boardBtn').click(); });
   function fillSheet() {
+    carteBtn();
     var d = boardData, ol = $('topList'), fx = $('facts');
     if (!d) { ol.innerHTML = '<li class="empty">' + (online ? 'Chargement…' : 'Hors ligne.') + '</li>'; fx.innerHTML = ''; return; }
     var row = function (r, k, c) { return '<li class="' + c + '"><span class="rk">' + k + '</span><span class="nm">' + esc(r.name) + (r.wait ? '<small class="wait">en attente</small>' : '') + '</span><span class="tm">' + s3(r.time_ms) + '</span></li>'; }, w = d.worst;

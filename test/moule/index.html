@@ -47,7 +47,6 @@
     <div class="turn" aria-live="polite"><p>Tourne ton téléphone</p></div>
     <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetH" hidden>
       <h2 class="sheet-h" id="sheetH">Classement</h2>
-      <div class="tabs"><button type="button" id="tSem" aria-pressed="true">Cette semaine</button><button type="button" id="tRois" aria-pressed="false">Les rois</button></div>
       <p class="facts" id="facts"></p>
       <ol class="top" id="topList" tabindex="0" aria-label="Les joueurs, du plus loin au moins loin"></ol>
       <div class="sheet-f" style="justify-content:center"><button class="share" id="sheetClose" type="button">Retour</button></div>
@@ -1438,7 +1437,7 @@ var MV = (function () {
     ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - sz * 1.2));
   }
 
-  /* ---- les trois premiers de la semaine : leur squelette, là où leur moule est tombée ---- */
+  /* ---- les trois premiers du monde : leur squelette, là où leur moule est tombée ---- */
   function squelettes() {
     if (!board || !board.top) return; board.top.slice(0, 3).forEach(function (t, i) {
       var wx = t.dist * METERS + CRAB_WX, sx = toSX(wx); if (sx < -150 || sx > W + 150) return; var y = wx >= MV.SHORE ? SY - 6 : GY - 2; ombre(sx, y + 6, 14);
@@ -1605,18 +1604,15 @@ var MV = (function () {
   function verdict() {
     var L = dernier, r = L.r, t; if (L.attend) t = partie.rec ? '<b>Ton record !</b>' : 'Ton record <b>' + fr(record) + ' m</b>';
     else if (!r) t = 'Hors ligne, distance non enregistrée';
-    else if (!r.me) t = 'Ton record <b>' + fr(record) + ' m</b>'; else { var me = r.me; t = (r.rank === 1 ? '<b>1er de la semaine !</b>' : (r.mieux ? '<b>Ton record de la semaine !</b><br>' : '') + rang(me.rank) + ' de la semaine' + (r.next ? r.next.dist > me.dist ? '<br>devant toi : ' + FDP.esc(r.next.name) + ', <b>+' + fr(r.next.dist - me.dist) + ' m</b>' : '<br>à égalité avec ' + FDP.esc(r.next.name) : '')) + (L.renomme ? '<span class="wait">Pseudo déjà pris : tu es ' + FDP.esc(r.name) + '</span>' : ''); }
+    else if (!r.me) t = 'Ton record <b>' + fr(record) + ' m</b>'; else { var me = r.me, neuf = r.mieux && me.dist === r.dist; t = (neuf && me.rank === 1 ? '<b>1er mondial !</b>' : (neuf ? '<b>Ton record !</b><br>' : '') + rang(me.rank) + ' mondial' + (r.next ? r.next.dist > me.dist ? '<br>devant toi : ' + FDP.esc(r.next.name) + ', <b>+' + fr(r.next.dist - me.dist) + ' m</b>' : '<br>à égalité avec ' + FDP.esc(r.next.name) : '')) + (L.renomme ? '<span class="wait">Pseudo déjà pris : tu es ' + FDP.esc(r.name) + '</span>' : ''); }
     $('verdict').innerHTML = t; pied();
   }
   function podium() { var t = board && board.top, el = $('rec'); el.hidden = !t || !t.length; if (el.hidden) return; setTimeout(pied, 0); el.innerHTML = [1, 0, 2].map(function (i) { var x = t[i]; return '<div class="p' + (i + 1) + '">' + (x ? '<span class="rk">' + (i ? i + 1 : FDP.couronne) + '</span><span class="nm">' + FDP.esc(x.name) + '</span><span class="tm">' + fr(x.dist) + ' m</span>' : '') + '</div>'; }).join(''); }
-  var onglet = 'sem';
-  function jour(s) { var d = new Date(s + 'T12:00:00'); return d.getDate() + ' ' + ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][d.getMonth()]; }
   function tableau() {
-    var ol = $('topList'), d = board; $('tSem').setAttribute('aria-pressed', onglet === 'sem'); $('tRois').setAttribute('aria-pressed', onglet === 'rois');
+    var ol = $('topList'), d = board;
     if (!d) { ol.innerHTML = '<li class="empty">Chargement…</li>'; $('facts').innerHTML = ''; return; }
-    if (onglet === 'rois') { ol.innerHTML = d.rois.length ? d.rois.map(function (r) { return '<li class="roi"><span class="rk">' + FDP.couronne + '</span><span class="nm">' + FDP.esc(r.name) + '<small>semaine du ' + jour(r.sem) + '</small></span><span class="tm">' + fr(r.dist) + ' m</span></li>'; }).join('') : '<li class="empty">Le premier roi sera connu dimanche soir.</li>'; $('facts').innerHTML = 'Le meilleur de chaque semaine'; return; }
-    ol.innerHTML = d.top.length ? d.top.map(function (r, i) { return '<li class="' + (r.name === myName ? 'me' : '') + '"><span class="rk">' + (i ? i + 1 : FDP.couronne) + '</span><span class="nm">' + FDP.esc(r.name) + '</span><span class="tm">' + fr(r.dist) + ' m</span></li>'; }).join('') + (d.me && d.me.rank > d.top.length ? '<li class="me"><span class="rk">' + d.me.rank + '</span><span class="nm">' + FDP.esc(d.me.name) + '</span><span class="tm">' + fr(d.me.dist) + ' m</span></li>' : '') : '<li class="empty">Sois le premier de la semaine !</li>';
-    $('facts').innerHTML = 'On repart de zéro chaque lundi' + (d.plays ? '<br><b>' + fr(d.plays) + '</b> moule' + (d.plays > 1 ? 's' : '') + ' lancée' + (d.plays > 1 ? 's' : '') + ' cette semaine' : '');
+    ol.innerHTML = d.top.length ? d.top.map(function (r, i) { return '<li class="' + (r.name === myName ? 'me' : '') + '"><span class="rk">' + (i ? i + 1 : FDP.couronne) + '</span><span class="nm">' + FDP.esc(r.name) + '</span><span class="tm">' + fr(r.dist) + ' m</span></li>'; }).join('') + (d.me && d.me.rank > d.top.length ? '<li class="me"><span class="rk">' + d.me.rank + '</span><span class="nm">' + FDP.esc(d.me.name) + '</span><span class="tm">' + fr(d.me.dist) + ' m</span></li>' : '') : '<li class="empty">À toi !</li>';
+    $('facts').innerHTML = d.plays ? '<b>' + fr(d.plays) + '</b> parties jouées' : '';
   }
 
   /* ---- les gestes ---- */
@@ -1628,10 +1624,9 @@ var MV = (function () {
   function lanceTout() { if (vague) return; if (!myName) { var n = FDP.propre($('pseudo').value); if (!n) { $('pseudo').classList.add('err'); $('pseudo').focus(); setTimeout(function () { $('pseudo').classList.remove('err'); }, 400); return; } myName = n; store.set('gv_name', n); qui(); } $('pseudo').blur(); reveille(); prend(); if (phase === 'menu' && !calme) { vague = { t: performance.now(), f: nouvelle }; $('panel').hidden = true; $('title').hidden = true; } else nouvelle(); }
   $('play').addEventListener('click', lanceTout); $('pseudo').addEventListener('keydown', function (e) { if (e.key === 'Enter') lanceTout(); });
   function qui() { $('pseudo').hidden = !!myName; $('who').hidden = !myName; $('who').innerHTML = '<span>' + FDP.esc(myName) + '</span><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h2v1h1v2H8v1H7V3H6V2H5V1h1zM4 2h1v1h1v1h1v1H6v1H5v1H4v1H3v1H0V6h1V5h1V4h1V3h1z"/></svg>'; }
-  $('who').addEventListener('click', function () { $('pseudo').value = myName; myName = ''; qui(); $('pseudo').focus(); $('pseudo').select(); });
+  $('who').addEventListener('click', FDP.compte); document.addEventListener('fdp:pseudo', function (e) { myName = e.detail; qui(); charger(); });
   $('rec').addEventListener('click', function () { $('boardBtn').click(); });
-  $('boardBtn').addEventListener('click', function () { onglet = 'sem'; tableau(); $('sheet').hidden = false; $('topList').scrollTop = 0; charger(); $('sheetClose').focus(); }); $('sheetClose').addEventListener('click', function () { $('sheet').hidden = true; });
-  $('tSem').addEventListener('click', function () { onglet = 'sem'; tableau(); }); $('tRois').addEventListener('click', function () { onglet = 'rois'; tableau(); });
+  $('boardBtn').addEventListener('click', function () { tableau(); $('sheet').hidden = false; $('topList').scrollTop = 0; charger(); $('sheetClose').focus(); }); $('sheetClose').addEventListener('click', function () { $('sheet').hidden = true; });
   $('share').addEventListener('click', function () { var b = this; FDP.partage({ title: 'La Moule Volante', text: 'J’ai lancé une moule à ' + fr(dernier ? dernier.d : record) + ' m. À toi !', url: location.href.split(/[?#]/)[0] }, function (t) { b.textContent = t; setTimeout(function () { b.textContent = 'Défier un ami'; }, 1800); }); });
   FDP.son($('son'), function (m) { if (masterGain) masterGain.gain.value = m ? 0 : BASE_VOL; });
   document.addEventListener('visibilitychange', function () { if (ac) try { if (document.hidden) ac.suspend(); else ac.resume(); } catch (e) { /* rien */ } });

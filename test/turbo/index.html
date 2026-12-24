@@ -41,8 +41,7 @@
     </section>
     <div class="turn" aria-live="polite"><p>Tourne ton téléphone</p></div>
     <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetH" hidden>
-      <h2 class="sheet-h" id="sheetH">Turbo Disco</h2>
-      <div class="tabs"><button type="button" id="tTop" aria-pressed="true">Classement</button><button type="button" id="t26" aria-pressed="false">2026</button></div>
+      <h2 class="sheet-h" id="sheetH">Classement</h2>
       <p class="facts" id="facts"></p>
       <ol class="top" id="topList" tabindex="0" aria-label="Les joueurs, du plus rapide au plus lent"></ol>
       <div class="sheet-f" style="justify-content:center"><button class="share" id="sheetClose" type="button">Retour</button></div>
@@ -725,7 +724,11 @@
     die('DOIGT LEVÉ TROP TÔT !');
   });
   /* ---- la fin d'un tour ---- */
+  /* un tour perdu compte aussi comme une partie, comme l'été 2026. On les envoie par cinq ; le reste part à la visite suivante */
+  var perdus = store.get('td_perdus') || 0;
+  function envoiePerdus() { var k = Math.min(20, perdus); if (!k) return; perdus -= k; store.set('td_perdus', perdus); FDP.api('compte', { action: 'tours', n: k }, function (d) { if (!d || !d.ok) { perdus += k; store.set('td_perdus', perdus); } }); }
   function die(reason, x, y, spd) {
+    perdus++; store.set('td_perdus', perdus); if (perdus >= 5) envoiePerdus();
     phase = 'dead'; flashT = 20; activeTouchId = null; mouseActive = false; ui('pret'); var c = /CORVETTE/.test(reason), k = /CRABES/.test(reason); setHud(c ? 'Tu as touché la Corvette !' : k ? 'Tu as bousculé les crabes !' : 'Doigt levé trop tôt !', 'bad');
     quandF = 0; if (x !== undefined && spd > 1500 && k) explodeCrabs(x, y); else sfxCrash(); if (x !== undefined && c) nudgeCar(spd || 0); try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) { /* rien */ }
     var n = partie; setTimeout(function () { if (phase === 'dead' && n === partie) resetRun(); }, 1200);
@@ -788,19 +791,18 @@
   function verdict() {
     var L = dernier, r = L.r, t = '', h = ''; if (L.attend) t = '&nbsp;'; else if (!r) t = 'Hors ligne, temps non enregistré';
     else if (r.lanterne) { h = 'Lanterne rouge'; t = 'Le tour le plus lent de tous. Personne n’a fait mieux.'; }
-    else if (r.rank === 1 && r.mieux) { h = 'Record de la piste !'; t = '1er, devant tout le monde'; }
-    else t = rang(r.me ? r.me.rank : r.rank) + (r.next ? ' · devant toi : ' + FDP.esc(r.next.name) + ', <b>' + fmt(r.next.time_ms) + '</b>' : '');
+    else if (r.rank === 1 && r.mieux && r.me && Number(r.me.time_ms) === r.ms) { h = 'Record de la piste !'; t = '<b>1er mondial !</b>'; }
+    else t = rang(r.me ? r.me.rank : r.rank) + ' mondial' + (r.next ? ' · devant toi : ' + FDP.esc(r.next.name) + ', <b>' + fmt(r.next.time_ms) + '</b>' : '');
     if (!h && L.rec) h = 'Ton record !'; if (r && r.wait) t += '<span class="wait">En attente de validation</span>'; if (L.renomme) t += '<span class="wait">Pseudo déjà pris : tu es ' + FDP.esc(r.name) + '</span>'; $('titre').textContent = h; $('titre').hidden = !h; $('verdict').innerHTML = t; pied();
   }
   function podium() { var t = board && board.top, el = $('rec'); el.hidden = !t || !t.length; if (el.hidden) return; el.innerHTML = [1, 0, 2].map(function (i) { var x = t[i]; return '<div class="p' + (i + 1) + '">' + (x ? '<span class="rk">' + (i ? i + 1 : FDP.couronne) + '</span><span class="nm">' + FDP.esc(x.name) + '</span><span class="tm">' + fmt(x.time_ms) + '</span>' : '') + '</div>'; }).join(''); setTimeout(pied, 0); }
-  var onglet = 'top', LAMPE = '<svg viewBox="0 0 7 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffd05a" d="M2 0h3v1H2zM1 9h5v1H1z"/><path fill="#ff3e5c" d="M1 1h5v1h1v6H6v1H1V8H0V2h1z"/><path fill="#ffb3cd" d="M2 2h1v6H2z"/><path fill="#ffd05a" d="M3 10h1v1H3z"/></svg>';
-  var SOUVENIR = { top: [{ name: 'MIKA_CLN', time_ms: 106.5 }, { name: 'SKULL', time_ms: 110.1 }, { name: 'BANANACHOCO', time_ms: 112.4 }], worst: { name: 'POULPAX', time_ms: 6912657.6 } };
+  var LAMPE = '<svg viewBox="0 0 7 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffd05a" d="M2 0h3v1H2zM1 9h5v1H1z"/><path fill="#ff3e5c" d="M1 1h5v1h1v6H6v1H1V8H0V2h1z"/><path fill="#ffb3cd" d="M2 2h1v6H2z"/><path fill="#ffd05a" d="M3 10h1v1H3z"/></svg>';
   function tableau() {
-    var ol = $('topList'), d = onglet === '2026' ? SOUVENIR : board; $('tTop').setAttribute('aria-pressed', onglet === 'top'); $('t26').setAttribute('aria-pressed', onglet === '2026');
+    var ol = $('topList'), d = board;
     if (!d) { ol.innerHTML = '<li class="empty">Chargement…</li>'; $('facts').innerHTML = ''; return; }
-    var li = function (r, k, c) { return '<li class="' + c + '"><span class="rk">' + k + '</span><span class="nm">' + FDP.esc(r.name) + (r.wait ? '<small class="wait">en attente</small>' : '') + '</span><span class="tm">' + fmt(r.time_ms) + '</span></li>'; }, pire = function (r) { return d.worst && r.name === d.worst.name && r.time_ms === d.worst.time_ms; }, moi = function (r) { return onglet === 'top' && r.name === myName ? 'me' : ''; };
+    var li = function (r, k, c) { return '<li class="' + c + '"><span class="rk">' + k + '</span><span class="nm">' + FDP.esc(r.name) + (r.wait ? '<small class="wait">en attente</small>' : '') + '</span><span class="tm">' + fmt(r.time_ms) + '</span></li>'; }, pire = function (r) { return d.worst && r.name === d.worst.name && r.time_ms === d.worst.time_ms; }, moi = function (r) { return r.name === myName ? 'me' : ''; };
     ol.innerHTML = d.top.length ? d.top.map(function (r, i) { var lr = i && pire(r); return li(r, lr ? LAMPE : i ? i + 1 : FDP.couronne, (lr ? 'last ' : '') + moi(r)); }).join('') + (d.me && d.me.rank > d.top.length ? li(d.me, d.me.rank, 'me') : '') + (d.worst && !d.top.some(function (r, i) { return i && pire(r); }) && d.top.length > 1 ? li(d.worst, LAMPE, 'last') : '') : '<li class="empty">Personne n’a encore tourné.</li>';
-    $('facts').innerHTML = onglet === '2026' ? 'Le podium et la lanterne rouge de 2026' : d.plays ? '<b>' + d.plays.toLocaleString('fr-FR') + '</b> tour' + (d.plays > 1 ? 's' : '') + ' de Corvette' : '';
+    $('facts').innerHTML = d.plays ? '<b>' + d.plays.toLocaleString('fr-FR') + '</b> parties jouées' : '';
   }
   function lance() {
     if (!myName) { var n = FDP.propre($('pseudo').value); if (!n) { $('pseudo').classList.add('err'); $('pseudo').focus(); setTimeout(function () { $('pseudo').classList.remove('err'); }, 400); return; } myName = n; store.set('gv_name', n); qui(); }
@@ -808,17 +810,16 @@
   }
   $('play').addEventListener('click', lance); $('pseudo').addEventListener('keydown', function (e) { if (e.key === 'Enter') lance(); });
   function qui() { $('pseudo').hidden = !!myName; $('who').hidden = !myName; $('who').innerHTML = '<span>' + FDP.esc(myName) + '</span><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h2v1h1v2H8v1H7V3H6V2H5V1h1zM4 2h1v1h1v1h1v1H6v1H5v1H4v1H3v1H0V6h1V5h1V4h1V3h1z"/></svg>'; }
-  $('who').addEventListener('click', function () { $('pseudo').value = myName; myName = ''; qui(); $('pseudo').focus(); $('pseudo').select(); });
+  $('who').addEventListener('click', FDP.compte); document.addEventListener('fdp:pseudo', function (e) { myName = e.detail; qui(); charger(); });
   $('rec').addEventListener('click', function () { $('boardBtn').click(); });
-  $('boardBtn').addEventListener('click', function () { onglet = 'top'; tableau(); $('sheet').hidden = false; $('topList').scrollTop = 0; charger(); $('sheetClose').focus(); }); $('sheetClose').addEventListener('click', function () { $('sheet').hidden = true; });
-  $('tTop').addEventListener('click', function () { onglet = 'top'; tableau(); }); $('t26').addEventListener('click', function () { onglet = '2026'; tableau(); });
+  $('boardBtn').addEventListener('click', function () { tableau(); $('sheet').hidden = false; $('topList').scrollTop = 0; charger(); $('sheetClose').focus(); }); $('sheetClose').addEventListener('click', function () { $('sheet').hidden = true; });
   $('share').addEventListener('click', function () { var b = this; FDP.partage({ title: 'Turbo Disco', text: 'Un tour de Corvette en ' + fmt(dernier ? dernier.ms : record) + ' s. À toi !', url: location.href.split(/[?#]/)[0] }, function (t) { b.textContent = t; setTimeout(function () { b.textContent = 'Défier un ami'; }, 1800); }); });
   FDP.son($('son'), function (m) { muted = m; if (m) { try { stopBGM(); } catch (e) { /* rien */ } } else if (phase !== 'menu') { try { startBGM(); } catch (e) { /* rien */ } } });
   document.addEventListener('visibilitychange', function () { if (ac) try { if (document.hidden) ac.suspend(); else ac.resume(); } catch (e) { /* rien */ } });
   var LG = $('title').querySelectorAll('img'), lk = 0; function logo() { var w = stage.clientWidth, h = stage.clientHeight; $('title').firstElementChild.style.width = Math.round(Math.min(w - 16, 400, h * 0.46)) + 'px'; pied(); }
   setInterval(function () { lk = (lk + 1) % 3; [].forEach.call(LG, function (im, i) { im.style.visibility = i === lk ? 'visible' : 'hidden'; }); }, 320);
   window.addEventListener('resize', function () { taille(); logo(); });
-  taille(); qui(); ui('menu'); logo(); charger(); prend(); requestAnimationFrame(boucle);
+  taille(); qui(); ui('menu'); logo(); charger(); prend(); envoiePerdus(); requestAnimationFrame(boucle);
 
 })();
 </script>

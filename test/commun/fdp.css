@@ -151,6 +151,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
 .stage:has(.sheet:not([hidden])) .mbtn{display:none}
 .turn{position:fixed!important}
 
+/* ---- le pseudo, à garder avec son mail : dans le menu, pareil partout ---- */
+.menu .cp{width:100%;max-width:20em;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}.menu .cp[hidden],.menu .mi[hidden],.menu .cp>[hidden]{display:none}
+.menu .cp p{margin:0;text-wrap:balance}.menu .cp .mh{font-size:1.7em;line-height:1;color:#ffd05a;margin-bottom:4px}.menu .cp b{font-weight:400;color:#ffd98a}.menu .cp .cps{font-size:.8em;line-height:1.25;color:#ffe3ef}
+.menu .cp input{appearance:none;box-sizing:border-box;width:100%;max-width:13.5em;font-family:var(--t);font-size:1.3em;line-height:1.1;text-align:center;color:#fff;padding:10px;background:rgba(18,8,60,.9);border:3px solid #fff;border-radius:0;outline:none;user-select:text;-webkit-user-select:text}
+.menu .cp input::placeholder{color:#fff;opacity:.62}.menu .cp input:focus{border-color:#ffd05a}.menu .cp input.err{border-color:#ff3e8c;animation:cperr .3s}.menu .cp .cpn{text-transform:uppercase;font-size:1.6em;max-width:10.5em}
+.menu .cp .cpok{justify-content:center;min-width:8em;padding:10px 20px;background:#ff3e8c;border:3px solid #26146e;box-shadow:0 0 0 3px #ff3e8c;font-size:1.35em;margin:6px 0 0}.menu .cp .cpok:active{color:#fff;transform:translateY(2px)}.menu .cp .cpok:disabled{opacity:.55}.menu .cp .cpno{font-size:1.1em;padding:8px 18px}
+.menu .mj+.mh~.mh{margin-top:22px}.menu .mp{font-size:1.4em}.menu .mp small{font-size:.72em;color:#ffd6e8;opacity:.9}
+@keyframes cperr{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.menu .cp input.err{animation:none}}
+@media (max-height:620px){.menu .mj+.mh~.mh{margin-top:4px}.menu .mi a,.menu .mi button{min-height:40px;padding:5px 0}}
+
 /* ---- les pages : un aplat de couleur, un titre, le texte. Pas d'image ---- */
 .page{--fond:#26146e;overflow:auto;overscroll-behavior:auto;background:var(--fond);font-family:var(--t);font-size:20px;font-size:clamp(19px,5.4vw,23px);line-height:1.36;color:#fff;-webkit-text-size-adjust:100%;box-sizing:border-box;min-height:100vh;min-height:100dvh;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:grid;grid-template-rows:auto 1fr auto}
 .p-infos{--fond:#0f5a63}.p-asso{--fond:#a8321e}.p-partenaires{--fond:#7d2358}.p-contact{--fond:#1d4a7d}
@@ -163,7 +174,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
 .page .va{padding:8px 0 4px}.page .va+.va{padding-top:0}.page .va a{display:inline-block;padding:6px 0;font-size:1.34em;line-height:1.15}.page main a:focus-visible,.page footer a:focus-visible{outline:3px solid #ffd98a;outline-offset:4px}
 @media (hover:hover){.page main a:hover,.page footer a:hover{color:#ffd98a}}
 .page dl{width:100%}.page dl div{display:grid;grid-template-columns:5.2em 1fr;gap:12px;align-items:baseline;padding:12px 0;border-top:2px solid rgba(255,255,255,.22)}.page dt{color:#ffd98a}.page dd{margin:0;font-size:1.2em;line-height:1.15}.page dd small{font-size:.68em!important;padding-top:4px}
-.page .part{list-style:none;margin:8px 0 0;padding:0;width:100%}.page .part li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-top:2px solid rgba(255,255,255,.22);font-size:1.4em;line-height:1.12}.page .part svg{height:1.9em;width:auto;flex:none;order:1}.page .part small{padding-top:4px;font-size:.6em!important}
+.page .part{list-style:none;margin:8px 0 0;padding:0;width:100%}.page .part li{border-top:2px solid rgba(255,255,255,.22);font-size:1.4em;line-height:1.12}.page .part a{display:grid;grid-template-columns:4.1em minmax(0,1fr);gap:.8em;align-items:center;padding:16px 0;text-decoration:none}.page .part i{display:flex;justify-content:center;font-style:normal}.page .part svg{display:block;height:2.5em;width:auto;max-width:100%}.page .part .large svg{height:auto;width:4.1em}.page .part b{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}.page .part small{padding-top:6px;font-size:.6em!important}
 .page footer{display:flex;flex-wrap:wrap;gap:0 22px;padding:14px 0 max(22px,env(safe-area-inset-bottom,0px));border-top:2px solid rgba(255,255,255,.22);font-size:.84em}.page footer a{padding:9px 0;text-decoration:none}
 .page .mbtn{position:fixed;display:block}.page .menu{position:fixed;background:var(--fond)}.page .menu .mh,.page .menu small{color:#ffd98a}
 .page:has(.menu:not([hidden])){overflow:hidden}

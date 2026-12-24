@@ -14,10 +14,10 @@
   /* ---------- le menu : le même partout, en haut à droite ---------- */
   var JEUX = [['goeland', '', 'Goéland Vitesse', '2027'], ['moule', 'moule/', 'La Moule Volante', '2026'], ['turbo', 'turbo/', 'Turbo Disco', '2026']];
   var PAGES = [['programme', 'programme/', 'Programme'], ['infos', 'infos/', 'Infos'], ['asso', 'asso/', 'L’asso'], ['partenaires', 'partenaires/', 'Partenaires'], ['contact', 'contact/', 'Contact']];
-  var nav, bt;
+  var nav, bt, mi, cp;
   function lien(p) { return R + p + (location.protocol === 'file:' ? 'index.html' : ''); }
-  function menu(on) {
-    if (!nav) return; nav.hidden = !on; document.documentElement.classList.toggle('ouvert', on);
+  function menu(on, page) {
+    if (!nav) return; nav.hidden = !on; cp.hidden = page !== 'compte'; mi.hidden = !cp.hidden; if (on && mi.hidden === false) ligne(); document.documentElement.classList.toggle('ouvert', on);
     bt.setAttribute('aria-expanded', on); bt.setAttribute('aria-label', on ? 'Fermer le menu' : 'Menu');
     if (F.surMenu) F.surMenu(on);
   }
@@ -31,12 +31,15 @@
     JEUX.forEach(function (j) { h += '<a href="' + lien(j[1]) + '"' + (j[0] === ICI ? ' aria-current="page"' : '') + '>' + j[2] + '<small>' + j[3] + '</small></a>'; });
     h += '</div><p class="mh">La Fête du Port</p><div class="mf">';
     PAGES.forEach(function (j) { h += '<a href="' + lien(j[1]) + '"' + (j[0] === ICI ? ' aria-current="page"' : '') + '>' + j[2] + '</a>'; });
-    h += '<a href="https://instagram.com/lassoduport" target="_blank" rel="noopener">Instagram</a></div></div>';
-    nav.innerHTML = h; ou.appendChild(nav); ou.appendChild(bt);
+    h += '<a href="https://instagram.com/lassoduport" target="_blank" rel="noopener">Instagram</a></div><p class="mh">Ton pseudo</p><button type="button" class="mp" id="cpB"></button></div>'
+      + '<form class="cp" id="cp" hidden novalidate><p class="mh">Ton pseudo</p><input class="cpn" id="cpN" type="text" maxlength="12" placeholder="Ton pseudo" aria-label="Ton pseudo" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">'
+      + '<p id="cpT" aria-live="polite"></p><input id="cpM" type="email" maxlength="80" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" hidden><button type="submit" class="cpok" id="cpOk">OK</button>'
+      + '<p class="cps" id="cpS" hidden>Ton mail ne sert qu’à ça. Jamais affiché, effacé après la Fête.</p><button type="button" class="cpno" id="cpNo">Retour</button></form>';
+    nav.innerHTML = h; mi = nav.firstChild; cp = nav.lastChild; ou.appendChild(nav); ou.appendChild(bt); poseCompte();
     bt.addEventListener('click', function () { menu(nav.hidden); });
-    nav.addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) { menu(false); return; } if (a.getAttribute('aria-current')) { e.preventDefault(); menu(false); } });
+    nav.addEventListener('click', function (e) { if (e.target.closest('.cp')) return; if (e.target.closest('#cpB')) { compte(); return; } var a = e.target.closest('a'); if (!a) { menu(false); return; } if (a.getAttribute('aria-current')) { e.preventDefault(); menu(false); } });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !nav.hidden) { menu(false); bt.focus(); } });
-    window.addEventListener('pageshow', function (e) { if (e.persisted) menu(false); });
+    window.addEventListener('pageshow', function (e) { if (!e.persisted) return; menu(false); if (store.get('gv_name')) dit(store.get('gv_name')); });
   }
 
   /* ---------- le pseudo : le même dans tous les jeux, avec la clé qui prouve qu'il est à toi ---------- */
@@ -60,6 +63,55 @@
     } catch (e) { fin(null); }
   }
 
+  /* ---------- le compte : garder son pseudo avec son mail, le retrouver sur un autre téléphone. Une seule petite page, dans le menu, la même partout ----------
+     Un champ, une phrase, un bouton. etape : nom (on tape), garde (il est à toi, laisse ton mail), moi (déjà pris, prouve que c'est toi), code (reçu par mail), fini. */
+  var etape = 'nom', nomC = '', tour = 0;
+  function dit(n) { document.dispatchEvent(new CustomEvent('fdp:pseudo', { detail: n })); }      // les jeux écoutent, et changent le nom affiché
+  function prendNom(n) { if (store.get('gv_name') === n) return; store.set('gv_name', n); dit(n); }
+  function ligne() { var n = store.get('gv_name') || ''; $('cpB').innerHTML = n ? esc(n) + (store.get('gv_garde') === n ? '' : ' <small>garde-le avec ton mail</small>') : 'Choisir un pseudo'; }
+  function va(e, t, ok) {
+    var M = $('cpM'), num = e === 'code', avec = e === 'garde' || e === 'moi' || num; etape = e; $('cpT').innerHTML = t || ''; $('cpT').hidden = !t; M.hidden = !avec; M.value = ''; M.classList.remove('err');
+    M.type = num ? 'text' : 'email'; M.inputMode = num ? 'numeric' : 'email'; M.maxLength = num ? 7 : 80; M.placeholder = num ? '6 chiffres' : 'ton@mail.fr'; M.setAttribute('autocomplete', num ? 'one-time-code' : 'email'); M.setAttribute('aria-label', num ? 'Le code reçu par mail' : 'Ton mail');
+    $('cpS').hidden = e !== 'garde'; $('cpOk').hidden = !ok; $('cpOk').textContent = ok || ''; $('cpOk').disabled = false;
+  }
+  function faux(i, t) { if (t) { $('cpT').innerHTML = t; $('cpT').hidden = false; } $('cpOk').disabled = false; i.classList.remove('err'); void i.offsetWidth; i.classList.add('err'); }
+  function verifie(n) {                                                  // libre, à toi, ou à quelqu'un d'autre ?
+    var k = ++tour; nomC = n; $('cpN').value = n; va('attend', '&nbsp;', '');
+    api('gv', { action: 'nom', name: n }, function (d) {
+      if (k !== tour) return; var B = '<b>' + esc(n) + '</b>';
+      if (!d || !d.ok) { va('nom', 'Pas de réseau. Réessaie dans un moment.', 'OK'); return; }
+      if (d.libre || d.moi) { prendNom(n); if (d.moi && d.mail) { store.set('gv_garde', n); va('fini', B + ' est à toi, sur tous tes téléphones.', ''); } else va('garde', 'Laisse ton mail, tu retrouveras ' + B + ' sur tous tes téléphones.', 'Garder'); return; }
+      if (d.mail) va('moi', B + ' est déjà pris. C’est toi ? Tape son mail, on t’envoie un code.', 'Envoyer'); else { va('pris', B + ' est déjà pris.', ''); }
+    });
+  }
+  function compte() {
+    var n = store.get('gv_name') || '', c = store.get('gv_recup'); menu(true, 'compte'); $('cpN').value = n;
+    if (c && c.n && Date.now() - c.at < 9e5) { nomC = c.n; $('cpN').value = c.n; attendCode(); } else if (n) verifie(n); else { va('nom', '', 'OK'); $('cpN').focus(); }
+  }
+  function attendCode() { va('code', 'Regarde tes mails. Si c’est le bon, un code à 6 chiffres arrive.', 'Valider'); }
+  function poseCompte() {
+    $('cpN').addEventListener('input', function () { this.classList.remove('err'); tour++; store.set('gv_recup', null); if (etape !== 'nom') va('nom', '', 'OK'); }); $('cpM').addEventListener('input', function () { this.classList.remove('err'); });
+    $('cpNo').addEventListener('click', function () { if (etape === 'code') { store.set('gv_recup', null); } menu(false); });
+    cp.addEventListener('submit', function (e) {
+      e.preventDefault(); var N = $('cpN'), M = $('cpM'), v = M.value.trim(), n = nomC, k = tour;
+      if (etape === 'nom') { n = propre(N.value); if (!n) return faux(N); N.blur(); verifie(n); return; }
+      if (etape === 'code') {
+        v = v.replace(/\D/g, ''); if (v.length !== 6) return faux(M); $('cpOk').disabled = true;
+        api('gv', { action: 'valide', name: n, code: v }, function (d) {
+          if (k !== tour) return; if (!d || !d.ok) { M.value = ''; return faux(M, d ? 'Ce code ne marche pas. Vérifie ton mail, ou redemande un code.' : 'Pas de réseau. Réessaie dans un moment.'); }
+          store.set('gv_recup', null); store.set('gv_garde', d.name); store.set('gv_moi', d.name); if (d.best && (!store.get('gf_best') || d.best < store.get('gf_best'))) store.set('gf_best', d.best); prendNom(d.name); $('cpN').value = d.name; va('fini', 'Content de te revoir, <b>' + esc(d.name) + '</b> !', '');
+        }); return;
+      }
+      if (etape !== 'garde' && etape !== 'moi') return; if (!/^[^\s@]+@[\w.\-]+\.[a-z]{2,}$/i.test(v)) return faux(M); $('cpOk').disabled = true;
+      if (etape === 'moi') { api('gv', { action: 'code', name: n, mail: v }, function (d) { if (k !== tour) return; if (!d || !d.ok) return faux(M, d ? (d.reason === 'rate' ? 'Trop d’essais. Reviens dans une heure.' : 'Vérifie ton mail.') : 'Pas de réseau. Réessaie dans un moment.'); store.set('gv_recup', { n: n, at: Date.now() }); attendCode(); $('cpM').focus(); }); return; }
+      api('compte', { action: 'reserve', name: n }, function (d) {       // jamais joué avec ce pseudo ? il devient à toi maintenant
+        if (k !== tour) return; if (d && d.reason === 'pris') { verifie(n); return; } if (!d || !d.ok) return faux(M, 'Pas de réseau. Réessaie dans un moment.');
+        api('gv', { action: 'mail', name: n, mail: v }, function (d) { if (k !== tour) return; if (!d || !d.ok) return faux(M, d ? 'Vérifie ton mail.' : 'Pas de réseau. Réessaie dans un moment.'); store.set('gv_garde', n); store.set('gv_contact', { n: n, c: v }); va('fini', '<b>' + esc(n) + '</b> est à toi, sur tous tes téléphones.', ''); });
+      });
+    });
+  }
+  document.addEventListener('change', function (e) { if (e.target.id === 'pseudo') { var n = propre(e.target.value); if (n) store.set('gv_name', n); } });   // tapé dans un jeu, même sans jouer : prérempli dans les autres
+
   /* ---------- le partage ---------- */
   function partage(d, dit) {
     function copie() { try { navigator.clipboard.writeText(d.text + '\n' + d.url).then(function () { dit('Lien copié'); }, function () { dit('Copie refusée'); }); } catch (e) { dit('Copie refusée'); } }
@@ -75,7 +127,7 @@
     b.addEventListener('click', function () { muet = !muet; store.set('gv_muet', muet); p(); change(muet); }); p(); change(muet);
   }
 
-  var F = window.FDP = { $: $, store: store, esc: esc, menu: menu, api: api, propre: propre, partage: partage, son: son, racine: R, grp: GRP, cle: CLE, surMenu: null, lien: lien,
+  var F = window.FDP = { $: $, store: store, esc: esc, menu: menu, compte: compte, api: api, propre: propre, partage: partage, son: son, racine: R, grp: GRP, cle: CLE, surMenu: null, lien: lien,
     couronne: '<svg viewBox="0 0 11 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="#26146e" d="M0 1h2v1h1v1h1V1h1V0h1v1h1v2h1V2h1V1h2v7h-1v1H1V8H0z"/><path fill="#ffd05a" d="M1 2h1v2h1v1h1V3h1V1h1v2h1v2h1V4h1V2h1v5H1z"/><path fill="#ff3e8c" d="M5 5h1v1H5z"/><path fill="#ffb03a" d="M1 7h9v1H1z"/></svg>' };
   if (document.querySelector('.stage') || document.readyState !== 'loading') poseMenu(); else document.addEventListener('DOMContentLoaded', poseMenu);
 })();
