@@ -302,7 +302,7 @@ var MV = (function () {
   if (WA) { ligneMer = WA.ligneMer; ligneVague = WA.ligneVague; ligneRivage = WA.ligneRivage; ligneMouille = WA.ligneMouille; ligneSec = WA.ligneSec; }
 
   var ZS = 1 / 0.85, HOULE = 4.8, ROUL = [0, 1, 2, 3, 4, 5].map(function () { return {}; }), leger = false, pair = 0;
-  function peintSol(cam, t, D, astreX, force, vu, h, vis) {               // vis : combien de lignes se voient ; on ne calcule pas les autres
+  function peintSol(cam, t, D, astreX, force, vu, h, vis, ray) {          // vis : combien de lignes se voient ; on ne calcule pas les autres. ray : la demi-largeur visible de l'astre, celle de son reflet
     var n = Math.min(merC.height, Math.max(1, vis)), w = merC.width, Hc = solY - h, cx = BW / 2, c2 = Math.round(cam / 2), i, j, o, d, inv, u, u2, u3, du, du2, v1, v2, v3, v4, l, g, larg, bd, col, ec, fo, fp, x, e, m, R, q, cf, ls, fs, on, ia, ib, seuil, p2, jj, b;
     lut(D); pair ^= 1;
     var ph = t / HOULE, nb = Math.floor(ph), fr = ph - nb, monte = fr < 0.34, s = monte ? 1 - Math.pow(1 - fr / 0.34, 2.2) : 1 - Math.pow((fr - 0.34) / 0.66, 1.7), bord = 0.85 + 0.075 * s, lob = 0.035 * s + 0.008, mousse = (monte ? 0.03 : 0.012 + 0.012 * s) * Hc, dec = nb * 137 & 1023;
@@ -313,14 +313,17 @@ var MV = (function () {
     inv = 1 / 0.89; u = c2 + cx - cx * inv; for (i = 0; i < w; i++) { BORD[i] = (bord + F1[(Math.floor(u) + dec) & 1023] * lob) * Hc - 0.5; u += inv; }         // jusqu'où monte la vague, colonne par colonne
     for (j = 0; j < n; j++) {
       d = (j + 0.5) / Hc; if (leger && d < 0.79 && (j & 1) === pair && n < lignesPretes) continue;                                                               // téléphone à la peine : une ligne de mer sur deux
-      inv = 1 / d; o = j * w; bd = (j & 3) * 4; larg = 4 + j * 0.17; fo = force * clamp(1.25 - (1 - vu) * j * 0.014, 0, 1); du = Math.round(inv * 256); u3 = Math.round((c2 + cx - cx * inv) * 256);
+      inv = 1 / d; o = j * w; bd = (j & 3) * 4; larg = ray + j * 0.07; fo = force * clamp(1.25 - (1 - vu) * j * 0.014, 0, 1); du = Math.round(inv * 256); u3 = Math.round((c2 + cx - cx * inv) * 256);
       if (d > 0.79) { v4 = (((300 * inv) | 0) & (TH - 1)) * TW; jj = Math.min(47, Math.max(0, (d - 0.78) * 40 | 0)) * 32; }
       if (d >= 1.25) { ligneSec(o, w, u3, du, v4, jj + 24, bd); continue; }
-      if (d > 0.79) { ls = larg * (1.75 - (d - 0.85) * 1.6); fs = ls > 0 ? fo * clamp(1.28 - (d - 0.85) * 3.6, 0, 1.15) * 15 : 0; on = astreX + Math.sin(j * 0.55 + t * 0.8) * 2.2 + Math.sin(j * 0.21) * 2; cf = Math.round((d - 0.9) * 704); }
+      if (d > 0.79) { ls = larg * (1.12 - (d - 0.85) * 0.9); fs = ls > 0 ? fo * clamp(1.28 - (d - 0.85) * 3.6, 0, 1.15) * 15 : 0; on = astreX + Math.sin(j * 0.55 + t * 0.8) * 2.2 + Math.sin(j * 0.21) * 2; cf = Math.round((d - 0.9) * 704); }
       if (d >= 0.97) { ligneMouille(o, w, u3, du, v4, jj, bd, ls, fs, on, cf); continue; }
       g = 34 * inv; u = Math.round(u3 - t * 1536 % 131072); v1 = (Math.floor(g * 2.2 + t * 2.6) & (TH - 1)) * TW; du2 = Math.round(inv * 204.8); u2 = Math.round((-cx * inv * 0.8 + (c2 + cx) * 0.93 + t * 9 % 512) * 256); v2 = (Math.floor(g * 1.5 - t * 3.4) & (TH - 1)) * TW; v3 = (Math.floor(j * 1.35 - t * 5) & (TH - 1)) * TW;
       fp = Math.floor(c2 * d + Math.sin(j * 0.35 + t) * 2); col = Math.min(95, d * 100 | 0) * 8; ec = j < 5 ? 904 : 872; R = -1; seuil = p2 = 0; ia = ib = w;
-      if (fo > 0) { ia = Math.min(w, Math.max(0, Math.ceil(astreX - larg * 1.6))); ib = Math.max(ia, Math.min(w, Math.floor(astreX + larg * 1.6) + 1)); seuil = 344 * fo; p2 = seuil / (larg * 1.6); }
+      if (fo > 0) {                                                       // le chemin de lumière part de la largeur de l'astre et s'ouvre à peine ; ses bords sont des bandes inégales, une par ride
+        q = clamp(j / 14, 0.25, 1); l = larg * (1 + q * (0.13 * Math.sin(j * 1.9 + t * 2.1) + 0.1 * Math.sin(j * 0.67 - t * 1.4))); e = larg * (1 + q * (0.13 * Math.sin(j * 2.3 - t * 1.8 + 2) + 0.1 * Math.sin(j * 0.59 + t * 1.2 + 4)));
+        ia = Math.min(w, Math.max(0, Math.ceil(astreX - l))); ib = Math.max(ia, Math.min(w, Math.floor(astreX + e) + 1)); seuil = 344 * fo; p2 = seuil * 0.62 / larg;
+      }
       for (m = 0; m < 6; m++) { q = j - ROUL[m].y; if (q > -(ROUL[m].casse ? ROUL[m].tr + 4 : ROUL[m].a + 2) && q < ROUL[m].h + 4) { R = m; break; } }
       m = R < 0 ? ROUL[0] : ROUL[R];
       if (d > 0.79) ligneRivage(o, w, u, du, u2, du2, v1, v2, v3, fp, ec, col, bd, j, ia, ib, astreX, seuil, p2, R, m.h, m.tr, fo > 0.1 ? 1 : 0, u3, v4, jj, ls, fs, on, cf, d > 0.82 ? 99 : (d - 0.79) * 530, mousse, 178 - 26 * s);
@@ -396,15 +399,15 @@ var MV = (function () {
       a = BW * 0.5 + (7060 - D) * 0.5; if (a > -90 && a < BW + 90) x.drawImage(galaxieC, (a - 75) | 0, Math.round(h * 0.36) - 45);
     }
     /* le soleil touche l'eau vers 150 m et disparaît à 850 m. Son reflet suit exactement ce qu'on voit de lui : quand il n'est plus là, il n'y a plus de reflet */
-    var ax = BW * 0.66, force = 0, vu = 0, ys;
+    var ax = BW * 0.66, force = 0, vu = 0, ray = RS, ys;
     if (D < 1500) {
       ys = h - 44 + D * 0.0885; vu = clamp((h - (ys - RS)) / (RS * 2), 0, 1); a = clamp((1450 - D) / 600, 0, 1);
       x.globalAlpha = a * (0.45 + 0.55 * vu); x.drawImage(haloS, Math.round(ax - 170), Math.round(Math.min(ys, h) - 170)); x.globalAlpha = 1; if (vu > 0) { x.drawImage(soleil, Math.round(ax - RS), Math.round(ys - RS)); }
-      force = vu <= 0 ? 0 : (0.3 + 0.7 * Math.sqrt(vu)) * clamp(vu * 9, 0, 1);
+      force = vu <= 0 ? 0 : (0.3 + 0.7 * Math.sqrt(vu)) * clamp(vu * 9, 0, 1); if (ys > h) ray = Math.sqrt(Math.max(9, RS * RS - (ys - h) * (ys - h)));
     }
     /* le croissant est déjà là quand la nuit tombe, et descend à droite vers l'endroit où le soleil s'est couché */
-    if (D > 950 && D < 5900) { var pl = (D - 950) / 4950, mx = BW * (0.3 + pl * 0.52), nuitL = clamp((D - 950) / 650, 0, 1); ys = h * 0.3 + Math.pow(pl, 1.35) * (h * 0.7 + 22); var ml = clamp((h - (ys - 17)) / 34, 0, 1); if (D > 1300 || !vu) { if (force === 0 && ml > 0) { ax = mx; vu = ml; force = 0.62 * nuitL * clamp(ml * 5, 0, 1); } } x.globalAlpha = nuitL * 0.75 * ml; x.drawImage(haloL, Math.round(mx - 57), Math.round(ys - 60)); x.globalAlpha = nuitL; if (ml > 0) x.drawImage(lune, Math.round(mx - 17), Math.round(ys - 17)); x.globalAlpha = 1; }
-    if (h < BH) { peintSol(cam, t, D, ax, force, vu, h, BH - h + 1); x.drawImage(merC, 0, h); poseLaisses(cam, D, h); }
+    if (D > 950 && D < 5900) { var pl = (D - 950) / 4950, mx = BW * (0.3 + pl * 0.52), nuitL = clamp((D - 950) / 650, 0, 1); ys = h * 0.3 + Math.pow(pl, 1.35) * (h * 0.7 + 22); var ml = clamp((h - (ys - 17)) / 34, 0, 1); if (D > 1300 || !vu) { if (force === 0 && ml > 0) { ax = mx; ray = 13; vu = ml; force = 0.62 * nuitL * clamp(ml * 5, 0, 1); } } x.globalAlpha = nuitL * 0.75 * ml; x.drawImage(haloL, Math.round(mx - 57), Math.round(ys - 60)); x.globalAlpha = nuitL; if (ml > 0) x.drawImage(lune, Math.round(mx - 17), Math.round(ys - 17)); x.globalAlpha = 1; }
+    if (h < BH) { peintSol(cam, t, D, ax, force, vu, h, BH - h + 1, ray); x.drawImage(merC, 0, h); poseLaisses(cam, D, h); }
     return h;
   }
   /* ================= LA PARTIE ================= */
