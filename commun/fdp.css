@@ -162,6 +162,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
 @media (prefers-reduced-motion:reduce){.menu .cp input.err{animation:none}}
 @media (max-height:620px){.menu .mj+.mh~.mh{margin-top:4px}.menu .mi a,.menu .mi button{min-height:40px;padding:5px 0}}
 
+/* ---- le logo de la Fête, en haut à gauche ---- */
+.fdpl{display:none;position:absolute;z-index:4;pointer-events:auto;box-sizing:content-box;width:clamp(84px,25vw,98px);padding:8px;top:max(6px,env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));-webkit-tap-highlight-color:transparent}.fdpl svg{display:block;width:100%;height:auto;overflow:visible}
+.stage:is([data-ui="menu"],[data-ui="over"]) .fdpl,.page .fdpl{display:block}.stage:has(.sheet:not([hidden])) .fdpl{display:none}.ouvert .fdpl{z-index:6}.fdpl:active{transform:translateY(2px)}.fdpl:focus-visible{outline:3px solid #4fe8e2;outline-offset:-2px}
+.page .fdpl{top:max(10px,env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px))}
+.stage .carte{left:calc(max(8px,env(safe-area-inset-left,0px)) + 18px + clamp(84px,25vw,98px));top:max(4px,env(safe-area-inset-top,0px))}
+@media (min-width:900px){.fdpl{width:112px;padding:14px 18px}.stage .carte{left:calc(max(8px,env(safe-area-inset-left,0px)) + 150px);top:14px}.page .fdpl{left:max(30px,calc(50vw - 578px));position:fixed}}
+
 /* ---- les pages : un aplat de couleur, un titre, le texte. Pas d'image ---- */
 .page{--fond:#26146e;overflow:auto;overscroll-behavior:auto;background:var(--fond);font-family:var(--t);font-size:20px;font-size:clamp(19px,5.4vw,23px);line-height:1.36;color:#fff;-webkit-text-size-adjust:100%;box-sizing:border-box;min-height:100vh;min-height:100dvh;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:grid;grid-template-rows:auto 1fr auto}
 .p-infos{--fond:#0f5a63}.p-asso{--fond:#a8321e}.p-partenaires{--fond:#7d2358}.p-contact{--fond:#1d4a7d}
