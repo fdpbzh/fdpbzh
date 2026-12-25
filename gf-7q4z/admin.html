@@ -42,7 +42,7 @@ input{background:rgba(18,10,58,.7);border:2px solid var(--cyan);padding:10px;min
     <p class="msg" id="lmsg" hidden></p>
   </section>
   <div id="main" hidden>
-    <div class="bar"><button id="gPub" type="button" class="on">PUBLIC</button><button id="gTest" type="button">GROUPE TEST</button><button id="reload" type="button">↻ ACTUALISER</button><button id="logout" type="button" class="no">SORTIR</button></div>
+    <div class="bar"><button id="gPub" type="button" class="on">PUBLIC</button><button id="gGun" type="button">MASSAGE GUN</button><button id="gTest" type="button">GROUPE TEST</button><button id="reload" type="button">↻ ACTUALISER</button><button id="logout" type="button" class="no">SORTIR</button></div>
     <section><h2 id="hPend">EN ATTENTE</h2><div class="list" id="pend"></div></section>
     <section><h2>CLASSEMENT ACTUEL (MEILLEUR TEMPS PAR PSEUDO)</h2><div class="list" id="top"></div></section>
     <section><h2>PSEUDOS BANNIS</h2><div class="list" id="bans"></div></section>
@@ -113,8 +113,8 @@ input{background:rgba(18,10,58,.7);border:2px solid var(--cyan);padding:10px;min
   $('key').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('go').click(); });
   $('logout').addEventListener('click', function () { KEY = ''; try { localStorage.removeItem('gv_admin'); } catch (e) {} $('main').hidden = true; $('login').hidden = false; $('key').value = ''; });
   $('reload').addEventListener('click', load);
-  function setG(g) { GRP = g; $('gPub').classList.toggle('on', g === 'pub'); $('gTest').classList.toggle('on', g === 'test'); if (data) render(); }
-  $('gPub').addEventListener('click', function () { setG('pub'); }); $('gTest').addEventListener('click', function () { setG('test'); });
+  function setG(g) { GRP = g; $('gPub').classList.toggle('on', g === 'pub'); $('gGun').classList.toggle('on', g === 'gun'); $('gTest').classList.toggle('on', g === 'test'); if (data) render(); }
+  $('gPub').addEventListener('click', function () { setG('pub'); }); $('gGun').addEventListener('click', function () { setG('gun'); }); $('gTest').addEventListener('click', function () { setG('test'); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.a) { b.disabled = true; call({ action: 'admin_set', id: +b.dataset.id, status: b.dataset.a }, load); }
