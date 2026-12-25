@@ -2169,7 +2169,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     else if (m === 'garde') api({ action: 'mail', name: nom, mail: c, cle: CLE }, function (d) { if (!d || !d.ok) return rate(); store.set('gv_contact', { n: nom, c: c }); $('garder').hidden = true; ficheFin(nom + ' est à toi !'); });
     else if (m === 'moi') api({ action: 'code', name: nom, mail: c }, function (d) { if (!d || !d.ok) { rate(); if (d && d.reason === 'rate') $('ctP').textContent = 'Trop d’essais. Reviens dans une heure.'; return; } store.set('gv_recup', { n: nom, at: Date.now() }); fiche('code', nom); $('contactIn').focus(); });
     else api({ action: 'valide', name: nom, code: c.replace(/\D/g, ''), cle: CLE }, function (d) {
-      if (!d || !d.ok) { rate(); $('contactIn').value = ''; $('ctP').textContent = 'Ce code ne marche pas. Vérifie ton mail, ou redemande un code.'; return; }
+      if (!d || !d.ok) { rate(); $('contactIn').value = ''; $('ctP').textContent = 'Ce code ne marche pas. Vérifie ton mail ou redemande un code.'; return; }
       store.set('gv_recup', null); pseudoEst(d.name); store.set('gv_moi', d.name); if (d.best && (!best || d.best < best)) { best = d.best; store.set('gf_best', best); } ficheFin('Content de te revoir, ' + d.name + ' !', 1700, function () { showWho(); loadBoard(); });
     });
   });
@@ -2257,7 +2257,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     ['Tache rouge', 'Les petits tapent sur la tache rouge du bec de leurs parents pour réclamer à manger.'],
     ['Premier vol', 'Un petit goéland commence à voler vers 5 ou 6 semaines.'],
     ['Chips', 'Entre un paquet de chips bleu et un paquet vert, il choisit 95 fois sur 100 la même couleur que celui que tu manges.'],
-    ['Âge adulte', 'Quand il est jeune il est brun, et on l’appelle un grisard. Il devient adulte vers 4 ans.'],
+    ['Âge adulte', 'Quand il est jeune il est brun, on l’appelle un grisard. Il devient adulte vers 4 ans.'],
     ['Pêche', 'À Paris, un goéland a été observé en train de pêcher des poissons rouges avec du pain comme appât.'],
     ['Repas', 'Il mange de tout, du poisson, des coquillages, des restes. Le crabe vert est un de ses plats préférés.'],
     ['Espèces', 'On voit surtout trois goélands en Bretagne, l’argenté, le brun et le marin. Le marin est le plus gros du monde.'],
@@ -2486,7 +2486,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start); else start();
 })();
 </script>
-<script src="commun/fdp.js?v=8de29365" data-racine="./" data-ici="goeland"></script>
+<script src="commun/fdp.js?v=505e248a" data-racine="./" data-ici="goeland"></script>
 <!-- Visites : GoatCounter, sans cookie -->
 <script data-goatcounter="https://fdp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>

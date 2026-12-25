@@ -100,7 +100,7 @@
       if (etape === 'code') {
         v = v.replace(/\D/g, ''); if (v.length !== 6) return faux(M); $('cpOk').disabled = true;
         api('gv', { action: 'valide', name: n, code: v }, function (d) {
-          if (k !== tour) return; if (!d || !d.ok) { M.value = ''; return faux(M, d ? 'Ce code ne marche pas. Vérifie ton mail, ou redemande un code.' : 'Pas de réseau. Réessaie dans un moment.'); }
+          if (k !== tour) return; if (!d || !d.ok) { M.value = ''; return faux(M, d ? 'Ce code ne marche pas. Vérifie ton mail ou redemande un code.' : 'Pas de réseau. Réessaie dans un moment.'); }
           store.set('gv_recup', null); store.set('gv_garde', d.name); store.set('gv_moi', d.name); if (d.best && (!store.get('gf_best') || d.best < store.get('gf_best'))) store.set('gf_best', d.best); prendNom(d.name); $('cpN').value = d.name; va('fini', 'Content de te revoir, <b>' + esc(d.name) + '</b> !', '');
         }); return;
       }
