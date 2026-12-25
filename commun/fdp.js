@@ -38,7 +38,7 @@
     h += '<a href="https://instagram.com/lassoduport" target="_blank" rel="noopener">Instagram</a></div><p class="mh">Ton pseudo</p><button type="button" class="mp" id="cpB"></button></div>'
       + '<form class="cp" id="cp" hidden novalidate><p class="mh">Ton pseudo</p><input class="cpn" id="cpN" type="text" maxlength="12" placeholder="Ton pseudo" aria-label="Ton pseudo" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">'
       + '<p id="cpT" aria-live="polite"></p><input id="cpM" type="email" maxlength="80" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" hidden><button type="submit" class="cpok" id="cpOk">OK</button>'
-      + '<p class="cps" id="cpS" hidden>Ton mail ne sert qu’à ça. Jamais affiché, effacé après la Fête.</p><button type="button" class="cpno" id="cpNo">Retour</button></form>';
+      + '<p class="cps" id="cpS" hidden>Ton mail sert seulement à ça, il n’est jamais affiché et on l’efface après la Fête.</p><button type="button" class="cpno" id="cpNo">Retour</button></form>';
     nav.innerHTML = h; mi = nav.firstChild; cp = nav.lastChild; ou.appendChild(nav); ou.appendChild(bt); poseCompte();
     bt.addEventListener('click', function () { menu(nav.hidden); });
     nav.addEventListener('click', function (e) { if (e.target.closest('.cp')) return; if (e.target.closest('#cpB')) { compte(); return; } var a = e.target.closest('a'); if (!a) { menu(false); return; } if (a.getAttribute('aria-current')) { e.preventDefault(); menu(false); } });
@@ -82,15 +82,15 @@
     api('gv', { action: 'nom', name: n }, function (d) {
       if (k !== tour) return; var B = '<b>' + esc(n) + '</b>';
       if (!d || !d.ok) { va('nom', 'Pas de réseau. Réessaie dans un moment.', 'OK'); return; }
-      if (d.libre || d.moi) { prendNom(n); if (d.moi && d.mail) { store.set('gv_garde', n); va('fini', B + ' est à toi, sur tous tes téléphones.', ''); } else va('garde', 'Laisse ton mail, tu retrouveras ' + B + ' sur tous tes téléphones.', 'Garder'); return; }
-      if (d.mail) va('moi', B + ' est déjà pris. C’est toi ? Tape son mail, on t’envoie un code.', 'Envoyer'); else { va('pris', B + ' est déjà pris.', ''); }
+      if (d.libre || d.moi) { prendNom(n); if (d.moi && d.mail) { store.set('gv_garde', n); va('fini', B + ' est à toi, sur tous tes téléphones.', ''); } else va('garde', 'Laisse ton mail pour pouvoir retrouver ' + B + ' sur un autre téléphone.', 'Garder'); return; }
+      if (d.mail) va('moi', B + ' est déjà pris. Si c’est toi, tape ton mail et on t’envoie un code.', 'Envoyer'); else { va('pris', B + ' est déjà pris.', ''); }
     });
   }
   function compte() {
     var n = store.get('gv_name') || '', c = store.get('gv_recup'); menu(true, 'compte'); $('cpN').value = n;
     if (c && c.n && Date.now() - c.at < 9e5) { nomC = c.n; $('cpN').value = c.n; attendCode(); } else if (n) verifie(n); else { va('nom', '', 'OK'); $('cpN').focus(); }
   }
-  function attendCode() { va('code', 'Regarde tes mails. Si c’est le bon, un code à 6 chiffres arrive.', 'Valider'); }
+  function attendCode() { va('code', 'Si c’est le bon mail, tu vas recevoir un code à 6 chiffres.', 'Valider'); }
   function poseCompte() {
     $('cpN').addEventListener('input', function () { this.classList.remove('err'); tour++; store.set('gv_recup', null); if (etape !== 'nom') va('nom', '', 'OK'); }); $('cpM').addEventListener('input', function () { this.classList.remove('err'); });
     $('cpNo').addEventListener('click', function () { if (etape === 'code') { store.set('gv_recup', null); } menu(false); });
@@ -105,7 +105,7 @@
         }); return;
       }
       if (etape !== 'garde' && etape !== 'moi') return; if (!/^[^\s@]+@[\w.\-]+\.[a-z]{2,}$/i.test(v)) return faux(M); $('cpOk').disabled = true;
-      if (etape === 'moi') { api('gv', { action: 'code', name: n, mail: v }, function (d) { if (k !== tour) return; if (!d || !d.ok) return faux(M, d ? (d.reason === 'rate' ? 'Trop d’essais. Reviens dans une heure.' : 'Vérifie ton mail.') : 'Pas de réseau. Réessaie dans un moment.'); store.set('gv_recup', { n: n, at: Date.now() }); attendCode(); $('cpM').focus(); }); return; }
+      if (etape === 'moi') { api('gv', { action: 'code', name: n, mail: v }, function (d) { if (k !== tour) return; if (!d || !d.ok) return faux(M, d ? (d.reason === 'rate' ? 'Trop d’essais, reviens dans une heure.' : 'Vérifie ton mail.') : 'Pas de réseau. Réessaie dans un moment.'); store.set('gv_recup', { n: n, at: Date.now() }); attendCode(); $('cpM').focus(); }); return; }
       api('compte', { action: 'reserve', name: n }, function (d) {       // jamais joué avec ce pseudo ? il devient à toi maintenant
         if (k !== tour) return; if (d && d.reason === 'pris') { verifie(n); return; } if (!d || !d.ok) return faux(M, 'Pas de réseau. Réessaie dans un moment.');
         api('gv', { action: 'mail', name: n, mail: v }, function (d) { if (k !== tour) return; if (!d || !d.ok) return faux(M, d ? 'Vérifie ton mail.' : 'Pas de réseau. Réessaie dans un moment.'); store.set('gv_garde', n); store.set('gv_contact', { n: n, c: v }); va('fini', '<b>' + esc(n) + '</b> est à toi, sur tous tes téléphones.', ''); });

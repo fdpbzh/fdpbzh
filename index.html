@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#26146e">
 <title>Fête du Port · Pors-Poulhan</title>
-<meta name="description" content="La Fête du Port de Pors-Poulhan, samedi 7 août 2027. Gratuit. En attendant, viens jouer : Goéland Vitesse, La Moule Volante et Turbo Disco.">
+<meta name="description" content="La prochaine Fête du Port de Pors-Poulhan aura lieu le samedi 7 août 2027. En attendant, vous pouvez jouer à Goéland Vitesse, La Moule Volante et Turbo Disco.">
 <link rel="icon" href="commun/icone.svg" type="image/svg+xml">
 <link rel="canonical" href="https://fdp.bzh/">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -15,7 +15,7 @@
 <meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="https://fdp.bzh/">
 <meta property="og:title" content="Goéland Vitesse">
-<meta property="og:description" content="50 frites, un seul doigt. À toi !">
+<meta property="og:description" content="50 frites à manger avec un seul doigt">
 <meta property="og:image" content="https://fdp.bzh/commun/img/og-goeland.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -242,7 +242,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
         <p id="ctP">Laisse ton Insta ou ton mail pour qu’on te contacte.</p>
         <input class="pseudo small" id="contactIn" type="text" maxlength="80" placeholder="@insta ou mail" aria-label="Ton Instagram ou ton mail" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
         <div class="links"><button class="share" id="contactOk" type="submit">Envoyer</button><button class="share" id="contactNo" type="button">Plus tard</button></div>
-        <p class="ct-s" id="ctS">Seulement pour le jeu. Jamais affiché, effacé après la Fête.</p>
+        <p class="ct-s" id="ctS">C’est seulement pour le jeu, ce n’est jamais affiché et on l’efface après la Fête.</p>
         <p class="ct-ok" id="contactMsg" hidden>Merci, c’est noté !</p>
       </form>
       <input class="pseudo" id="pseudo" type="text" maxlength="12" placeholder="Ton pseudo" aria-label="Ton pseudo pour le classement" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
@@ -2150,9 +2150,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   var ficheMode = 'top', ficheNom = '', demande = '', renomme = false;
   var FICHES = {
     top: ['Tu es dans le top 10 !', 'Laisse ton Insta ou ton mail pour qu’on te contacte.', '@insta ou mail', 'Envoyer', 'Plus tard'],
-    garde: ['Garde ton pseudo', 'Laisse ton mail, tu retrouveras <b>@</b> sur tous tes téléphones.', 'ton@mail.fr', 'Garder', 'Plus tard'],
-    moi: ['<b>@</b>, c’est toi ?', 'Tape le mail laissé avec ce pseudo : on t’envoie un code.', 'ton@mail.fr', 'Envoyer', 'Retour'],
-    code: ['Regarde tes mails', 'Si c’est le bon mail, un code à 6 chiffres arrive.', '6 chiffres', 'Valider', 'Retour']
+    garde: ['Garde ton pseudo', 'Laisse ton mail pour pouvoir retrouver <b>@</b> sur un autre téléphone.', 'ton@mail.fr', 'Garder', 'Plus tard'],
+    moi: ['<b>@</b>, c’est toi ?', 'Tape le mail que tu avais laissé avec ce pseudo et on t’envoie un code.', 'ton@mail.fr', 'Envoyer', 'Retour'],
+    code: ['Regarde tes mails', 'Si c’est le bon mail, tu vas recevoir un code à 6 chiffres.', '6 chiffres', 'Valider', 'Retour']
   };
   function fiche(m, nom) {                                                            // un seul petit formulaire, pour les quatre moments où on tape autre chose qu'un pseudo
     var F = FICHES[m], I = $('contactIn'), num = m === 'code', q = function (t) { return t.replace('@</b>', esc(nom || '') + '</b>'); }; ficheMode = m; ficheNom = nom || '';
@@ -2251,21 +2251,21 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     ['Taille', 'Il mesure environ 60 cm et pèse environ 1 kg. Ailes ouvertes, il fait environ 1,40 m.'],
     ['Eau de mer', 'Il peut boire de l’eau de mer. Deux glandes au-dessus des yeux filtrent le sel, qui ressort par les narines.'],
     ['Famille', 'Le goéland est de la famille des laridés, comme la mouette.'],
-    ['Vol de frites', 'Des chercheurs l’ont mesuré : si on le fixe dans les yeux, un goéland met 21 secondes de plus à s’approcher des frites.'],
+    ['Vol de frites', 'Des chercheurs ont remarqué que si on fixe un goéland dans les yeux, il met 21 secondes de plus à s’approcher des frites.'],
     ['Mouette ou goéland', 'Le goéland adulte a un gros bec jaune avec un point rouge. La mouette est plus petite, avec un bec fin.'],
     ['Œufs', 'La femelle pond 2 ou 3 œufs au printemps. Les deux parents couvent pendant 4 semaines.'],
     ['Tache rouge', 'Les petits tapent sur la tache rouge du bec de leurs parents pour réclamer à manger.'],
     ['Premier vol', 'Un petit goéland commence à voler vers 5 ou 6 semaines.'],
-    ['Chips', 'Un paquet de chips bleu, un vert : lequel choisir ? Le goéland regarde ce que tu manges et prend la même couleur, 95 fois sur 100.'],
-    ['Âge adulte', 'Jeune, il est brun et on l’appelle un grisard. Il devient adulte vers 4 ans.'],
+    ['Chips', 'Entre un paquet de chips bleu et un paquet vert, il choisit 95 fois sur 100 la même couleur que celui que tu manges.'],
+    ['Âge adulte', 'Quand il est jeune il est brun, et on l’appelle un grisard. Il devient adulte vers 4 ans.'],
     ['Pêche', 'À Paris, un goéland a été observé en train de pêcher des poissons rouges avec du pain comme appât.'],
-    ['Repas', 'Il mange de tout : poissons, coquillages, restes. Le crabe vert est un de ses plats préférés.'],
-    ['Espèces', 'Trois goélands sont courants en Bretagne : l’argenté, le brun et le marin. Le marin est le plus gros du monde.'],
-    ['Pluie', 'Il tapote l’herbe avec ses pattes. Les vibrations font remonter les vers de terre, comme quand il pleut.'],
-    ['Cri', 'Le chat miaule, le goéland raille. On dit aussi qu’il pleure.'],
+    ['Repas', 'Il mange de tout, du poisson, des coquillages, des restes. Le crabe vert est un de ses plats préférés.'],
+    ['Espèces', 'On voit surtout trois goélands en Bretagne, l’argenté, le brun et le marin. Le marin est le plus gros du monde.'],
+    ['Pluie', 'Il tapote l’herbe avec ses pattes pour faire remonter les vers de terre, comme quand il pleut.'],
+    ['Cri', 'Quand un goéland crie, on dit qu’il raille. On dit aussi qu’il pleure.'],
     ['Longévité', 'Il peut vivre 30 ans. Le record d’Europe est de 38 ans.'],
-    ['Récréation', 'Des goélands attendent l’heure de la récréation sur le toit des écoles, pour récupérer les restes de goûter.'],
-    ['Loi', 'Le goéland est protégé. Il est interdit de toucher à ses œufs ou à son nid, même sur son propre toit.']
+    ['Récréation', 'Des goélands attendent l’heure de la récréation sur le toit des écoles pour récupérer les restes de goûter.'],
+    ['Loi', 'Le goéland est protégé, on n’a pas le droit de toucher à ses œufs ou à son nid, même sur son propre toit.']
   ];
   function verdictText() {                                                             // une seule ligne : le rang, et le plus beau de ce qui vient d'arriver
     if (DEFI && lastRes !== 'off' && !(lastRes && lastRes !== 'wait' && !lastRes.ok)) { var q = lastRes && lastRes.ok ? lastRes : null, rk = q ? (q.me && q.me.time_ms < q.time_ms ? q.me.rank : q.rank) : 0; return (DEFI.won ? '<b>Défi relevé !</b><br>' : '') + (rk ? rang(rk) + ' · ' : '') + defiText(lastMs2) + (q && q.wait ? '<span class="wait">En attente de validation</span>' : ''); }
@@ -2486,7 +2486,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start); else start();
 })();
 </script>
-<script src="commun/fdp.js?v=ec17f598" data-racine="./" data-ici="goeland"></script>
+<script src="commun/fdp.js?v=8de29365" data-racine="./" data-ici="goeland"></script>
 <!-- Visites : GoatCounter, sans cookie -->
 <script data-goatcounter="https://fdp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>

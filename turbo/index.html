@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#26146e">
 <title>Turbo Disco · Fête du Port</title>
-<meta name="description" content="Turbo Disco, le jeu de la Fête du Port de Pors-Poulhan. Un tour de Corvette au doigt, le plus vite possible.">
+<meta name="description" content="Turbo Disco est un des jeux de la Fête du Port de Pors-Poulhan. Il faut faire le tour de la Corvette avec le doigt, le plus vite possible.">
 <link rel="canonical" href="https://fdp.bzh/turbo/">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
@@ -14,7 +14,7 @@
 <meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="https://fdp.bzh/turbo/">
 <meta property="og:title" content="Turbo Disco">
-<meta property="og:description" content="Un tour de Corvette au doigt, le plus vite possible. À toi !">
+<meta property="og:description" content="Un tour de Corvette avec le doigt, le plus vite possible">
 <meta property="og:image" content="https://fdp.bzh/commun/img/og-turbo.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -62,7 +62,7 @@
     </section>
   </div>
 </div>
-<script src="../commun/fdp.js?v=ec17f598" data-racine="../" data-ici="turbo"></script>
+<script src="../commun/fdp.js?v=8de29365" data-racine="../" data-ici="turbo"></script>
 <script>
 (function () {
   'use strict';
@@ -805,7 +805,7 @@
   function resultat() { phase = 'over'; var L = dernier; imageDefi = null; FDP.carte({ cv: canvas, fx: OX + 200, fy: OY + 355, logo: LG[0], grand: fmt(L.ms), sous: L.ms < 60000 ? 'secondes, le tour de Corvette' : 'pour un tour de Corvette', titre: L.rec ? 'Mon record !' : '', voile: '30,14,86', encre: '#120a3a' }, function (b) { if (L === dernier) imageDefi = b; }); $('big').textContent = fmt(L.ms); $('big').classList.toggle('long', L.ms >= 60000); $('playLbl').textContent = 'REJOUER'; $('share').textContent = 'Défier un ami'; podium(); verdict(); ui('over'); }
   function verdict() {
     var L = dernier, r = L.r, t = '', h = ''; if (L.attend) t = '&nbsp;'; else if (!r) t = 'Hors ligne, temps non enregistré';
-    else if (r.lanterne) { h = 'Lanterne rouge'; t = 'Le tour le plus lent de tous. Personne n’a fait mieux.'; }
+    else if (r.lanterne) { h = 'Lanterne rouge'; t = 'Personne n’a été plus lent !'; }
     else if (r.rank === 1 && r.mieux && r.me && Number(r.me.time_ms) === r.ms) { h = 'Record de la piste !'; t = '<b>1er mondial !</b>'; }
     else t = rang(r.me ? r.me.rank : r.rank) + ' mondial' + (r.next ? ' · devant toi : ' + FDP.esc(r.next.name) + ', <b>' + fmt(r.next.time_ms) + '</b>' : '');
     if (!h && L.rec) h = 'Ton record !'; if (r && r.wait) t += '<span class="wait">En attente de validation</span>'; if (L.renomme) t += '<span class="wait">Pseudo déjà pris : tu es ' + FDP.esc(r.name) + '</span>'; $('titre').textContent = h; $('titre').hidden = !h; $('verdict').innerHTML = t; pied();
