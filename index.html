@@ -2024,7 +2024,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     vol.to = clamp(((h.bottom + b.top) / 2 - s.top) * u, PH * 0.3, PH * 0.54); vol.room = (b.top - h.bottom) * u;
   }
   $('natGo').addEventListener('click', function () { if (natDe === 'menu') { state = 'menu'; setUi('menu'); return; } state = 'over'; atterrit = true; $('play').disabled = false; $('play').click(); });
-  function demarre() { $('share').hidden = true; $('rec').hidden = true; $('contact').hidden = true; $('garder').hidden = true; $('reprendre').hidden = true; renomme = false; audio(); state = 'ready'; down = {}; maxDown = 0; warnT = 0; penalty = 0; fouls = 0; foulAt = -1e9; finger1 = oneFinger(); }
+  function demarre() { $('share').hidden = true; $('rec').hidden = true; $('contact').hidden = true; $('garder').hidden = true; $('reprendre').hidden = true; renomme = false; audio(); state = 'ready'; down = {}; maxDown = 0; warnT = 0; penalty = 0; fouls = 0; foulAt = -1e9; finger1 = oneFinger(); gun1 = massage(); }
   $('reprendre').addEventListener('click', reprend);
   $('play').addEventListener('click', function () {
     if (state === 'over' && natDue()) { nature('over'); return; }
@@ -2074,8 +2074,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     if (trace.length < 900) { trace.push([t, x, y, others, kind, lift, size, -1]); downAt[e.pointerId] = trace.length - 1; }   // la trace, que le serveur rejouera
     var tc = avance(t); GVSIM.advance(sim, tc); var tx0 = sim.T.x, ty0 = sim.T.y;
     var res = GVSIM.tap(sim, tc, x, y, others);
-    misses = sim.misses; refused = sim.refused;
+    misses = sim.misses; refused = sim.refused; var gun = gun1(t) && sim.t0 !== null;
     if (res.r === 'rate' && sim.t0 !== null && finger1(t, x * arena[2], y * arena[2], (x - tx0) * arena[2], (y - ty0) * arena[2])) { foul(); return; }
+    if (gun && res.r === 'rate') { foul(true); return; }
     if (res.r === 'rate') { crumbs.push({ x: px, y: py, vx: 0, vy: 0, t: 0, miss: true }); if (state === 'run') pens.push({ x: px, y: py, t: 0 }); return; }
     if (res.back) {                                                                  // deux doigts reconnus : les frites volées reviennent
       for (var bk = 0, fi = 0; bk < res.back && fi < fries.length; fi++) if (!fries[fi].on) { fries[fi].on = true; bk++; }
@@ -2083,6 +2084,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     }
     if (res.r === 'doigts' && tt - foulAt > 700) { fouls++; foulAt = tt; buzz([50, 40, 50]); warnT = Math.max(warnT, 1.6); if (fouls >= 2) { foul(); return; } }
     if (sim.t0 !== null && finger1(t, x * arena[2], y * arena[2], (x - tx0) * arena[2], (y - ty0) * arena[2])) { foul(); return; }
+    if (gun) { foul(true); return; }
     if (res.r !== 'frite') { if (res.r === 'doigts' && !penalty) warnT = Math.max(warnT, 0.9); return; }
     if (state === 'ready') { state = 'run'; skip0 = skip; t0 = simStart + sim.t0 + skip0; garde(); }
     strike(tt); if (t > 60000) garde();
@@ -2270,7 +2272,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
   function verdictText() {                                                             // une seule ligne : le rang, et le plus beau de ce qui vient d'arriver
     if (DEFI && lastRes !== 'off' && !(lastRes && lastRes !== 'wait' && !lastRes.ok)) { var q = lastRes && lastRes.ok ? lastRes : null, rk = q ? (q.me && q.me.time_ms < q.time_ms ? q.me.rank : q.rank) : 0; return (DEFI.won ? '<b>Défi relevé !</b><br>' : '') + (rk ? rang(rk) + ' · ' : '') + defiText(lastMs2) + (q && q.wait ? '<span class="wait">En attente de validation</span>' : ''); }
     var r = lastRes, own = newBest ? 'ton record !' : oldBest ? 'ton record <b>' + s3(oldBest) + '</b>' : '';
-    if (r === 'off') return 'Hors ligne, temps non enregistré'; if (r && r !== 'wait' && !r.ok) return 'Temps non retenu';
+    if (r === 'off') return 'Hors ligne, temps non enregistré'; if (r && r !== 'wait' && !r.ok) return r.reason === 'massage' ? 'Massage gun détecté, temps non retenu' : 'Temps non retenu';
     if (!r || r === 'wait') return own && own.charAt(0).toUpperCase() + own.slice(1) || '&nbsp;';
     var jour = r.day && r.time_ms <= r.day.time_ms, best = jour ? '<b>Record du jour !</b><br>' : newBest ? '<b>Ton record !</b><br>' : '', nx = r.next || (r.top && r.rank > 1 ? r.top[r.rank - 2] : null), wait = r.wait ? '<span class="wait">En attente de validation</span>' : ''; if (r.worst && r.rank > 1 && r.worst.name === r.name && r.worst.time_ms === r.time_ms) return '<b>Lanterne rouge !</b><br>Personne n’a fait plus long' + wait;   // le rival : celui de juste devant
     if (r.me && r.me.time_ms < r.time_ms) return (jour ? best : '') + rang(r.me.rank) + ' avec ton record, <b>' + s3(r.me.time_ms) + '</b>';        // pas mieux que d'habitude : c'est le record qui classe
@@ -2365,13 +2367,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
       return null;
     };
   }
-  var fouls = 0, foulAt = -1e9, finger1 = oneFinger();
-  function foul() {
-    if (sid && GRP === 'test') api({ action: 'submit', sid: sid, name: myName, trace: trace, PW: arena[0], PH: arena[1], k: arena[2], claimed: 0, ua: navigator.userAgent }, function () {});
+  /* le massage gun : 14 contacts d'affilée à plus de 20 par seconde. Un doigt plafonne à 15 (540 vraies parties), un massage gun est à plus de 24.
+     Des contacts livrés d'un coup par un téléphone figé ne comptent que pour un. Le serveur refait le même contrôle. */
+  function massage() { var S = []; return function (t) { if (S.length && t - S[S.length - 1] < 6) return false; S.push(t); if (S.length > 14) S.shift(); return S.length === 14 && S[13] - S[0] < 650; }; }
+  var fouls = 0, foulAt = -1e9, finger1 = oneFinger(), gun1 = massage();
+  function foul(gun) {
+    if (sid && (gun || GRP === 'test')) api({ action: 'submit', sid: sid, name: myName, trace: trace, PW: arena[0], PH: arena[1], k: arena[2], claimed: 0, ua: navigator.userAgent }, function () {});
     oublie(sid); vexe = true; state = 'over'; sid = null; burp = 0; warnT = 0; pop = null; leave = { t: 0.9, foul: true }; buzz([80, 50, 80, 50, 120]); tone(420, 160, 0.3, 'square', 0.05); tone(300, 110, 0.4, 'sawtooth', 0.05, 0.12); prefetch();
     setTimeout(function () {
       $('big').hidden = true; $('stats').hidden = true; $('share').hidden = true; $('testtag').hidden = true;
-      $('titre').textContent = 'UN SEUL DOIGT !'; $('titre').hidden = false; var v = $('verdict'); v.hidden = false; v.innerHTML = 'Le goéland est vexé, partie annulée.';
+      $('titre').textContent = gun ? 'MASSAGE GUN DÉTECTÉ !' : 'UN SEUL DOIGT !'; $('titre').hidden = false; var v = $('verdict'); v.hidden = false; v.innerHTML = gun ? 'Ça se joue au doigt, partie annulée.' : 'Le goéland est vexé, partie annulée.';
       $('playLbl').textContent = 'REJOUER'; $('play').disabled = true; setUi('over'); setZone(); capT = -9; var shown = performance.now();
       (function arm() { var n2 = performance.now(); if (n2 - shown > 500 && n2 - lastDown > 500) $('play').disabled = false; else setTimeout(arm, 60); })();
     }, 500);
