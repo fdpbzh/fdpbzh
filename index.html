@@ -2077,7 +2077,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
     var tc = avance(t); GVSIM.advance(sim, tc); var tx0 = sim.T.x, ty0 = sim.T.y;
     var res = GVSIM.tap(sim, tc, x, y, others);
     misses = sim.misses; refused = sim.refused;
-    if (gun1(t) && sim.t0 !== null && !gunOn) { gunOn = true; gunT = 2.6; warnT = 0; buzz([40, 30, 40, 30, 40]); tone(110, 90, 0.5, 'sawtooth', 0.05); }
+    if (gun1(t, others) && sim.t0 !== null && !gunOn) { gunOn = true; gunT = 2.6; warnT = 0; buzz([40, 30, 40, 30, 40]); tone(110, 90, 0.5, 'sawtooth', 0.05); }
     if (res.r === 'rate' && sim.t0 !== null && !gunOn && finger1(t, x * arena[2], y * arena[2], (x - tx0) * arena[2], (y - ty0) * arena[2])) { foul(); return; }
     if (res.r === 'rate') { crumbs.push({ x: px, y: py, vx: 0, vy: 0, t: 0, miss: true }); if (state === 'run') pens.push({ x: px, y: py, t: 0 }); return; }
     if (res.back) {                                                                  // deux doigts reconnus : les frites volées reviennent
@@ -2377,10 +2377,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);overflo
       return null;
     };
   }
-  /* le massage gun : 14 contacts d'affilée à plus de 20 par seconde. Un doigt plafonne à 15 (548 vraies parties), un massage gun est à plus de 24.
+  /* le massage gun : 14 contacts d'affilée à plus de 20 par seconde, ou 21 à plus de 14 par seconde. Un doigt plafonne à 15 (548 vraies parties), un massage gun est à plus de 24.
      Des contacts livrés d'un coup par un téléphone figé ne comptent que pour un. Le serveur refait le même contrôle.
      La partie continue, son temps va dans un classement à part (Yo, 25 décembre). */
-  function massage() { var S = []; return function (t) { if (S.length && t - S[S.length - 1] < 6) return false; S.push(t); if (S.length > 14) S.shift(); return S.length === 14 && S[13] - S[0] < 650; }; }
+  function massage() { var S = [], L = []; return function (t, o) { if (S.length && t - S[S.length - 1] < 6) return false; S.push(t); if (S.length > 14) S.shift(); if (o) L = []; else { L.push(t); if (L.length > 21) L.shift(); } return (S.length === 14 && S[13] - S[0] < 650) || (L.length === 21 && L[20] - L[0] < 1430); }; }
   var fouls = 0, foulAt = -1e9, finger1 = oneFinger(), gun1 = massage(), gunOn = false, gunT = 0, boardGun = null, tabGun = false;
   function foul() {
     if (sid && GRP === 'test') api({ action: 'submit', sid: sid, name: myName, trace: trace, PW: arena[0], PH: arena[1], k: arena[2], claimed: 0, ua: navigator.userAgent }, function () {});
