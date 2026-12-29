@@ -142,7 +142,9 @@ const SIM = (() => {
     const PAIE = { snap:f=>24+34*f, air:f=>38+44*f, oop:f=>56+56*f, cut:f=>120+180*f, spin:f=>30+36*f, spinr:f=>30+36*f, fin:f=>120+150*f, flot:f=>90*f }, VOISINE = { air:'oop', oop:'air', spin:'spinr', spinr:'spin' };
     /* bt : le bottom turn, 1 s'il est vraiment parti d'en bas. cr : la section, 1 quand il frappe pile là où la lèvre va se jeter, dans une partie bien creuse, 0 loin devant sur l'épaule.
        L'alley-oop se prend d'en haut : pour lui, seule la section compte */
-    const prime = F => F.demi?1.3*(1+.5*F.cr):F.final?(1+.6*F.bt)*(1+.4*F.cr):F.n==='snap'?(1+1.7*F.cr)*(1+1.1*F.bt):F.n==='air'?(1+1.7*F.cr)*(1+.8*F.bt):F.n==='oop'?1+2.1*F.cr:1+F.cr;
+    /* la taille de la vague : une petite fait autour de 0,95, une grosse 1,3. Une figure y vaut une fois et demie plus, une figure dans la section critique ou une seconde de tube deux fois et demie à trois fois plus */
+    const g1 = () => POW(S.ride.v.taille,1.5), g2 = () => POW(S.ride.v.taille,2.4), g3 = () => POW(S.ride.v.taille,3.4);
+    const prime = F => { const c=F.cr*g2(); return g1()*(F.demi?1.3*(1+.5*c):F.final?(1+.6*F.bt)*(1+.4*c):F.n==='snap'?(1+1.7*c)*(1+1.1*F.bt):F.n==='air'?(1+1.7*c)*(1+.8*F.bt):F.n==='oop'?1+2.1*c:1+c); };
     const force = (n,bt,cr) => cr*(n==='oop'?1:.45+.55*bt);                    // la puissance : à quel point la lèvre le projette
     function paie(n,f,y,bonus=1){
       const usure=n=>{ const u=S.use[n]; return u?u[0]*EXP(-(S.t-u[1])/10):0; }, moi=usure(n), use=moi+.6*usure(VOISINE[n]); S.use[n]=[moi+1,S.t]; const p=Math.round(PAIE[n](f)/(1+.85*use)*S.mult*bonus);
@@ -215,7 +217,7 @@ const SIM = (() => {
       R.tombe=Math.max(0,R.tombe-DT);
       if (!R.flot && !R.fig && !R.lance && R.entre && t>.6 && (S.dansTube?R.prof<.30&&R.a<.24:R.a<.16) && !R.plat && R.y>.76 && R.ty>.78 && R.neuf && !ferme && R.apres>.35){ if (S.dansTube) valider(); R.flot=DT; S.ev.push({n:'flot'}); }
       if (R.flot){ R.flot+=DT; R.air=Math.max(0,R.air-DT);
-        if (R.ty<.66 || R.flot>2.2 || R.a>.55*R.tf || ferme){ if (R.flot>.45){ S.flots=(S.flots||0)+1; paie('flot',Math.min(1,R.flot/2),1.2); } if (R.a>.10) R.tu-=2.5; R.flot=0; R.tombe=.42; R.apres=0; R.neuf=false; R.ty=Math.min(R.ty,.34); R.yv=-1.1; S.ev.push({n:'quitte',d:R.D-R.u}); } }
+        if (R.ty<.66 || R.flot>2.2 || R.a>.55*R.tf || ferme){ if (R.flot>.45){ S.flots=(S.flots||0)+1; paie('flot',Math.min(1,R.flot/2),1.2*g1()); } if (R.a>.10) R.tu-=2.5; R.flot=0; R.tombe=.42; R.apres=0; R.neuf=false; R.ty=Math.min(R.ty,.34); R.yv=-1.1; S.ev.push({n:'quitte',d:R.D-R.u}); } }
       /* dans le tube, le plafond le repousse un peu : on peut y frotter la tête un instant sans tomber */
       if (S.dansTube && !R.fig && !R.cache) R.ty=clamp(R.ty,R.yb-.03,R.yh+.03);
       const cy=R.roule?.13+.05*SIN(t*5.3)+.03*SIN(t*9.1):R.flot?1.06:R.lance?1.12:R.ty+by+.07*R.f, mou=R.entre?1+1.1*nerf:.34;                      
@@ -234,8 +236,8 @@ const SIM = (() => {
           if (F.t<2.4){ const th=t+HL-F.t; F.uf+=(clamp(suit(v,th)-rompu(v,th-.10),-6,4)-F.uf)*DT/(F.t<HD?.02:.25); }      // il vise l'endroit où la lèvre sera en train de se jeter
           const u=huitU(F.t,F.u0,F.uf); R.uv=clamp((u-R.u)/DT,-16,16); R.u=u; R.tu=u; const yh=huitY(F.t); R.y=Math.max(.03,!F.haut?yh+F.dy*(1-ease((F.t-F.t0)/.28)):F.t<1.04?lerp(F.y0,F.top,ease((F.t-F.t0)/(1.04-F.t0))):F.t<1.90?.20+(yh-.20)*(F.top-.20)/.77:yh);
           if (F.suite&&F.t>HL){                                                // demandé pendant la remontée : au lieu de redescendre, il s'envole. demi : il part le nez vers la mousse, ça fait un tour et demi
-            S.ev.push({n:'rebond',f:F.f,d:R.D-R.u,y:1}); paie('cut',F.f,1.25); const N=figure(F.suite,.12,clamp(.25+.75*F.f,0,1),R.y,.7,Math.min(1,cri)); N.frappe=N.demi=true; N.y1=R.y; R.fig=N; R.el=3.5; R.relache=false; compte(N.n,1); S.ev.push({n:N.n,f:N.f,demi:true,d:R.D-R.u});
-          } else if (F.t>HL&&!F.tape){ F.tape=true; S.ev.push({n:'rebond',f:F.f,d:R.D-R.u,y:1}); } if (F.t>HL+.16&&!F.paye){ F.paye=true; paie('cut',F.f,1.25); }
+            S.ev.push({n:'rebond',f:F.f,d:R.D-R.u,y:1}); paie('cut',F.f,1.25*g1()); const N=figure(F.suite,.12,clamp(.25+.75*F.f,0,1),R.y,.7,Math.min(1,cri)); N.frappe=N.demi=true; N.y1=R.y; R.fig=N; R.el=3.5; R.relache=false; compte(N.n,1); S.ev.push({n:N.n,f:N.f,demi:true,d:R.D-R.u});
+          } else if (F.t>HL&&!F.tape){ F.tape=true; S.ev.push({n:'rebond',f:F.f,d:R.D-R.u,y:1}); } if (F.t>HL+.16&&!F.paye){ F.paye=true; paie('cut',F.f,1.25*g1()); }
         } else if (F.n==='spin'||F.n==='spinr'){                                             // la toupie : à plat sur la face, les dérives décrochent et il fait un tour complet sans quitter l'eau
           R.y = F.t<.34 ? lerp(F.y0,F.y1,ease(F.t/.34)) : lerp(F.y1,.36,ease((F.t-.34)/.74)); if (F.t>.88&&!F.paye){ F.paye=true; paie(F.n,F.f,1.05,prime(F)); }
         } else R.y = F.t<.14 ? lerp(F.y0,haut,1-POW(1-F.t/.14,2)) : F.t<.32 ? haut : lerp(haut,bas,ease((F.t-.32)/(F.T-.32))); R.yv=(R.y-y)/DT;
@@ -262,7 +264,7 @@ const SIM = (() => {
       R.noye = cache ? R.noye+DT : Math.max(0,R.noye-2*DT);
       R.couvert = assez*clamp((R.u+CORPS-bord)/(2*CORPS),0,1);
       R.prof = R.couvert<.99 ? 0 : clamp((R.u-CORPS-bord)/Math.max(.8,voile-CORPS-bord),0,1);
-      R.taux = R.cache ? 0 : R.couvert<.99 ? 16*R.couvert : 40+280*POW(R.prof,1.8);           // points par seconde
+      R.taux = R.cache ? 0 : R.couvert<.99 ? 16*R.couvert : 40+280*POW(R.prof,1.8); R.taux *= g3();           // points par seconde
       R.freine=clamp(R.freine+(R.y<R.sol?2.4:-1.8)*DT,0,2.5);
 
       if (!S.dansTube && sous && R.entre){ S.dansTube=true; S.tube=S.pts=0; R.dehors=0; S.ev.push({n:'entree'}); }
