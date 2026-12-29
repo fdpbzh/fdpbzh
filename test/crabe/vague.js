@@ -50,9 +50,9 @@ const SIM = (() => {
     /* une longue droite, un mur qui file à perte de vue, coupé de sections qui se jettent d'un coup */
     { cle:'wowbay', dir:-1, graine:7, taille:1.26, haut:[[0,.92],[12,1.0],[34,1.04],[50,.96]], v:20.4, clos:47, tient:[[0,1.0],[14,1.0],[17,1.25],[23,1.2],[26,1.0],[35,1.0],[38,1.3],[60,1.2]], mou:9, saut:.95, sec:[34,16,.42], T:0.6, F:0.5, creux:[[0,.36],[13,.42],[16,.78],[22,.76],[26,.38],[35,.42],[38,.84],[44,.80],[60,.5]], jet:[[0,.90],[12,.92],[15,1],[60,1]] },
     /* une gauche qui part à 70 % et qui grossit tout du long : le plus gros tube est au bout */
-    { cle:'scary', dir:1, graine:23, taille:1.34, haut:[[0,.66],[8,.70],[16,.80],[24,.98],[29,1.04],[60,1]], v:17.8, clos:31, tient:[[0,.95],[12,1.05],[22,1.5],[29,1.75],[60,1.5]], mou:5, saut:1, sec:[24,14,.30], T:1.3, F:0.85, creux:[[0,.34],[8,.44],[14,.62],[20,.84],[27,1.0],[60,1]], jet:[[0,.88],[6,.96],[11,1],[60,1]] },
+    { cle:'scary', dir:1, graine:23, taille:1.34, haut:[[0,.66],[8,.70],[16,.80],[24,.98],[29,1.04],[60,1]], v:17.8, clos:31, tient:[[0,.95],[12,1.05],[22,1.5],[29,1.75],[60,1.5]], mou:7, saut:1, sec:[24,14,.30], T:1.3, F:0.85, creux:[[0,.34],[8,.44],[14,.62],[20,.84],[27,1.0],[60,1]], jet:[[0,.88],[6,.96],[11,1],[60,1]] },
     /* un pic : le plus gros du tube tout de suite, une épaule qui s'effondre dans la passe, et c'est fini */
-    { cle:'shack', dir:0, graine:12, taille:1.50, haut:[[0,1.0],[9,1.0],[15,.82],[21,.66],[60,.6]], v:20.8, clos:20, tient:[[0,1.75],[8,1.7],[13,1.1],[60,.9]], mou:4, saut:.9, sec:[22,12,.30], T:0.85, F:1.05, creux:[[0,.92],[8,.96],[12,.60],[16,.40],[60,.4]], jet:[[0,1],[12,1],[17,.88],[60,.88]] }
+    { cle:'shack', dir:0, graine:12, taille:1.50, haut:[[0,1.0],[9,1.0],[15,.82],[21,.66],[60,.6]], v:20.8, clos:20, tient:[[0,1.75],[8,1.7],[13,1.1],[60,.9]], mou:6, saut:.9, sec:[22,12,.30], T:0.85, F:1.05, creux:[[0,.92],[8,.96],[12,.60],[16,.40],[60,.4]], jet:[[0,1],[12,1],[17,.88],[60,.88]] }
   ];
   const clamp = (x,a,b) => x<a?a:x>b?b:x;
   const suite = (l,t) => { let i=0; while (i<l.length-2 && t>l[i+1][0]) i++; const a=l[i], b=l[i+1]; return a[1]+(b[1]-a[1])*clamp((t-a[0])/(b[0]-a[0]),0,1); };
@@ -115,7 +115,7 @@ const SIM = (() => {
     const l=[], q=x=>Math.round(x*1000), n=sp.mou-1, e=(sp.clos-7.5)/(n-.5); for (let i=0;i<n;i++){ const t=5.2+i*e+(r()-.5)*Math.min(1.6,.4*e); l.push([q(t),q(1+sp.saut*((i%3===1?1.84+.20*r():1.28+.26*r())-1)),q(9+2.5*r()),q(r()*6)]); } l.push([q(sp.clos+.10),q(1+.4*sp.saut),10000,q(r()*6)]); return l;
   }
   /* les jalons : à ces instants de la partie le téléphone envoie ses gestes, qui ne peuvent plus changer, et le serveur annonce les mouettes suivantes, juste avant qu'on puisse les voir */
-  const SUITE = ['tube','snap','cut','air','oop','spin','flot'], MOUETTES = 3;      // ce qui fait monter le multiplicateur
+  const SUITE = ['tube','snap','cut','air','oop','spin'], MOUETTES = 4;      // ce qui fait monter le multiplicateur
   const JALONS = [360,1200,2040,2880,3720,4560,5400,6240], annonce = (vol,k) => { const h=k<JALONS.length ? JALONS[k]*DT-APPROCHE+8 : 99; let n=0; while (n<vol.length && vol[n][0]<h*1000) n++; return n; };
   const front = (v,t) => { let a=0,b=v.tb.length-1; if (t<=0) return AMONT*t; while (b-a>1){ const m=a+b>>1; v.tb[m]<=t ? a=m : b=m; } return (a+clamp((t-v.tb[a])/(v.tb[b]-v.tb[a]),0,1))*PAS; };
 
@@ -168,8 +168,8 @@ const SIM = (() => {
       const usure=n=>{ const u=S.use[n]; return u?u[0]*EXP(-(S.t-u[1])/10):0; }, moi=usure(n), use=moi+.6*usure(VOISINE[n]); S.use[n]=[moi+1,S.t]; const p=Math.round(PAIE[n](f)/(1+(n==='snap'&&F?.85-.35*F.cr*F.bt:.85)*use)*bonus*sp.F);      // un snap vraiment critique s'use moins : trois de suite, c'est du grand surf
       S.brutF+=p; S.total+=p; S.ev.push({n:'points',p,f:n,d:S.ride.D-S.ride.u,y,F}); neuf(n==='fin'?F.n:n);
     }
-    /* la variété : le tube et les six manœuvres, chacun une fois par vague. La toupie et le reverse, c'est la même */
-    function neuf(n){ if (n==='spinr') n='spin'; if (S.fait.indexOf(n)<0){ S.fait.push(n); S.ev.push({n:'neuf',quoi:n,k:S.fait.length+S.mouettes}); } }
+    /* la variété : le tube et cinq manœuvres, chacun une fois par vague. La toupie et le reverse, c'est la même */
+    function neuf(n){ if (n==='spinr') n='spin'; if (SUITE.indexOf(n)>=0&&S.fait.indexOf(n)<0){ S.fait.push(n); S.ev.push({n:'neuf',quoi:n,k:S.fait.length+S.mouettes}); } }
     function finir(n){ const k=S.fait.length+S.mouettes; S.brut=S.total; S.mult=1+k/5; S.total=Math.round(S.brut*(5+k)/5); S.phase='fin'; S.tFin=S.t; S.issue=n; S.ev.push({n}); }
     function valider(){
       if (S.dansTube){ S.dansTube=false; const p=Math.round(S.pts); if (p>0){ S.brutT+=p; S.total+=p; S.tubes++; S.dernier=p; if (S.tube>.9) S.tSorti=S.t; S.ev.push({n:'sortie',p}); if (S.tube>.9) neuf('tube'); } S.pts=S.tube=0; }
