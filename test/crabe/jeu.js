@@ -480,7 +480,7 @@ function accueil(dt){
   const B={phi:lerp(P.assis.phi,P.rame.phi,c),acc:lerp(P.assis.acc,P.rame.acc,c),lean:lerp(.05*Math.sin(T*.9),P.rame.lean,c),ang:lerp(P.assis.ang,P.rame.ang,c),ouv:lerp(P.assis.ouv*(.25+.6*se*Math.abs(Math.sin(T*8))),P.rame.ouv,c),rot:lerp(.05*Math.sin(T*1.6)-.03*haut/k*.2,-.10,c)};
   for(const n in B) o[n]+=(B[n]-o[n])*w; const mel=(a,b)=>a.map((v,i)=>v+(b[i]-v)*w); o.av=mel(o.av,[lerp(P.assis.av[0]+.03*se,.48+.12*Math.sin(tq),c),lerp(P.assis.av[1]+.12-.16*se,.05+.13*Math.cos(tq),c)]); o.ar=mel(o.ar,[lerp(P.assis.ar[0],-.44+.12*Math.sin(tq+3.1),c),lerp(P.assis.ar[1]+.14,.05+.13*Math.cos(tq+3.1),c)]);
   o.regard=f?1:Math.sin(T*.43)>.3?1:Math.sin(T*.43)<-.3?-1:o.regard===undefined?1:o.regard; o.eau=1; o.tour=f&&S.cote===1?Math.PI*(1-ease(q/.36)):0;      // de l'autre côté : il fait d'abord pivoter sa planche
-  const X=W/2, Y=yc-haut+t*.10; if(haut<3*k) ombre(X,Y+1,t*.9,.8);
+  const X=W/2, Y=yc-haut+t*.10; let pied=H; for(const v of V) if(v.q>0&&v.q<3.2&&!(f&&v.v===S.choix)) pied=Math.min(pied,Math.round(y0+(yc-y0)*loin(v.q))-1); o.coupe=pied<H?pied:undefined; if(haut<3*k&&pied===H) ombre(X,Y+1,t*.9,.8);
   if(f&&q>.25) for(let i=0;i<4;i++) if(Math.random()<dt*26) goutte(X-t*(.7+Math.random()*.5),Y+t*.10,-30-Math.random()*50,-20-Math.random()*50,.3);
   crabe(X,Y,t,o);
   for(const o of V) if(o.q>0&&!(f&&o.v===S.choix)) vague(o);
