@@ -571,13 +571,19 @@ function touchette(e,P){ if(!ENL||!ENL.mains) return; let i=0,m=1e9; BT.forEach(
 function lacheManche(){ MJ.id=null; MJ.dx=MJ.dy=0; placer(); manche(); }
 function lacheTout(){ if(MJ.id!==null) lacheManche(); for(const k of appuis.values()) BT[k].classList.remove('bas'); appuis.clear(); }
 boite.addEventListener('pointerdown',e=>{ if(e.target.closest('button,#classement')) return; const P=pt(e); if(ENL&&(e.pointerType!=='touch'||!e.isTrusted)) ENL.doigt=false; try{ boite.setPointerCapture(e.pointerId); }catch(x){}
-  if(S.phase==='attente'){ if(!(bal&&bal.t<.42)) partir(P.x<boite.clientWidth/2?1:0); return; }
+  if(S.phase==='attente'){ if(!(bal&&bal.t<.42)){ partir(P.x<boite.clientWidth/2?1:0); if(e.pointerType==='touch') auLever=true; } return; }
   if(S.phase==='fin'){ relancer(); return; }
   if((P.x<boite.clientWidth/2)===droitier){ if(MJ.id===null){ MJ.id=e.pointerId; bouge(P,true); } }
   else if(S.phase==='vague') touchette(e,P), presse(e.pointerId,BT.map((b,i)=>[Math.hypot(P.x-b.cx,P.y-b.cy),i]).sort((a,b)=>a[0]-b[0])[0][1]); });
 boite.addEventListener('pointerdown',e=>{ if(!e.target.closest('button,#classement')) note5(e.pointerId===MJ.id?1:3,e); });
 boite.addEventListener('pointermove',e=>{ if(e.pointerId===MJ.id){ note5(0,e); bouge(pt(e)); } });
 const lever=e=>{ note5(e.pointerId===MJ.id?2:4,e); if(e.pointerId===MJ.id) lacheManche(); else if(appuis.has(e.pointerId)){ const M=ENL&&ENL.mains; if(M) for(let i=M.length-1;i>=0;i--) if(M[i][4]===e.pointerId&&M[i][3]<0){ M[i][3]=Math.min(9999,Math.max(0,Math.round(e.timeStamp-M[i][5]))); break; } const k=appuis.get(e.pointerId); appuis.delete(e.pointerId); BT[k].classList.remove('bas'); } }; boite.addEventListener('pointerup',lever); boite.addEventListener('pointercancel',lever); boite.addEventListener('contextmenu',e=>e.preventDefault());
+/* le plein écran, et l'écran bloqué couché : sans ça la barre d'adresse mange le haut de l'image. Le navigateur ne l'accorde qu'au moment où le doigt se lève.
+   Les iPhone ne le permettent pas aux pages web ; là, le jeu reste comme il est. */
+let auLever=false;
+addEventListener('pointerup',e=>{ if(!auLever||e.pointerType!=='touch') return; auLever=false; const d=document,R=d.documentElement,o=screen.orientation; if(!d.fullscreenEnabled||d.fullscreenElement||!R.requestFullscreen||!o||!o.lock) return;
+  try{ R.requestFullscreen({navigationUI:'hide'}).then(()=>o.lock('landscape')).catch(()=>{}); }catch(x){} });
+document.addEventListener('fullscreenchange',()=>{ for(const t of [120,500,1200]) setTimeout(()=>{ if(!$('demande').hidden) return; const w=boite.style.width,h=boite.style.height,q=tourne; cadre(); if(w!==boite.style.width||h!==boite.style.height||q!==tourne){ taille(); placer(); } },t); });      // la taille annoncée pendant la bascule n'est pas toujours la bonne
 function partir(c){ if(S.choisir(c)){ dire(''); accueilTxt(false); bruit(300,1400,1.1,.35); embarque(c); } }      // c : 0 vers la droite de l'écran, 1 vers la gauche
 function relancer(){ if(T-finT>1&&!bal&&$('demande').hidden){ bal={t:0}; bruit(700,2600,.5,.35); } }
 
