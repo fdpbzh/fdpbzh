@@ -513,6 +513,7 @@ const gonfle=q=>.20+.06*ease((q+9)/9)+.74/(1+Math.exp(-(q+.30)/.60));       // c
 let poseA=null;
 function fleche(X,Y,t,d){ vider(); const P=a=>a.map(([x,y])=>[GW/2+x*t*d,GH/2+y*t]); poly(P([[-.42,-1],[.10,-1],[.72,0],[.10,1],[-.42,1],[.20,0]]),1,PLUME,.75); coller(X,Y,{}); }
 function accueil(dt){
+  VU.fin=0;
   const haut_=H>W, k=haut_?W/150:H/195, f=S.phase==='plonge'; let m=0, h=S.t, q=0; VU.sens=miroir()?-1:1;
   if(f){ const D=S.tEntree-S.tPlonge, a=S.tPlonge, b=S.choix.ta-SIM.APPROCHE; q=clamp((S.t-a)/D,0,1); const q2=q*q,q3=q2*q; h=(2*q3-3*q2+1)*a+(q3-2*q2+q)*D+(3*q2-2*q3)*b+(q3-q2)*D; m=ease(q*.98+.02*q); }      // le temps file jusqu'à elle, et reprend son cours juste quand elle arrive
   const zm=Math.pow(LARGE,1-m)*lerp(Math.pow(ZO,.75),ZO,m), SC0=10.3*k*zm, y0=haut_?H*.345:H*lerp(.40,.415,m), yc=haut_?H*.345+.185*W/.77:H*lerp(.585,.685,m), fini=f&&q>=1; Yh=Math.round(y0); YF=yc; YB=Math.round(yc); SC=SC0; Cx=0;
