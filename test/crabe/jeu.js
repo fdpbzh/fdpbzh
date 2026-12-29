@@ -29,12 +29,14 @@ const RAMPES=[
   ['#ff6f7e','#ff9152','#ffb347','#ffd45c','#ffee9c','#fffbe0']
 ].map(r=>Uint32Array.from(r,hex));
 /* ---------- les cinq spots, dans l'ordre de SIM.SPOTS, et leur lumière ---------- */
+/* ech : à quelle distance on filme. Plus la vague est énorme, plus on recule, et le crabe devient tout petit. fuite : comment la crête descend devant lui, [où ça commence, sur combien de mètres, ce qui reste] :
+   un pic s'effondre vite dans la passe, un point break file tout droit. dos : pareil sur l'accueil, vu de face, [ce qu'elle perd, sur combien de mètres] */
 const SPOTS=[
-  {nom:'Chicamoule',dit:'petite et interminable',lum:'aube'},
-  {nom:"J'fraie Baie",dit:'rapide, une épaule puis un tube, puis une épaule',lum:'jour'},
-  {nom:'Padam Padam',dit:'courte et creuse',lum:'couchant'},
-  {nom:'Pipelette',dit:'grosse, carrée, vite finie',lum:'orage'},
-  {nom:'Nazarête',dit:'énorme',lum:'lune'}
+  {nom:'Chicamoule',dit:'une petite gauche qui n\'en finit pas',lum:'aube',ech:1.22,fuite:[8,42,.62],dos:[.24,34]},
+  {nom:"J'fraie Baie",dit:'une grosse droite, rapide et très longue',lum:'jour',ech:.92,fuite:[24,90,.94],dos:[.05,60]},
+  {nom:'Padam Padam',dit:'une gauche qui grossit, le plus gros tube est au bout',lum:'couchant',ech:.98,fuite:[8,55,.84],dos:[.14,44]},
+  {nom:'Pipelette',dit:'gauche ou droite, un énorme tube et c\'est fini',lum:'orage',ech:.88,fuite:[5,28,.40],dos:[.55,24]},
+  {nom:'Nazarête',dit:'gauche ou droite, une montagne',lum:'lune',ech:.60,fuite:[8,56,.42],dos:[.62,44]}
 ];
 /* soleil : [hauteur au-dessus de l'horizon, rayon, halo, largeur du reflet]. ciel : [clarté en haut, ce qu'elle gagne jusqu'à l'horizon, courbe]. nuage : [force, seuil]. galet : la couleur du jour sur les pierres */
 const LUMIERES={
@@ -54,6 +56,7 @@ const LUMIERES={
 };
 const RBASE=RAMPES.slice(); for(const n in LUMIERES) for(const m in LUMIERES[n].r||{}) LUMIERES[n].r[m]=Uint32Array.from(LUMIERES[n].r[m],hex);
 let AM=LUMIERES.couchant, etoiles=[], eclair={t:9,x:0,p:3,tonne:0};
+let ZO=1;                                                                     // la distance à laquelle on filme, celle du spot
 function lumiere(n){ AM=LUMIERES[n]; for(const m of [CIEL,MER,ECUME,NAPPE,SOLEIL]) RAMPES[m]=AM.r&&AM.r[m]||RBASE[m]; const [a,b,c]=AM.galet, f=(v,k)=>Math.min(255,v*k)|0; for(let i=0;i<PLAGE.length;i++){ const q=PLAGE0[i]; PLAGE[i]=(0xff000000|f(q>>>16&255,c)<<16|f(q>>>8&255,b)<<8|f(q&255,a))>>>0; } semeEtoiles(); }
 function semeEtoiles(){ etoiles=[]; if(!AM.etoiles) return; const h=hasard(77); for(let i=0;i<150;i++){ const g=h(); etoiles.push([h(),Math.pow(h(),1.2)*.9,g>.93?2:g>.6?1:0,h()*6.3]); } }
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
@@ -88,7 +91,7 @@ let S,attendue=null,ENL=null,T=0,parts=[],finT=0,sortieT=-9,jeuNo=0,bal=null,Cx=
 try{ const q=JSON.parse(localStorage.getItem('cv_notes')); if(Array.isArray(q)&&q.length===5) notes=q.map(l=>l.filter(v=>v>0&&v<=1000).slice(0,2)); const z=localStorage.getItem('cv_spot'); if(z!==null&&SPOTS[z]) spot=+z; }catch(e){}
 const nt=v=>(v/100).toFixed(2).replace('.',','), fr=s=>String(s).replace(/\B(?=(\d{3})+$)/g,'\u202f'), mot=$('mot'); let motFin=0;
 function dire(t,d=1.6){ mot.className=S&&S.phase==='vague'?'jeu':S&&(S.phase==='attente'||S.phase==='fin')?'pres':''; if(t&&t.html) mot.innerHTML=t.html; else mot.textContent=t; mot.style.opacity=t?1:0; motFin=T+d; }
-function nouvelle(){ garde=0; attendue=ENL=null; if(prochain!==null){ spot=prochain; prochain=null; try{ localStorage.setItem('cv_spot',spot); }catch(e){} } if(AM!==LUMIERES[SPOTS[spot].lum]) lumiere(SPOTS[spot].lum); S=SIM.creer((Math.random()*4294967296)>>>0,spot); jeuNo++; parts=[]; volants=[]; trace=[]; gerbes=[]; arcs=[]; sortieT=-9; Cx=0; EV=EVf=0; $('rec').textContent=''; accueilTxt(true); dire({html:'<b>'+esc(SPOTS[spot].nom)+'</b> '+esc(SPOTS[spot].dit)+(jeuNo<4||!notes.some(l=>l.length)?'<br>touche le côté où tu veux partir':'')},9); eclats=[]; }
+function nouvelle(){ garde=0; attendue=ENL=null; if(prochain!==null){ spot=prochain; prochain=null; try{ localStorage.setItem('cv_spot',spot); }catch(e){} } ZO=SPOTS[spot].ech; if(AM!==LUMIERES[SPOTS[spot].lum]) lumiere(SPOTS[spot].lum); S=SIM.creer((Math.random()*4294967296)>>>0,spot); jeuNo++; parts=[]; volants=[]; trace=[]; gerbes=[]; arcs=[]; sortieT=-9; Cx=0; EV=EVf=0; $('rec').textContent=''; accueilTxt(true); dire({html:'<b>'+esc(SPOTS[spot].nom)+'</b> '+esc(SPOTS[spot].dit)+(jeuNo<4||!notes.some(l=>l.length)?'<br>'+(SIM.SPOTS[spot].dir?'touche l\'écran pour partir':'touche le côté où tu veux partir'):'')},9); eclats=[]; }
 
 
 /* la petite plage de galets, au premier plan quand la vague est finie. Chaque pierre est posée une par une, avec sa roche, son volume, le trait qui la cerne et son ombre sur la voisine.
@@ -116,33 +119,35 @@ const TEINTES={}, teinte=h=>TEINTES[h]||(TEINTES[h]=hex(h)>>>0);
    AU RAS DE L'EAU : la vague vue de la plage, bien à plat, sans perspective.
    ===================================================================================== */
 const VEX=2.75, ANCRE=.17, LEV0=.48; let SC=10.3,Yh=80,YB=133,YF=133,EV=0;                             // YF : le pied de la vague sans arrondi. C'est lui qui place la crête, sinon elle tremble en avançant
-function poser(){ const k=H/195; SC=10.3*k; Yh=Math.round(H*.415)+EV; YB=YF=Math.round(H*.685)+EV; }
+function poser(){ const k=H/195; SC=10.3*k*ZO; Yh=Math.round(H*.415)+EV; YB=YF=Math.round(H*.685)+EV; }
 /* la vague qu'on dessine : v, son heure t, sa levée lv. pic : vue de face, elle lève au milieu et déroule des deux côtés. sens : -1 quand toute l'image sera retournée (il part de l'autre côté) ; le ciel et l'eau, eux, ne se retournent pas. ech : sa taille par rapport au jeu */
 const VU={v:null,t:0,lv:1,pic:false,sens:1,ech:1,suivie:false,voile:1,m:0,fin:0,eau:0,lave:0};      // eau : jusqu'où elle est montée sur les galets, lave : ce qu'elle a mouillé en se retirant ; fin : depuis combien de temps la mousse avance vers la plage
 const N0=v=>1.8-1.8*v.v0;                                                     // là où commence la course, pour que l'eau ait déjà le même dessin
 /* le pic : combien de temps après son sommet la lèvre jette, X mètres à côté. Tout le milieu bascule presque ensemble, puis ça déroule ; un côté va plus vite que l'autre, avec ses propres sections */
 const penche=v=>Math.sin(v.ph[0]*3.1), ondule=(X,v)=>.075*Math.sin(X*.34+v.ph[0])+.022*Math.sin(X*.95+v.ph[1]);
-const heurePic=(X,v)=>{ const w=v.bombe?11:9.5; return (Math.sqrt(X*X+w*w)-w)/(9.2*(1+.13*penche(v)*Math.tanh(X/7)))+ondule(X,v)-ondule(0,v); };
-const dome=(X,v)=>1-.30*ease(Math.abs(X)/(31*(1-.26*penche(v)*Math.tanh(X/6))))+.022*Math.sin(X*.31+v.ph[1])*Math.min(1,Math.abs(X)/8);      // sa ligne de crête : un dos rond, jamais tout à fait pareil des deux côtés
+const heurePic=(X,v)=>{ const D=v.sp.dir, w=v.taille>1.15?11:9.5; if(D){ X*=D; if(X<0) return -(Math.sqrt(X*X+16)-4)/10.5+ondule(X,v)-ondule(0,v); } return (Math.sqrt(X*X+w*w)-w)/(9.2*(1+.13*penche(v)*Math.tanh(X/7)))+ondule(X,v)-ondule(0,v); };
+const dome=(X,v)=>{ const D=v.sp.dir, [p,l]=SPOTS[spot].dos; if(D) X*=D; return 1-(D&&X<0?.30*ease(-X/30):p*ease(Math.abs(X)/(l*(1-.26*penche(v)*Math.tanh(X/6)))))+.022*Math.sin(X*.31+v.ph[1])*Math.min(1,Math.abs(X)/8); };      // sa ligne de crête : un dos rond, jamais tout à fait pareil des deux côtés
 /* quand il décolle, l'image monte avec lui : tout ce qui vole déjà descend d'autant à l'écran */
-let EVf=0; function regarde(dt){ const R=S.ride, but=S.phase==='vague'?(clamp(R.y-1.02,0,.6)*.66+clamp(R.y-1.62,0,1.2)*1.04)*HAUTEUR*VEX*10.3*H/195:0, a=EV; EVf+=(but-EVf)*(1-Math.exp(-dt*(but>EVf?12:6))); EV=Math.round(EVf); const q=EV-a; if(q){ for(const l of [gerbes,arcs,parts,volants,eclats]) for(const o of l) o.y+=q; for(const m of R.v.mou) if(m.chute) m.chute.Y+=q; } }
+let EVf=0; function regarde(dt){ const R=S.ride, but=S.phase==='vague'?(clamp(R.y-1.02,0,.6)*.66+clamp(R.y-1.62,0,1.2)*1.04)*HAUTEUR*VEX*10.3*ZO*(1+.7*Math.max(0,.9-ZO))*H/195*lis(R.v.h,R.D-R.u):0, a=EV; EVf+=(but-EVf)*(1-Math.exp(-dt*(but>EVf?12:6))); EV=Math.round(EVf); const q=EV-a; if(q){ for(const l of [gerbes,arcs,parts,volants,eclats]) for(const o of l) o.y+=q; for(const m of R.v.mou) if(m.chute) m.chute.Y+=q; } }
 /* au départ il est au milieu de l'écran, comme sur l'accueil ; l'image glisse vers sa place en deux secondes, sans coupure */
 const depart=R=>R.te<1.9?1-ease(R.te/1.9):0;
 const camera=dt=>{ const R=S.ride; if(!R) return; const but=R.D-clamp(R.u,1.5,26)+(S.phase==='vague'?(R.vp-21)/6-6.2*ease((-R.u-2)/10):0), c=but+W*(.5-ANCRE)/SC; if(R.cam===undefined){ R.cx0=R.D-R.u; R.cam=c-R.vp/6; R.ecart=R.cx0-R.cam; } else R.cam+=(c-R.cam)*(1-Math.exp(-dt*6)); Cx=R.cam+R.ecart*depart(R); };
 /* une onde au large est basse ; elle se dresse en touchant le sable */
 const leve=()=>{ const t=S.ride.t; return t<0?lerp(LEV0,1,ease((t+SIM.APPROCHE)/(SIM.APPROCHE-.25))):1; };
-const xDe=d=>W/2+(d-Cx)*SC, yDe=(d,q)=>YB-q*HAUTEUR*VEX*SC*lis(S.ride.v.h,d)*leve();
+const epaule=x=>{ const [a,l,m]=SPOTS[spot].fuite; return 1-(1-m)*ease((x-a)/l); };      // la crête, x mètres devant l'endroit où ça casse
+const hDe=d=>lis(S.ride.v.h,d)*leve()*epaule(d-S.ride.D);
+const xDe=d=>W/2+(d-Cx)*SC, yDe=(d,q)=>YB-q*HAUTEUR*VEX*SC*hDe(d);
 function put(i,l,m){ L[i]=l; M[i]=m; }
 
 function fond(accueil){                                                      // accueil : on est au large, le soleil est au milieu
-  const R=S.ride, k=H/195, {sens}=VU, dcx=accueil?0:Cx-R.cx0, g0=accueil?1:depart(R), sx0=W*.76-dcx*.03, [SH,SR,SA,SE]=AM.soleil, sx=lerp(sx0,SH>30?W*.715:W/2,g0), [C0,C1,C2]=AM.ciel, [N1,N2]=AM.nuage, foudre=eclair.t<.34?(eclair.t<.07||eclair.t>.13?.30:.10)*(1-eclair.t/.34):0, sy=Yh-SH*k, sr=SR*k, pan=dcx*SC, z0=YB-Yh, zm=accueil?accueil.zm:1; const sable=accueil?0:ease((R.t-R.v.clos-.2)/3.2), flux=Math.sin(T*1.15)*2.6*k+Math.sin(T*.7+1)*1.4*k+(accueil?0:VU.eau), glisse=Math.round(pan*1.35), ys=H*(1.03-.205*sable);      // flux : l'eau qui monte et qui descend dans les galets
+  const R=S.ride, k=H/195, {sens}=VU, dcx=accueil?0:Cx-R.cx0, g0=accueil?1:depart(R), sx0=W*.76-dcx*.03, [SH,SR,SA,SE]=AM.soleil, sx=lerp(sx0,SH>30?W*.715:W/2,g0), [C0,C1,C2]=AM.ciel, [N1,N2]=AM.nuage, foudre=eclair.t<.34?(eclair.t<.07||eclair.t>.13?.30:.10)*(1-eclair.t/.34):0, sy=Yh-SH*k, sr=SR*k, pan=dcx*SC, z0=YB-Yh, zm=accueil?accueil.zm:ZO; const sable=accueil?0:ease((R.t-R.v.clos-.2)/3.2), flux=Math.sin(T*1.15)*2.6*k+Math.sin(T*.7+1)*1.4*k+(accueil?0:VU.eau), glisse=Math.round(pan*1.35), ys=H*(1.03-.205*sable);      // flux : l'eau qui monte et qui descend dans les galets
   for(let y=0;y<H;y++){ const o=y*W, cache=accueil?()=>false:C=>C.age<=.5&&y>=C.top+3&&y<YB;   // ce que la vague cache n'est pas dessiné
     if(y<Yh){ const g=y/Yh, gp=Math.pow(g,C2), dy2=(y-sy)*(y-sy);
       for(let x=0;x<W;x++){ if(cache(COL[x])) continue; const dx=x-sx,d2=dx*dx+dy2, n=br((W/2+(x-W/2+dcx*.17)*sens)*.30+T*.25+40,y*1.7), bande=n>N2?(n-N2)*N1:0;
         if(d2<sr*sr) put(o+x,AM.cratere?.98-.09*(y-sy)/sr-(br((x-sx)*4.2/k+30,(y-sy)*4.2/k+9)>.56?.22:0):1-(y-sy+sr)/(2*sr)*.85,SOLEIL); else put(o+x,C0+C1*gp+bande*g+(d2<sr*sr*20?SA*(1-Math.sqrt(d2)/(sr*4.5)):0)+foudre*(.5+n),CIEL); }
       continue; }
     const p=(y-Yh)/z0, zo=p<1?.30+.70*p:1+.42*(p-1), za=60/(p+.10), t=T*1.1;
-    for(let x=0;x<W;x++){ if(y<YB&&cache(COL[x])) continue; const xw=((x-W/2)/zo/zm+pan)*sens, X=xw*.46, i=o+x;
+    for(let x=0;x<W;x++){ if(y<YB&&cache(COL[x])) continue; const xw=((x-W/2)/zo/zm+pan/zm)*sens, X=xw*.46, i=o+x;
       if(sable>0&&y>ys-9*k){ const X2=((x+glisse)%PLW+PLW)%PLW, bord=ys+(br(X2*.33+7,3)-.5)*9*k, z=y-bord, eau=z-(3.5*k+flux+(br(X2*.7+T*.8,40)-.5)*7*k);      // bord : où commencent les pierres ; eau : jusqu'où la mer lèche
         if(z>0){ const c=PLAGE[Math.min(PLH-1,(z/k*1.02)|0)*PLW+X2];
           if(eau<0){ if(eau>-2.2*k&&fi(X2*2.1+T*3,y*2.3)>.26){ put(i,.80+.2*fi(X2*3,y*3),ECUME); continue; } if(fi(X2*1.7-T*2,y*1.9+T)>.80){ put(i,.62,ECUME); continue; } buf[i]=melange(c,AM.eau[0],.46); M[i]=BRUT; continue; }      // sous un doigt d'eau
@@ -179,8 +184,8 @@ const tex=(t,u,v)=>t[((v*TM&255)<<8)+(u*TM&255)], tete=d=>Math.max(TETE[(d*TM+T*
 const COL=[];
 const VENTRE=Float32Array.from({length:258},(_,i)=>Math.sin(Math.PI*Math.pow(Math.min(1,i/256),.8)));      // le creux de la face, de bas en haut
 function colonnes(){
-  const {v,t,lv,pic,suivie,sens,m:pris}=VU, R=S.ride, debut=!pic&&R.te<1.1?1-ease(R.te/1.1):0, h0=pic?grandeur(v)*.88*lerp(PETITE,1,pris):0, cote=pic?3.6*Math.sin(v.ph[1]*2.3)*(1-pris):0;      // cote : le sommet du pic n'est jamais pile au milieu de l'image
-  for(let x=0;x<W;x++){ const C=COL[x]||(COL[x]={}), dx=(x-W/2)/SC, X=pic?dx*sens-cote:0, ad=pic?0:Math.max(0,dx+Cx), cc=pic?1:lis(v.c,ad), hh=pic?h0*lerp(dome(X,v),1,pris):lis(v.h,ad), s=pic?(v.bombe?.72:.5):lis(v.x,ad), tf=tChute(cc,hh), tc=pic?tFerme(cc,hh,1,s):SIM.vie(v,dx+Cx,cc,hh,s);
+  const {v,t,lv,pic,suivie,sens,m:pris}=VU, R=S.ride, debut=!pic&&R.te<1.1?1-ease(R.te/1.1):0, h0=pic?grandeur(v)*v.base*lerp(PETITE,1,pris):0, cote=pic?3.6*Math.sin(v.ph[1]*2.3)*(1-pris):0;      // cote : le sommet du pic n'est jamais pile au milieu de l'image
+  for(let x=0;x<W;x++){ const C=COL[x]||(COL[x]={}), dx=(x-W/2)/SC, X=pic?dx*sens-cote:0, ad=pic?0:Math.max(0,dx+Cx), cc=pic?lerp(1,lis(v.c,0),pris*.999):lis(v.c,ad), hh=pic?h0*lerp(dome(X,v),epaule(dx+1.8),pris):lis(v.h,ad)*epaule(dx+Cx-R.D), s=pic?lis(v.x,8):lis(v.x,ad), tf=tChute(cc,hh), tc=pic?tFerme(cc,hh,1,s):SIM.vie(v,dx+Cx,cc,hh,s);
     let a=pic?t-heurePic(X,v):R.t-SIM.heure(v,dx+Cx); if(debut) a=lerp(a,R.t-heurePic((dx+Cx-R.D+R.u)*sens,v),debut);      // les premiers instants, c'est encore le pic qu'on vient de quitter
     const d=pic?dx*(suivie?1:sens)+N0(v):dx+Cx;
     const nu=(.72*br(d*7.5,T*3.5)+.28*fi(d*8,T*5))-.5, age=a-tc, dresse=ease(1+a/2.3), kf=clamp(a/tf,0,1), j=jet(s), ep=epais(s);
@@ -229,7 +234,7 @@ function depose(i,o,u,w,x,y){
   else if(o<1.2&&b<.6){ M[i]=NAPPE; L[i]=.66; } }
 /* sur l'accueil : chaque ligne de l'image est un endroit de la mer, on sait quand chaque vague y est passée, donc depuis combien de temps l'écume y est */
 function traine(V,y0,yc,SC0){
-  const D=yc-y0; for(const {v,q} of V){ if(q<JETTE+.3) continue; if(!v.casse){ v.casse=new Float32Array(281); const h=v.taille*.88*PETITE; for(let i=0;i<281;i++){ const X=(i-140)*.5; v.casse[i]=heurePic(X,v)+tChute(1,h*dome(X,v)); } }
+  const D=yc-y0; for(const {v,q} of V){ if(q<JETTE+.3) continue; if(!v.casse){ v.casse=new Float32Array(281); const h=v.taille*v.base*PETITE; for(let i=0;i<281;i++){ const X=(i-140)*.5; v.casse[i]=heurePic(X,v)+tChute(1,h*dome(X,v)); } }
     const cote=3.6*Math.sin(v.ph[1]*2.3); for(let y=Math.max(0,Math.ceil(y0+D));y<H;y++){ const e=(y-y0)/D, qy=(-.085+Math.sqrt(.007225+.0044*(1-1/e)))/.0022, o=q-qy; if(o<.04) break; if(o>7) continue; const t=(qy-JETTE)*LENT, la=(q-JETTE)*LENT-.30, w=11*Math.log(e)+v.ph[0]*3, pas=1/(SC0*e);
       for(let x=0,dx=-W/2*pas;x<W;x++,dx+=pas){ const X=dx*VU.sens-cote, n=v.casse[clamp((X*2+140.5)|0,0,280)]; if(la<n||t-n<.5*br(dx*2.2,w)-.55) continue; depose(y*W+x,o,dx*.72,w,x,y); } } } }
 /* pendant la vague : derrière la mousse, vers le large, entre son sommet et l'horizon */
@@ -428,23 +433,23 @@ function mouette(X,Y,t,ph,rot,sonne){ vider(); const c=Math.cos(rot),n=Math.sin(
   poly(P([[-.40,-.12],[.05,-.24],[.48,-.10],[.62,.04],[.36,.20],[-.20,.22],[-.42,.06]]),1,PLUME,.45); poly(P([[-.30,-.34],[-.58,-.36],[-.70,-.20],[-.62,-.04],[-.36,-.02],[-.20,-.16]]),1.05,PLUME,.7);
   poly(P([[-.68,-.24],[-.98,-.14],[-.66,-.08]]),.8,BEC,.4); const e=P([[-.54,-.23]])[0], i=(e[1]|0)*GW+(e[0]|0); gl[i]=0; gm[i]=NOIR; coller(X,Y,{}); }
 function mouettes(dt,R){ const k=H/195;
-  for(const m of R.v.mou){ const u=SIM.mouette(m,R.t); if(!m.pris){ if(u<-44||u>30||R.t<.2) continue; mouette(xDe(R.D-u),yDe(R.D-R.u,.05+.86*(m.y+.05*Math.sin(3*R.t+m.ph)))-3*k,12.5*k,T*8+m.ph,.08*Math.sin(T*2+m.ph)); }
-    else { const a=R.t-m.pris; if(a<1.6){ if(!m.chute) m.chute={X:xDe(R.D-u),Y:yDe(R.D-R.u,.05+.86*m.y)}; mouette(m.chute.X+70*k*a,m.chute.Y-95*k*a+210*k*a*a,12.5*k,0,a*11,1); } } }
+  for(const m of R.v.mou){ const u=SIM.mouette(m,R.t); if(!m.pris){ if(u<-44/ZO||u>30/ZO||R.t<.2) continue; mouette(xDe(R.D-u),yDe(R.D-R.u,.05+.86*(m.y+.05*Math.sin(3*R.t+m.ph)))-3*k,12.5*k*Math.pow(ZO,.6),T*8+m.ph,.08*Math.sin(T*2+m.ph)); }
+    else { const a=R.t-m.pris; if(a<1.6){ if(!m.chute) m.chute={X:xDe(R.D-u),Y:yDe(R.D-R.u,.05+.86*m.y)}; mouette(m.chute.X+70*k*a,m.chute.Y-95*k*a+210*k*a*a,12.5*k*Math.pow(ZO,.6),0,a*11,1); } } }
   eclats=eclats.filter(e=>(e.t+=dt)<e.v); for(const e of eclats){ e.vy+=(e.p?70:0)*dt; e.x+=e.vx*dt; e.y+=e.vy*dt; const x=Math.round(e.x),y=Math.round(e.y), q=e.p?[[0,0],[1,0],[2,e.t*9&1],[-1,0]]:[[0,0],[1,0],[-1,0],[0,1],[0,-1],...(e.t<.25?[[2,0],[-2,0],[0,2],[0,-2]]:[])]; for(const [a,b] of q){ const X=x+a,Y=y+b; if(X>=0&&X<W&&Y>=0&&Y<H) put(Y*W+X,e.p?.9:.7,e.p?PLUME:OR); } } }
 
 /* ---------- la scène au ras de l'eau ---------- */
 let trace=[], perte=null;
 function sillage(R,d,dt){                                                    // le bout de l'aile raye la face, l'eau emporte la ligne vers le haut
-  if(S.phase==='vague'&&R.entre&&!R.flot&&!(R.fig&&(R.fig.tl?R.fig.t>.12&&!R.fig.recu:R.fig.n==='cut'?R.fig.t<3.1:rond360(R.fig)?R.fig.t<.98:R.fig.t>.16&&R.fig.t<.56))) trace.push(R.po?{d:d-.92*27*H/195*Math.cos(R.po.rot)/SC,q:.05+.86*R.y-27*H/195*(.13-.92*Math.sin(R.po.rot))/(HAUTEUR*VEX*SC*lis(R.v.h,d)*leve()),t:0,b:1+R.po.appui*2+Math.min(1.2,R.el*.3)+1.8*R.frein}:{d:d-.9,q:.05+.86*R.y-.06,t:0}); for(const p of trace) p.t+=dt; while(trace.length&&trace[0].t>1.1) trace.shift();
+  if(S.phase==='vague'&&R.entre&&!R.flot&&!(R.fig&&(R.fig.tl?R.fig.t>.12&&!R.fig.recu:R.fig.n==='cut'?R.fig.t<3.1:rond360(R.fig)?R.fig.t<.98:R.fig.t>.16&&R.fig.t<.56))) trace.push(R.po?{d:d-.92*27*ZO*H/195*Math.cos(R.po.rot)/SC,q:.05+.86*R.y-27*ZO*H/195*(.13-.92*Math.sin(R.po.rot))/(HAUTEUR*VEX*SC*hDe(d)),t:0,b:1+R.po.appui*2+Math.min(1.2,R.el*.3)+1.8*R.frein}:{d:d-.9,q:.05+.86*R.y-.06,t:0}); for(const p of trace) p.t+=dt; while(trace.length&&trace[0].t>1.1) trace.shift();
   for(let i=1;i<trace.length;i++){ const A=trace[i-1],B=trace[i],xa=xDe(A.d),xb=xDe(B.d); if(xb<0||xb-xa>16||xb<=xa) continue; const f=1-A.t/1.1;
     for(let x=Math.max(0,Math.round(xa));x<Math.min(W,Math.round(xb));x++){ const k=(x-xa)/(xb-xa), y=Math.round(yDe(A.d,lerp(A.q,B.q,k)+.07*A.t)), e=y*W+x; if(y<1||y>=YB) continue; if(M[e]===MER){ L[e]+=.42*f*f; if(f>.55) L[e+W]+=.16*f;
         if(A.b&&A.t<.42){ const g=1-A.t/.42, ep=Math.round((1+1.6*g)*A.b); for(let z=0;z<ep;z++){ const i2=e+z*W; if(y+z<YB&&BAYER[((y+z)&3)*4+(x&3)]<g*1.25-z*.12) put(i2,.72+.28*g,ECUME); } } } } }
 }
 function ombre(X,Y,t,g){ for(let x=-Math.round(t*1.1);x<t*1.1;x++) for(let q=-5;q<6;q++){ const xx=Math.round(X+x),yy=Math.round(Y+t*.15+q),e=yy*W+xx, f=1-Math.hypot(x/(t*1.1),q/6); if(f>0&&xx>=0&&xx<W&&yy>=0&&yy<H&&M[e]!==BRUT&&BAYER[(yy&3)*4+(xx&3)]<f*1.8*g){ M[e]=MER; L[e]=.20; } } }
 function vagueScene(dt){
-  const R=S.ride; regarde(dt); poser(); camera(dt); VU.v=R.v; VU.t=R.t; VU.lv=leve(); VU.pic=false; VU.ech=VU.voile=1; VU.sens=miroir()?-1:1;
+  const R=S.ride; regarde(dt); poser(); camera(dt); VU.v=R.v; VU.t=R.t; VU.lv=leve(); VU.pic=false; VU.ech=ZO; VU.voile=1; VU.sens=miroir()?-1:1;
   const YB0=YB, SC0=SC; VU.fin=S.phase==='fin'&&S.issue!=='fini'?0:Math.max(0,R.t-R.v.clos-.55); const av=1+.84*ease(VU.fin/5.1)-.22*ease((VU.fin-5.0)/2.2), YF1=Yh+(YB0-Yh)*av, YB1=Math.round(YF1), SC1=SC0*av; YB=YB1; YF=YF1; SC=SC1; colonnes(); { const bas=H*(1.03-.205*ease((R.t-R.v.clos-.2)/3.2)), e=VU.fin>0?Math.max(0,YB1+3*H/195-bas-3.5*H/195)*(1-ease((VU.fin-5.6)/2.4)):0; R.lave=Math.max((R.lave||0)-dt*5*H/195,e); VU.eau=e; VU.lave=R.lave-e; } YB=YF=YB0; SC=SC0; fond(); YB=YB1; YF=YF1; SC=SC1; traineJeu(YB0,SC0); face(); raccord(); sillage(R,R.D-R.u,dt);
-  const d=R.D-R.u, hp=HAUTEUR*VEX*SC*lis(R.v.h,d)*leve(), k=H/195, t=27*k*(1+(av-1)*.55), rnd=a=>(Math.random()-.5)*a, pluie=n=>Math.random()<dt*n; let X=W/2+(d-Cx)*SC0, Y=YB-(.05+.86*R.y)*hp+t*.10;
+  const d=R.D-R.u, hp=HAUTEUR*VEX*SC*hDe(d), k=H/195, t=27*k*ZO*(1+(av-1)*.55), rnd=a=>(Math.random()-.5)*a, pluie=n=>Math.random()<dt*n; let X=W/2+(d-Cx)*SC0, Y=YB-(.05+.86*R.y)*hp+t*.10;
   if(S.phase==='vague'){
     mouettes(dt,R); const fr=bord(R); if(R.choc>.02||R.noye>.3){ X+=rnd(5); Y+=rnd(4); }
     if(R.roule) Y=lerp(Y,YB+5*k-(R.y-.13)*hp*.8,ease(R.roule/.7));                                                         // il file sur l'eau, juste devant la mousse
@@ -469,7 +474,7 @@ function vagueScene(dt){
       if(a>=1.65) crabe(W*.40+16,by+4+Math.sin(T*3.4+1)*1.2,t,{seul:'planche',rot:-.95+.06*Math.sin(T*2.6),phi:.9,coupe:Math.round(by+3)});
     } else {                                                                                                                 // la vague est finie : il file devant la mousse, il saute par-dessus juste avant qu'elle s'échoue, il retombe derrière, il s'assoit et il fête ça
       const q=clamp((a-.12)/.92,0,1), derriere=q>.52; if(!derriere) rideau();
-      const y0=YB+5*k-(R.y-.13)*hp*.8, elan=ease(a/.12)*(1-ease((a-.12)/.10)), as=ease((a-1.35)/.6), P=POSES[as>.5?'assis':'plat'], t1=lerp(t,27*k,ease(q)), x1=lerp(X,W*.47,ease((a-.05)/1.25)), y1=lerp(y0,YB0+11*k,ease(q))+3*k*elan-52*k*4*q*(1-q)+(q>=1?Math.sin(T*2.3)*1.3*ease((a-1.04)/.5):0), vol=Math.sin(Math.PI*q), joie=as*ease((a-1.75)/.4)*(.5+.5*Math.cos(Math.min(6.283*2,(a%6)*2.6)));
+      const y0=YB+5*k-(R.y-.13)*hp*.8, elan=ease(a/.12)*(1-ease((a-.12)/.10)), as=ease((a-1.35)/.6), P=POSES[as>.5?'assis':'plat'], t1=lerp(t,27*k*Math.sqrt(ZO),ease(q)), x1=lerp(X,W*.47,ease((a-.05)/1.25)), y1=lerp(y0,YB0+11*k,ease(q))+3*k*elan-52*k*4*q*(1-q)+(q>=1?Math.sin(T*2.3)*1.3*ease((a-1.04)/.5):0), vol=Math.sin(Math.PI*q), joie=as*ease((a-1.75)/.4)*(.5+.5*Math.cos(Math.min(6.283*2,(a%6)*2.6)));
       if(q>0&&!R.sauta){ R.sauta=1; bruit(500,1900,.22,.22); for(let i=0;i<26;i++) goutte(X+rnd(t*1.8),YB+4*k,rnd(150),-50-Math.random()*130,.5+Math.random()*.3); }
       if(q>=1&&!R.pose){ R.pose=1; bruit(1500,260,.30,.35); for(let i=0;i<34;i++) goutte(x1+rnd(t1*2),y1+t1*.10,rnd(210),-40-Math.random()*120,.4+Math.random()*.35); }
       if(q<=0) for(let i=0;i<4;i++) if(pluie(40)) goutte(X+rnd(t*2.2),y0+t*.1,rnd(140),-30-Math.random()*110,.3+Math.random()*.35);
@@ -506,13 +511,13 @@ function fleche(X,Y,t,d){ vider(); const P=a=>a.map(([x,y])=>[GW/2+x*t*d,GH/2+y*
 function accueil(dt){
   const k=H/195, f=S.phase==='plonge'; let m=0, h=S.t, q=0; VU.sens=miroir()?-1:1;
   if(f){ const D=S.tEntree-S.tPlonge, a=S.tPlonge, b=S.choix.ta-SIM.APPROCHE; q=clamp((S.t-a)/D,0,1); const q2=q*q,q3=q2*q; h=(2*q3-3*q2+1)*a+(q3-2*q2+q)*D+(3*q2-2*q3)*b+(q3-q2)*D; m=ease(q*.98+.02*q); }      // le temps file jusqu'à elle, et reprend son cours juste quand elle arrive
-  const zm=Math.pow(LARGE,1-m), SC0=10.3*k*zm, y0=H*lerp(.40,.415,m), yc=H*lerp(.585,.685,m), fini=f&&q>=1; Yh=Math.round(y0); YF=yc; YB=Math.round(yc); SC=SC0; Cx=0;
+  const zm=Math.pow(LARGE,1-m)*lerp(Math.pow(ZO,.75),ZO,m), SC0=10.3*k*zm, y0=H*lerp(.40,.415,m), yc=H*lerp(.585,.685,m), fini=f&&q>=1; Yh=Math.round(y0); YF=yc; YB=Math.round(yc); SC=SC0; Cx=0;
   const V=S.vagues.map(v=>({v,q:h-v.ta+SIM.APPROCHE})).filter(o=>o.q>-34&&o.q<11).sort((a,b)=>a.q-b.q);
   fond({zm}); traine(V,y0,yc,SC0);
   const vague=o=>{ const e=loin(o.q); VU.v=o.v;  VU.pic=true; VU.ech=zm*e; VU.suivie=f&&o.v===S.choix; VU.m=VU.suivie?m:0; VU.t=lerp((o.q-JETTE)*LENT,o.q-SIM.APPROCHE,VU.m); VU.lv=lerp(gonfle(o.q),dressee(o.q),VU.m); VU.voile=lerp(ease((e-.10)/.62),VU.suivie?1:0,m); YF=y0+(yc-y0)*e; YB=Math.round(YF); SC=SC0*e; if(YB-Yh<4||YB>H*1.6) return; colonnes(); face(); raccord(); if(VU.t>-1.2) rideau(); };
   for(const o of V) if(o.q<=0||f&&o.v===S.choix) vague(o);
   /* le crabe : la vague le soulève en passant */
-  YF=yc; YB=Math.round(yc); SC=SC0; const t=27*k*zm, P=POSES; let haut=0; for(const o of V) haut=Math.max(haut,(.05+.86*1.05)*HAUTEUR*VEX*SC0*grandeur(o.v)*.88*lerp(PETITE,1,f&&o.v===S.choix?m:0)*lerp(gonfle(Math.min(0,o.q)),dressee(Math.min(0,o.q)),f&&o.v===S.choix?m:0)*Math.exp(-Math.pow(o.q/(o.q<0?1.05:.55),2)));
+  YF=yc; YB=Math.round(yc); SC=SC0; const t=27*k*zm, P=POSES; let haut=0; for(const o of V) haut=Math.max(haut,(.05+.86*1.05)*HAUTEUR*VEX*SC0*grandeur(o.v)*o.v.base*lerp(PETITE,1,f&&o.v===S.choix?m:0)*lerp(gonfle(Math.min(0,o.q)),dressee(Math.min(0,o.q)),f&&o.v===S.choix?m:0)*Math.exp(-Math.pow(o.q/(o.q<0?1.05:.55),2)));
   if(!poseA) poseA={...P.assis,av:[...P.assis.av],ar:[...P.assis.ar],rot:0,peur:0,tour:0}; const o=poseA, c=f?ease((q-.12)/.34):0, tq=T*17, se=Math.max(0,Math.sin(T*.55))**6, w=1-Math.exp(-dt*12);      // se : de temps en temps il lève la pince
   const B={phi:lerp(P.assis.phi,P.rame.phi,c),acc:lerp(P.assis.acc,P.rame.acc,c),lean:lerp(.05*Math.sin(T*.9),P.rame.lean,c),ang:lerp(P.assis.ang,P.rame.ang,c),ouv:lerp(P.assis.ouv*(.25+.6*se*Math.abs(Math.sin(T*8))),P.rame.ouv,c),rot:lerp(.05*Math.sin(T*1.6)-.03*haut/k*.2,-.10,c)};
   for(const n in B) o[n]+=(B[n]-o[n])*w; const mel=(a,b)=>a.map((v,i)=>v+(b[i]-v)*w); o.av=mel(o.av,[lerp(P.assis.av[0]+.03*se,.48+.12*Math.sin(tq),c),lerp(P.assis.av[1]+.12-.16*se,.05+.13*Math.cos(tq),c)]); o.ar=mel(o.ar,[lerp(P.assis.ar[0],-.44+.12*Math.sin(tq+3.1),c),lerp(P.assis.ar[1]+.14,.05+.13*Math.cos(tq+3.1),c)]);
@@ -523,7 +528,7 @@ function accueil(dt){
   for(const o of V) if(o.q>0&&!(f&&o.v===S.choix)) vague(o);
   YF=yc; YB=Math.round(yc); SC=SC0; VU.sens=miroir()?-1:1; Cx=0; gouttes(dt);
   if(!f){ for(let i=0;i<2;i++){ const u=(T*(7+3*i)+i*170+60)%(W+120)-60; mouette(W-u,H*(.13+.10*i)+3*k*Math.sin(T*.8+i),7.5*k,T*6.5+i*2,.05*Math.sin(T+i)); }
-    for(const d of [-1,1]) fleche(W/2+d*(W*.375+3*k*Math.max(0,Math.sin(T*3.2))),H*.525,8.5*k,d); }
+    for(const d of [-1,1]) if(!SIM.SPOTS[spot].dir||SIM.SPOTS[spot].dir===d) fleche(W/2+d*(W*.375+3*k*Math.max(0,Math.sin(T*3.2))),H*.525,8.5*k,d); }
 }
 
 /* ---------- une image ---------- */
@@ -571,7 +576,7 @@ function lire(){
     else if(e.n==='rebond'){ const X=xDe(e.d),Y=yDe(e.d,.93); secousse=T; tremble(Math.round(18+30*e.f)); bruit(3200,420,.42,.40+.35*e.f); bruit(260,70,.22,.5*e.f); for(let i=0;i<44;i++) goutte(X-8+(Math.random()-.5)*40,Y+(Math.random()-.5)*8,(Math.random()-.6)*200,-50-Math.random()*170,.35+Math.random()*.5); }
     else if(e.n==='flot') bruit(2600,1500,1.2,.28);
     else if(e.n==='quitte'){ const X=xDe(e.d),Y=yDe(e.d,.95); bruit(1800,300,.4,.4); for(let i=0;i<34;i++) goutte(X+(Math.random()-.5)*54,Y,(Math.random()-.5)*110,-20-Math.random()*70,.35+Math.random()*.3); }
-    else if(e.n==='snap'||e.n==='air'||e.n==='oop'){ const pl=e.cr>.72&&!e.demi; tremble(e.final?[35,40,70]:e.f*.5+(e.P||0)*.8>.55?Math.round(12+44*Math.min(1,e.f*.4+(e.P||0)*.7)):0); if(e.final){ dire(e.n==='oop'?'alley-oop final !':e.n==='air'?'air final !':'coup final !',2); e.f=Math.min(1.35,e.f+.45); } else if(e.n!=='snap') dire((e.demi?'roundhouse + ':'')+(e.n==='oop'?'alley-oop':'air 360')+(pl?' en pleine lèvre !':' !'),e.demi?1.8:1.3); else if(e.bt>.5) dire('bottom turn + snap'+(pl?' en pleine lèvre !':' !'),1.5); else if(pl) dire('snap en pleine lèvre !',1.3); if(!e.final&&!e.demi) e.f=Math.min(1.35,.45*e.f+.45*(e.bt||0)+.50*(e.cr||0)); const R=S.ride, hp=HAUTEUR*VEX*SC*lis(R.v.h,e.d)*leve(), Y=e.ecume?YB-.35*hp:YB-.93*hp; secousse=T; bruit(3200,420,.42,.40+.35*e.f); bruit(260,70,.22,.5*e.f);
+    else if(e.n==='snap'||e.n==='air'||e.n==='oop'){ const pl=e.cr>.72&&!e.demi; tremble(e.final?[35,40,70]:e.f*.5+(e.P||0)*.8>.55?Math.round(12+44*Math.min(1,e.f*.4+(e.P||0)*.7)):0); if(e.final){ dire(e.n==='oop'?'alley-oop final !':e.n==='air'?'air final !':'coup final !',2); e.f=Math.min(1.35,e.f+.45); } else if(e.n!=='snap') dire((e.demi?'roundhouse + ':'')+(e.n==='oop'?'alley-oop':'air 360')+(pl?' en pleine lèvre !':' !'),e.demi?1.8:1.3); else if(e.bt>.5) dire('bottom turn + snap'+(pl?' en pleine lèvre !':' !'),1.5); else if(pl) dire('snap en pleine lèvre !',1.3); if(!e.final&&!e.demi) e.f=Math.min(1.35,.45*e.f+.45*(e.bt||0)+.50*(e.cr||0)); const R=S.ride, hp=HAUTEUR*VEX*SC*hDe(e.d), Y=e.ecume?YB-.35*hp:YB-.93*hp; secousse=T; bruit(3200,420,.42,.40+.35*e.f); bruit(260,70,.22,.5*e.f);
       for(let i=0;i<40+70*e.f;i++){ const an=.75+Math.random()*1.65, v=(70+Math.pow(Math.random(),.6)*210)*(.55+.5*e.f); if(parts.length<520) parts.push({w:e.d+(Math.random()-.5)*2.2,y:Y+(Math.random()-.5)*5,vx:Math.cos(an)*v+40,vy:-Math.sin(an)*v,v:.55+Math.random()*.65,g:290}); } }
     else if(e.n==='sortie'&&(e.b<12||!e.p)) continue;                                  // un frôlement n'est pas une sortie de tube
     else if(e.n==='sortie'||e.n==='crache'){ if(e.n==='sortie') sortieT=T; bruit(500,3800,.9,.5); const R=S.ride; for(let i=0;i<80;i++){ const d=Math.max(0,R.D+1-(Math.random()+Math.random()+Math.random())*2.2); goutte(xDe(d),yDe(d,.38+(Math.random()+Math.random()-1)*.26),40+Math.random()*Math.random()*260,-10+(Math.random()-.5)*50,.4+Math.random()*.5,60); } }
@@ -627,7 +632,7 @@ let auLever=false;
 addEventListener('pointerup',e=>{ if(!auLever||e.pointerType!=='touch') return; auLever=false; const d=document,R=d.documentElement,o=screen.orientation; if(!d.fullscreenEnabled||d.fullscreenElement||!R.requestFullscreen||!o||!o.lock) return;
   try{ R.requestFullscreen({navigationUI:'hide'}).then(()=>o.lock('landscape')).catch(()=>{}); }catch(x){} });
 document.addEventListener('fullscreenchange',()=>{ for(const t of [120,500,1200]) setTimeout(()=>{ if(!$('demande').hidden) return; const w=boite.style.width,h=boite.style.height,q=tourne; cadre(); if(w!==boite.style.width||h!==boite.style.height||q!==tourne){ taille(); placer(); } },t); });      // la taille annoncée pendant la bascule n'est pas toujours la bonne
-function partir(c){ if(S.choisir(c)){ dire(''); accueilTxt(false); bruit(300,1400,1.1,.35); embarque(c); } }      // c : 0 vers la droite de l'écran, 1 vers la gauche
+function partir(c){ if(S.choisir(c)){ c=S.cote; dire(''); accueilTxt(false); bruit(300,1400,1.1,.35); embarque(c); } }      // c : 0 vers la droite de l'écran, 1 vers la gauche
 function choisit(i){ if(i===spot||bal||S.phase!=='attente') return; prochain=i; bal={t:0}; bruit(700,2600,.5,.35); spotsBar(i); }
 const spotsBar=i=>{ const N=mesNotes(); $('spots').innerHTML=SPOTS.map((q,j)=>'<button type="button" class="sp'+(j===i?' on':'')+'" data-i="'+j+'"'+(j===i?' aria-current="true"':'')+'>'+esc(q.nom)+'<small>'+(N[j].length?nt(somme(N[j])):'–')+'</small></button>').join(''); };
 $('spots').onclick=e=>{ const b=e.target.closest('.sp'); if(b) choisit(+b.dataset.i); };
@@ -653,7 +658,7 @@ function embarque(cote,chauffe){                                                
 }
 function jalon(){                                                             // les gestes passés partent, ils ne changeront plus ; les mouettes suivantes arrivent
   const l=ENL, k=l.k++, g=l.S.trace.slice(l.deb); l.deb=l.S.trace.length;
-  l.file=l.file.then(()=>l.libre?null:insiste({action:'jalon',id:l.id,k,g})).then(r=>{ if(l.libre) return; if(!r||!r.ok){ l.libre=r&&(r.e==='temps'||r.e==='finie')?'retard':'reseau'; return; } r.m.forEach((m,i)=>{ const u=(l.S.ride.t-m[0]/1000)*m[2]/1000; if(u<-45||u<0&&xDe(l.S.ride.D-u)>W+14) l.S.mouette(r.de+i,m); }); }); }
+  l.file=l.file.then(()=>l.libre?null:insiste({action:'jalon',id:l.id,k,g})).then(r=>{ if(l.libre) return; if(!r||!r.ok){ l.libre=r&&(r.e==='temps'||r.e==='finie')?'retard':'reseau'; return; } r.m.forEach((m,i)=>{ const u=(l.S.ride.t-m[0]/1000)*m[2]/1000; if(u<-45/ZO||u<0&&xDe(l.S.ride.D-u)>W+14) l.S.mouette(r.de+i,m); }); }); }
 function arrivee(){
   const l=ENL; l.fini=true; if(l.libre) return; const tic=l.S.tic, g=l.S.trace.slice(l.deb);
   l.file=l.file.then(()=>l.libre?null:insiste({action:'arrivee',id:l.id,tic,g,doigt:l.doigt,mains:l.mains.slice(0,250).map(a=>a.slice(0,4)),name:nom})).then(r=>{ if(!l.libre){ if(!r) l.libre='reseau'; else if(r.e) l.libre=r.e==='temps'||r.e==='finie'?'retard':'refus'; else { l.r=r; recu(r); setTimeout(()=>api({action:'gestes',id:l.id,brut:l.brut.slice(0,22000)},15000),500); } } verdict(); if(l.r&&!l.r.nom&&l.r.statut!=='libre'&&l.r.score>0) setTimeout(function f(){ if(ENL!==l||S!==l.S||bal) return; if($('classement').hidden) demande(l); else setTimeout(f,400); },1500); }); }

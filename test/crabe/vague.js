@@ -40,15 +40,22 @@ const SIM = (() => {
   const LOG = x => { let n=0; while (x>1.5){ x/=2; n++; } while (x<.75){ x*=2; n--; } const z=(x-1)/(x+1), q=z*z; return n*LN2+2*z*(1+q*(1/3+q*(1/5+q*(1/7+q*(1/9+q*(1/11+q*(1/13+q*(1/15+q/17)))))))); };
   const POW = (x,p) => x>1e-300 ? EXP(p*LOG(x)) : 0;
   const DT = 1/120, CORPS = 1.6, APPROCHE = 1.8, DEBOUT = -.10, AMONT = 27, PERIODE = 9.5, ELAN = 1.5, PAS = .5, HAUTEUR = 2.6, POMPE = 5.4, SEUIL = .14, RAGE = 4, STALL = 176, LARGE = 15;
-  /* les cinq spots. taille : 1, c'est une fois et demie le crabe debout sur sa planche... une petite fait 0,8, une énorme 1,45. v : sa vitesse. clos : l'instant où tout ferme.
-     creux et jet : comment la vague change en avançant, [instant, valeur]. creux : de la section molle (0,25) à la section carrée (1). jet : 1, la lèvre retombe au pied et ça tube ; plus bas, elle s'émiette.
-     tient : combien de temps le tube reste ouvert. T, kt : la part des tubes dans la note, et à partir de combien de points elle en fait la moitié. F, kf : pareil pour les figures */
+  /* les cinq spots.
+     dir : 1, une gauche ; -1, une droite ; 0, un pic qui déroule des deux côtés. taille : 1, c'est une vague d'un mètre quatre-vingts ou deux ; haut : comment elle change en avançant, [instant, part de la taille].
+     v : sa vitesse. clos : l'instant où tout ferme. creux : de la section molle (0,25) à la section carrée (1). jet : 1, la lèvre retombe au pied et ça tube ; plus bas, elle s'émiette en haut de la face.
+     tient : combien de temps le tube reste ouvert. sec : ses sections, [longueur la plus courte, ce qui peut s'ajouter, à quel point elles se jettent d'un coup]. saut : la hauteur des airs par rapport à la vague.
+     T, kt : la part des tubes dans la note, et à partir de combien de points elle en fait la moitié. F, kf : pareil pour les figures */
   const SPOTS = [
-    { cle:'chicamoule', graine:41, taille:.80, v:15.6, clos:49, tient:.95, mou:10, T:0.6, kt:2300, F:1, kf:6000, creux:[[0,.30],[14,.34],[20,.52],[25,.32],[40,.36],[45,.58],[60,.5]], jet:[[0,.80],[16,.80],[20,1],[25,.80],[41,.80],[45,1],[60,1]] },
-    { cle:'jfraie', graine:7, taille:1.02, v:18.6, clos:40, tient:1.05, mou:8, T:0.92, kt:6800, F:1, kf:8500, creux:[[0,.35],[7,.40],[10,.72],[15,.70],[18,.36],[26,.36],[29,.74],[34,.72],[37,.45],[60,.5]], jet:[[0,.92],[8,.95],[10,1],[60,1]] },
-    { cle:'padam', graine:23, taille:.94, v:17.6, clos:29, tient:1.35, mou:5, T:1, kt:3900, F:0.9, kf:4600, creux:[[0,.62],[5,.80],[20,.86],[25,.60],[60,.6]], jet:[[0,1],[60,1]] },
-    { cle:'pipelette', graine:12, taille:1.24, v:20.2, clos:23, tient:1.50, mou:4, T:1, kt:8200, F:0.92, kf:8000, creux:[[0,.74],[4,.92],[13,.92],[17,.50],[60,.5]], jet:[[0,1],[60,1]] },
-    { cle:'nazarete', graine:88, taille:1.45, v:22.0, clos:33, tient:1.30, mou:6, T:0.95, kt:22000, F:1, kf:20000, creux:[[0,.42],[8,.50],[12,.78],[17,.74],[21,.46],[28,.62],[60,.6]], jet:[[0,1],[60,1]] }
+    /* une petite gauche qui n'en finit pas : elle s'émiette, elle attend, avec deux petites sections qui creusent un peu */
+    { cle:'chicamoule', dir:1, graine:41, taille:.76, haut:[[0,.94],[30,.98],[60,.90]], v:14.6, clos:56, tient:[[0,.9],[60,.9]], mou:11, saut:1.12, sec:[26,20,.20], T:.45, kt:1600, F:1, kf:5800, creux:[[0,.24],[19,.26],[22,.50],[26,.26],[41,.28],[44,.54],[48,.30],[60,.3]], jet:[[0,.55],[18,.55],[22,.95],[27,.55],[40,.55],[44,1],[49,.6],[60,.8]] },
+    /* une longue droite, un mur qui file à perte de vue, coupé de sections qui se jettent d'un coup */
+    { cle:'jfraie', dir:-1, graine:7, taille:1.26, haut:[[0,.92],[12,1.0],[34,1.04],[50,.96]], v:20.4, clos:47, tient:[[0,1.0],[14,1.0],[17,1.25],[23,1.2],[26,1.0],[35,1.0],[38,1.3],[60,1.2]], mou:9, saut:.95, sec:[34,16,.42], T:.95, kt:21000, F:1, kf:24000, creux:[[0,.36],[13,.42],[16,.78],[22,.76],[26,.38],[35,.42],[38,.84],[44,.80],[60,.5]], jet:[[0,.90],[12,.92],[15,1],[60,1]] },
+    /* une gauche qui part à 70 % et qui grossit tout du long : le plus gros tube est au bout */
+    { cle:'padam', dir:1, graine:23, taille:1.34, haut:[[0,.66],[8,.70],[16,.80],[24,.98],[29,1.04],[60,1]], v:17.8, clos:31, tient:[[0,.95],[12,1.05],[22,1.5],[29,1.75],[60,1.5]], mou:5, saut:1, sec:[24,14,.30], T:1, kt:9500, F:.86, kf:8500, creux:[[0,.34],[8,.44],[14,.62],[20,.84],[27,1.0],[60,1]], jet:[[0,.88],[6,.96],[11,1],[60,1]] },
+    /* un pic : le plus gros du tube tout de suite, une épaule qui s'effondre dans la passe, et c'est fini */
+    { cle:'pipelette', dir:0, graine:12, taille:1.50, haut:[[0,1.0],[9,1.0],[15,.82],[21,.66],[60,.6]], v:20.8, clos:20, tient:[[0,1.75],[8,1.7],[13,1.1],[60,.9]], mou:4, saut:.9, sec:[22,12,.30], T:1, kt:11500, F:.90, kf:7500, creux:[[0,.92],[8,.96],[12,.60],[16,.40],[60,.4]], jet:[[0,1],[12,1],[17,.88],[60,.88]] },
+    /* une montagne, qui casse lentement et de très haut, et qui ne dure pas */
+    { cle:'nazarete', dir:0, graine:88, taille:2.60, haut:[[0,.98],[10,1.02],[20,.86],[60,.8]], v:25, clos:23, tient:[[0,1.2],[60,1.2]], mou:4, saut:.50, sec:[34,20,.34], T:.90, kt:58000, F:1, kf:29000, creux:[[0,.40],[6,.52],[10,.74],[15,.70],[19,.46],[60,.5]], jet:[[0,.95],[6,1],[60,1]] }
   ];
   const clamp = (x,a,b) => x<a?a:x>b?b:x;
   const suite = (l,t) => { let i=0; while (i<l.length-2 && t>l[i+1][0]) i++; const a=l[i], b=l[i+1]; return a[1]+(b[1]-a[1])*clamp((t-a[0])/(b[0]-a[0]),0,1); };
@@ -75,16 +82,16 @@ const SIM = (() => {
   const lire = (tab,d) => { const x=clamp(d/PAS,0,tab.length-1.001), i=x|0; return tab[i]+(tab[i+1]-tab[i])*(x-i); };
 
   function vague(r,n,ta,sp,ecart=0){                                            // ecart : sur l'accueil, les vagues qui passent ne sont pas toutes tout à fait pareilles
-    const taille = sp.taille*(1+ecart), bombe = taille>1.15, v0 = sp.v, tient = sp.tient;
+    const taille = sp.taille*(1+ecart), v0 = sp.v;
     const clos = sp.clos, fin = clos+3.4, seg = []; let tot = 38+r()*14; seg.push({n:'ligne',l:tot});
     while (tot < fin*v0*1.25){
       const x=r(), nom = x<.40 ? 'rapide' : x<.70 ? 'petit' : 'bol', l = 26+r()*16, m = 30+r()*32;
       seg.push({n:nom,l,k: nom==='rapide' ? 1.10+r()*.10 : nom==='petit' ? .94-r()*.04 : 1.05}, {n:'ligne',l:m}); tot += l+m;
     }
-    const tb=[],c=[],h=[]; let t=0, vp=v0, cc=sp.jet[0][1], hh=taille*.88, i=0, reste=seg[0].l;
+    const tb=[],c=[],h=[]; let t=0, vp=v0, cc=sp.jet[0][1], hh=taille*sp.haut[0][1], i=0, reste=seg[0].l;
     while (t < fin+9){
       while (reste<=0 && i<seg.length-1) reste += seg[++i].l;
-      const g=seg[i], presse=1+.0080*Math.min(t,fin), k=1+.004*t, gros=taille*lerp(.88,1.03,ease(t/26)); let vv=v0*presse, vc=suite(sp.jet,t), vh=gros;
+      const g=seg[i], presse=1+.0080*Math.min(t,fin), k=1+.004*t, gros=taille*suite(sp.haut,t); let vv=v0*presse, vc=suite(sp.jet,t), vh=gros;
       if (g.n==='rapide') vv*=g.k*Math.min(1.12,k);
       if (g.n==='petit') vv*=.95;                                              // la vitesse respire un peu, la hauteur ne bouge pas
       if (g.n==='bol') vv*=.94;
@@ -93,8 +100,8 @@ const SIM = (() => {
     }
     /* les sections : tb est l'heure moyenne, ts la vraie heure où chaque tranche se jette */
     const N=tb.length, ts=tb.slice(), cx=new Array(N); let i0=0;
-    while (i0<N-1){ const i1=Math.min(N-1,i0+Math.round((22+r()*18)/PAS)); const s=clamp(suite(sp.creux,tb[i0])+.10*(r()-.5),.2,1);
-      const T=tb[i1]-tb[i0], A=.30+.12*s;
+    while (i0<N-1){ const i1=Math.min(N-1,i0+Math.round((sp.sec[0]+r()*sp.sec[1])/PAS)); const s=clamp(suite(sp.creux,tb[i0])+.10*(r()-.5),.2,1);
+      const T=tb[i1]-tb[i0], A=sp.sec[2]+.12*s;
       for (let q=i0;q<=i1;q++){ const x=(q-i0)/(i1-i0); cx[q]=s; ts[q]=tb[q]+T*A*SIN(2*Math.PI*x)/(2*Math.PI); } i0=i1; }
     for (let q0=0;q0<N-1;){ const q1=Math.min(N-1,q0+Math.round((4.5+r()*6)/PAS)), T=tb[q1]-tb[q0], A=.05+r()*.07;                   // et des petits bouts dedans, pour que le bord ne soit jamais droit
       for (let q=q0;q<q1;q++) ts[q]+=T*A*SIN(2*Math.PI*(q-q0)/(q1-q0))/(2*Math.PI); q0=q1; }
@@ -102,22 +109,22 @@ const SIM = (() => {
     for (let w=0;w<2;w++){ let m=cx[0]; for (let q=0;q<N;q++) cx[q]=m+=(cx[q]-m)*.05; m=cx[N-1]; for (let q=N-1;q>=0;q--) cx[q]=m+=(cx[q]-m)*.05; }
     /* la fin : tout ce qui reste devant lui ferme en moins d'une seconde */
     let Dc=0; while (Dc<N-1 && tb[Dc]<clos) Dc++; const b0=ts[Dc-1]; for (let q=Dc;q<N;q++){ const x=(q-Dc)*PAS; ts[q]=Math.min(ts[q],b0+x/58+(clos-b0)*ease(x/16)+(.09*SIN(x*.34)+.05*SIN(x*.93))*ease(x/9)); } for (let q=Dc;q<N;q++) ts[q]=Math.max(ts[q],ts[q-1]+.001);
-    return { n, ta, sp, bombe, taille, tient, v0, fin, clos, Dc:Dc*PAS, seg, mou:[], tb:Float64Array.from(tb), ts:Float64Array.from(ts), x:Float64Array.from(cx), c:Float64Array.from(c), h:Float64Array.from(h),
+    return { n, ta, sp, taille, base:sp.haut[0][1], tient:Float64Array.from(tb,t=>suite(sp.tient,t)), v0, fin, clos, Dc:Dc*PAS, seg, mou:[], tb:Float64Array.from(tb), ts:Float64Array.from(ts), x:Float64Array.from(cx), c:Float64Array.from(c), h:Float64Array.from(h),
       ph:[r()*6.28,r()*6.28,r()*6.28,r()*6.28] };
   }
   /* les mouettes : elles arrivent d'en face, au-dessus de la lèvre, et croisent la vague pour de bon. tm : l'instant où l'une passe à sa hauteur ; vm : à quelle vitesse elle vient ; une sur trois vole haut.
      r est le hasard : au classement c'est celui du serveur, qui garde la liste pour lui et l'annonce au fur et à mesure. En millièmes entiers, pour voyager sans perte */
   function volee(r,sp){
-    const l=[], q=x=>Math.round(x*1000), n=sp.mou-1, e=(sp.clos-7.5)/(n-.5); for (let i=0;i<n;i++){ const t=5.2+i*e+(r()-.5)*Math.min(1.6,.4*e); l.push([q(t),q(i%3===1?1.84+.20*r():1.28+.26*r()),q(9+2.5*r()),q(r()*6)]); } l.push([q(sp.clos+.10),1400,10000,q(r()*6)]); return l;
+    const l=[], q=x=>Math.round(x*1000), n=sp.mou-1, e=(sp.clos-7.5)/(n-.5); for (let i=0;i<n;i++){ const t=5.2+i*e+(r()-.5)*Math.min(1.6,.4*e); l.push([q(t),q(1+sp.saut*((i%3===1?1.84+.20*r():1.28+.26*r())-1)),q(9+2.5*r()),q(r()*6)]); } l.push([q(sp.clos+.10),q(1+.4*sp.saut),10000,q(r()*6)]); return l;
   }
   /* les jalons : à ces instants de la partie le téléphone envoie ses gestes, qui ne peuvent plus changer, et le serveur annonce les mouettes suivantes, juste avant qu'on puisse les voir */
-  const JALONS = [360,1200,2040,2880,3720,4560,5400,6240], annonce = (vol,k) => { const h=k<JALONS.length ? JALONS[k]*DT-APPROCHE+6.4 : 99; let n=0; while (n<vol.length && vol[n][0]<h*1000) n++; return n; };
+  const JALONS = [360,1200,2040,2880,3720,4560,5400,6240], annonce = (vol,k) => { const h=k<JALONS.length ? JALONS[k]*DT-APPROCHE+8 : 99; let n=0; while (n<vol.length && vol[n][0]<h*1000) n++; return n; };
   const front = (v,t) => { let a=0,b=v.tb.length-1; if (t<=0) return AMONT*t; while (b-a>1){ const m=a+b>>1; v.tb[m]<=t ? a=m : b=m; } return (a+clamp((t-v.tb[a])/(v.tb[b]-v.tb[a]),0,1))*PAS; };
 
   /* l'heure où casse la tranche d ; en amont du départ elle a déjà cassé : c'est une gauche, elle n'arrive que d'un côté */
   const heure = (v,d) => d<0 ? d/AMONT+.07*SIN(d*.29) : lire(v.ts,d);
   /* la lèvre tombe par sections, mais la mousse, elle, avance d'un pas régulier : le tube se referme sur l'heure moyenne */
-  const vie = (v,d,cc,hh,cs) => d>=v.Dc-1 ? tFerme(cc,hh,1,cs) : tFerme(cc,hh,v.tient,cs)+(d<0 ? d/AMONT : lire(v.tb,d))-heure(v,d);
+  const vie = (v,d,cc,hh,cs) => d>=v.Dc-1 ? tFerme(cc,hh,1,cs) : tFerme(cc,hh,lire(v.tient,Math.max(0,d)),cs)+(d<0 ? d/AMONT : lire(v.tb,d))-heure(v,d);
   /* l'inverse : jusqu'où ça a cassé à l'heure t */
   const rompu = (v,t) => { let a=-70, b=(v.ts.length-1)*PAS; for (let i=0;i<17;i++){ const m=(a+b)/2; heure(v,m)<=t ? a=m : b=m; } return a; };
   const mouette = (m,t) => (t-m.tm)*m.vm;                                    // sa place par rapport à la vague : devant (négatif), puis derrière lui
@@ -134,7 +141,7 @@ const SIM = (() => {
     semer();
     /* la prochaine à passer sous lui. Trop tard pour celle qui arrive dans moins d'un tiers de seconde */
     const possible = v => { const q=v.ta-APPROCHE-S.t; return q>.33 && q<40; };
-    S.choisir = c => { const v=S.vagues.find(possible); if (S.phase!=='attente' || !v) return false; S.phase='plonge'; S.choix=v; S.cote=c; S.tPlonge=S.t; S.tEntree=S.t+ELAN; return true; };      // il se couche, il rame
+    S.choisir = c => { const v=S.vagues.find(possible); if (sp.dir) c=sp.dir>0?0:1; if (S.phase!=='attente' || !v) return false; S.phase='plonge'; S.choix=v; S.cote=c; S.tPlonge=S.t; S.tEntree=S.t+ELAN; return true; };      // il se couche, il rame
     /* la vraie vague vient d'arriver : elle prend la place de celle qu'on voyait au loin */
     S.prend = v => { const o=S.choix; v.ta=o.ta; v.n=o.n; v.avant=o.taille; v.depuis=S.t; S.vagues[S.vagues.indexOf(o)]=S.choix=v; };
     S.pas = () => { S.tic++; S.t=S.tic*DT; semer(); while (S.t-S.vagues[0].ta>12) S.vagues.shift(); if (S.phase==='plonge' && S.t>=S.tEntree) S.phase='pret'; };
@@ -154,8 +161,8 @@ const SIM = (() => {
     const PAIE = { snap:f=>24+34*f, air:f=>38+44*f, oop:f=>56+56*f, cut:f=>120+180*f, spin:f=>30+36*f, spinr:f=>30+36*f, fin:f=>120+150*f, flot:f=>90*f }, VOISINE = { air:'oop', oop:'air', spin:'spinr', spinr:'spin' };
     /* bt : le bottom turn, 1 s'il est vraiment parti d'en bas. cr : la section, 1 quand il frappe pile là où la lèvre va se jeter, dans une partie bien creuse, 0 loin devant sur l'épaule.
        L'alley-oop se prend d'en haut : pour lui, seule la section compte */
-    /* la taille de la vague : une petite fait autour de 0,95, une grosse 1,3. Une figure y vaut une fois et demie plus, une figure dans la section critique ou une seconde de tube deux fois et demie à trois fois plus */
-    const g1 = () => POW(S.ride.v.taille,1.5), g2 = () => POW(S.ride.v.taille,2.4), g3 = () => POW(S.ride.v.taille,3.4);
+    /* la taille de la vague à l'endroit où il est : plus elle est grosse, plus tout rapporte, surtout la section critique et le tube */
+    const ici = () => lire(S.ride.v.h,S.ride.D-S.ride.u)/.96, g1 = () => POW(ici(),1.5), g2 = () => Math.min(2.6,POW(ici(),2.4)), g3 = () => POW(ici(),3.4);
     const prime = F => { const c=F.cr*g2(); return g1()*(F.demi?1.3*(1+.5*c):F.final?(1+.6*F.bt)*(1+.4*c):F.n==='snap'?(1+1.7*c)*(1+1.1*F.bt):F.n==='air'?(1+1.7*c)*(1+.8*F.bt):F.n==='oop'?1+2.1*c:1+c); };
     const force = (n,bt,cr) => cr*(n==='oop'?1:.45+.55*bt);                    // la puissance : à quel point la lèvre le projette
     function paie(n,f,y,bonus=1){
@@ -182,7 +189,7 @@ const SIM = (() => {
       const P=force(n,bt,cr), F={n,t,f,y0,bt,cr,P,frappe:false}; if (n==='snap'){ F.T=.80+.10*f; return F; } if (n==='spin'||n==='spinr'){ F.T=1.12; F.y1=clamp(y0+.22,.50,.86); return F; }
       if (n==='cut'){                                                         // en haut, il attaque la boucle à cette hauteur-là, et s'il montait il finit sa montée ; en bas, il appuie et il va d'abord chercher le haut
         const vy=S.ride.yv, monte=vy>.25; F.T=3.46; F.haut=y0>.55||monte&&y0>.36; F.t0=F.t=F.haut?(monte?.90:1.02):y0<.22?.32:.14; F.top=F.haut?clamp(y0+Math.max(0,vy)*.16,y0,.98):.97; F.u0=S.ride.u-huitU(F.t0,0,0); F.dy=y0-huitY(F.t0); F.uf=1.5; return F; }
-      const h=(.36+.32*f+(n==='oop'?.07:0))*(.82+.95*P), vol=(.74+.24*f+(n==='oop'?.14:0))*(.94+.34*P); F.V=4*h/vol; F.G=8*h/(vol*vol); F.t1=.12; F.vol=vol; F.y1=1; F.tl=.12+vol; F.T=F.tl+.34; F.gros=P>=GROS; return F;
+      const h=(.36+.32*f+(n==='oop'?.07:0))*(.82+.95*P)*sp.saut, vol=(.74+.24*f+(n==='oop'?.14:0))*(.94+.34*P); F.V=4*h/vol; F.G=8*h/(vol*vol); F.t1=.12; F.vol=vol; F.y1=1; F.tl=.12+vol; F.T=F.tl+.34; F.gros=P>=GROS; return F;
     }
     function pasVague(){
       const R=S.ride, v=R.v, t=(R.t+=DT); R.te+=DT;
