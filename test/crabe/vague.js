@@ -148,27 +148,28 @@ const SIM = (() => {
   /* une partie : la vague sort de la graine, tout le reste sort des gestes. Mêmes graine, côté, gestes et mouettes : même score, sur le téléphone comme sur le serveur */
   function partie(spot,cote){
     const sp = SPOTS[spot], r = hasard(sp.graine);
-    const S = { spot, brutT:0, brutF:0, rates:0, finale:0, ecume:0, lents:0, tic:0, t:0, phase:'vague', trace:[], ev:[], total:0, pts:0, tube:0, dansTube:false, perdu:0, dernier:0, tubes:0, cote, mult:1, mouettes:0, use:{}, ride:null };
+    const S = { spot, brutT:0, brutF:0, rates:0, finale:0, ecume:0, lents:0, tic:0, t:0, phase:'vague', trace:[], ev:[], total:0, pts:0, tube:0, dansTube:false, perdu:0, dernier:0, tubes:0, tSorti:-9, cote, mult:1, mouettes:0, use:{}, ride:null };
     function entrer(){
       const v=vague(r,0,APPROCHE,sp), t=-APPROCHE;                         // on part toujours du début, au moment où elle le soulève
       S.ride = { v, t, te:0, D:suit(v,t), vp:v.v0, vf:v.v0, u:-1.8, uv:0, y:1.05, yv:-.1, tu:-.8, ty:.52, dehors:0, freine:0, f:0, a:-1, tf:.7, tc:1.3, roof:1, sol:0, air:0, crache:0, choc:0, couvert:0, prof:0, taux:0, entre:false, geste:0, elan:0, creux:1, fig:null, apres:9, lance:0, arme:0, bout:false, veut:0, veutT:0, plat:false, neuf:true, noye:0, cache:false, el:0, jx:0, jy:0, stall:0, appui:0, arret:0, relache:true, frein:0, plus:0, flot:0, tombe:0, yh:.8, yb:.05, touche:0, cs:.5, roule:0, mol:0, haut:false, vol:false, fond:1, descend:0 };
       S.ev.push({n:'depart'});
     }
     /* ce que paie une manœuvre : plein tarif quand elle est fraîche. Chaque fois qu'on la refait elle s'use, et elle se refait une santé pendant qu'on fait autre chose */
-    const PAIE = { snap:f=>24+34*f, air:f=>38+44*f, oop:f=>56+56*f, cut:f=>120+180*f, spin:f=>30+36*f, spinr:f=>30+36*f, fin:f=>120+150*f, flot:f=>90*f }, VOISINE = { air:'oop', oop:'air', spin:'spinr', spinr:'spin' };
+    /* l'ordre d'une vraie compétition : l'alley-oop et l'air devant, puis le snap pris d'en bas dans la section creuse, le roundhouse, et loin derrière ce qui tourne à plat */
+    const PAIE = { snap:f=>24+42*f, air:f=>52+52*f, oop:f=>66+64*f, cut:f=>110+150*f, spin:f=>22+22*f, spinr:f=>22+22*f, fin:f=>120+150*f, flot:f=>90*f }, VOISINE = { air:'oop', oop:'air', spin:'spinr', spinr:'spin' };
     /* bt : le bottom turn, 1 s'il est vraiment parti d'en bas. cr : la section, 1 quand il frappe pile là où la lèvre va se jeter, dans une partie bien creuse, 0 loin devant sur l'épaule.
        L'alley-oop se prend d'en haut : pour lui, seule la section compte */
     /* la taille de la vague à l'endroit où il est : plus elle est grosse, plus tout rapporte, surtout la section critique et le tube */
     const ici = () => lire(S.ride.v.h,S.ride.D-S.ride.u)/.96, g1 = () => POW(ici(),1.5), g2 = () => Math.min(2.6,POW(ici(),2.4)), g3 = () => POW(ici(),3.4);
-    const prime = F => { const c=F.cr*g2(); return g1()*(F.demi?1.3*(1+.5*c):F.final?(1+.6*F.bt)*(1+.4*c):F.n==='snap'?(1+1.7*c)*(1+1.1*F.bt):F.n==='air'?(1+1.7*c)*(1+.8*F.bt):F.n==='oop'?1+2.1*c:1+c); };
+    const prime = F => { const c=F.cr*g2(); return g1()*(F.demi?1.3*(1+.5*c):F.final?(1+.6*F.bt)*(1+.4*c):F.n==='snap'?(1+1.7*F.cr*Math.min(1.3,g2()))*(1+1.1*F.bt)*(1+.25*F.cr*F.bt):F.n==='air'?(1+1.7*c)*(1+.6*F.bt):F.n==='oop'?1+2.1*c:1+.25*F.cr)*(F.sorti?1.1:1); };      // sorti : le décollage dans la foulée d'un tube
     const force = (n,bt,cr) => cr*(n==='oop'?1:.45+.55*bt);                    // la puissance : à quel point la lèvre le projette
-    function paie(n,f,y,bonus=1){
-      const usure=n=>{ const u=S.use[n]; return u?u[0]*EXP(-(S.t-u[1])/10):0; }, moi=usure(n), use=moi+.6*usure(VOISINE[n]); S.use[n]=[moi+1,S.t]; const p=Math.round(PAIE[n](f)/(1+.85*use)*S.mult*bonus*sp.F);
-      S.brutF+=p; S.total+=p; S.ev.push({n:'points',p,f:n,m:S.mult,d:S.ride.D-S.ride.u,y});
+    function paie(n,f,y,bonus=1,F=null){
+      const usure=n=>{ const u=S.use[n]; return u?u[0]*EXP(-(S.t-u[1])/10):0; }, moi=usure(n), use=moi+.6*usure(VOISINE[n]); S.use[n]=[moi+1,S.t]; const p=Math.round(PAIE[n](f)/(1+(n==='snap'&&F?.85-.35*F.cr*F.bt:.85)*use)*S.mult*bonus*sp.F);      // un snap vraiment critique s'use moins : trois de suite, c'est du grand surf
+      S.brutF+=p; S.total+=p; S.ev.push({n:'points',p,f:n,m:S.mult,d:S.ride.D-S.ride.u,y,F});
     }
     function finir(n){ S.phase='fin'; S.tFin=S.t; S.issue=n; S.ev.push({n}); }
     function valider(){
-      if (S.dansTube){ S.dansTube=false; const p=Math.round(S.pts); if (p>0){ S.brutT+=p; S.total+=p; S.tubes++; S.dernier=p; S.ev.push({n:'sortie',p}); } S.pts=S.tube=0; }
+      if (S.dansTube){ S.dansTube=false; const p=Math.round(S.pts); if (p>0){ S.brutT+=p; S.total+=p; S.tubes++; S.dernier=p; if (S.tube>.9) S.tSorti=S.t; S.ev.push({n:'sortie',p}); } S.pts=S.tube=0; }
     }
 
     /* les figures : un snap reste collé à la lèvre (final : la vague ferme, c'est le coup de la fin) ; le 360 et l'alley-oop volent (V : l'élan, G : la chute, tl : quand il touche l'eau) */
@@ -183,7 +184,7 @@ const SIM = (() => {
       const P=force(n,bt,cr), F={n,t,f,y0,bt,cr,P,frappe:false}; if (n==='snap'){ F.T=.80+.10*f; return F; } if (n==='spin'||n==='spinr'){ F.T=1.12; F.y1=clamp(y0+.22,.50,.86); return F; }
       if (n==='cut'){                                                         // en haut, il attaque la boucle à cette hauteur-là, et s'il montait il finit sa montée ; en bas, il appuie et il va d'abord chercher le haut
         const vy=S.ride.yv, monte=vy>.25; F.T=3.46; F.haut=y0>.55||monte&&y0>.36; F.t0=F.t=F.haut?(monte?.90:1.02):y0<.22?.32:.14; F.top=F.haut?clamp(y0+Math.max(0,vy)*.16,y0,.98):.97; F.u0=S.ride.u-huitU(F.t0,0,0); F.dy=y0-huitY(F.t0); F.uf=1.5; return F; }
-      const h=(.36+.32*f+(n==='oop'?.07:0))*(.82+.95*P)*sp.saut, vol=(.74+.24*f+(n==='oop'?.14:0))*(.94+.34*P); F.V=4*h/vol; F.G=8*h/(vol*vol); F.t1=.12; F.vol=vol; F.y1=1; F.tl=.12+vol; F.T=F.tl+.34; F.gros=P>=GROS; return F;
+      const h=(.36+.32*f+(n==='oop'?.07:0))*(.82+.95*P)*sp.saut, vol=(.74+.24*f+(n==='oop'?.14:0))*(.94+.34*P); F.V=4*h/vol; F.G=8*h/(vol*vol); F.t1=.12; F.vol=vol; F.y1=1; F.tl=.12+vol; F.T=F.tl+.34; F.gros=P>=GROS; F.sorti=S.t-S.tSorti<1.6; return F;
     }
     function pasVague(){
       const R=S.ride, v=R.v, t=(R.t+=DT); R.te+=DT;
@@ -249,7 +250,7 @@ const SIM = (() => {
         if (F.tl){                                                            // il décolle de la lèvre, vole en cloche pendant son tour, puis se reçoit dans la face
           const w=F.t-F.t1, z=clamp((F.t-F.tl)/.34,0,1);
           R.y = F.t<.12 ? lerp(F.y0,F.y1,1-POW(1-F.t/.12,2)) : F.t<F.tl ? F.y1+F.V*w-F.G*w*w/2 : lerp(F.y1,F.yb||.36,1-POW(1-z,1.8));
-          if (z>0&&!F.recu){ F.recu=true; S.ev.push({n:'recu',d:R.D-R.u}); paie(F.final?'fin':F.n,F.f,1.35,prime(F)*(F.final?1.15:1)); }
+          if (z>0&&!F.recu){ F.recu=true; S.ev.push({n:'recu',d:R.D-R.u}); paie(F.final?'fin':F.n,F.f,1.35,prime(F)*(F.final?1.15:1),F); }
           if (F.t<F.tl) R.tu=clamp(R.tu-(3.2*jx+(F.demi?3.6:0)+4.6*F.P)*DT,-LARGE,25);                   // en l'air, il se déplace un peu : de quoi aller chercher une mouette
         } else if (F.n==='cut'){                                              // le roundhouse suit son huit
           if (F.t<2.4){ const th=t+HL-F.t; F.uf+=(clamp(suit(v,th)-rompu(v,th-.10),-6,4)-F.uf)*DT/(F.t<HD?.02:.25); }      // il vise l'endroit où la lèvre sera en train de se jeter
@@ -258,11 +259,11 @@ const SIM = (() => {
             S.ev.push({n:'rebond',f:F.f,d:R.D-R.u,y:1}); paie('cut',F.f,1.25*g1()); const N=figure(F.suite,.12,clamp(.25+.75*F.f,0,1),R.y,.7,Math.min(1,cri)); N.frappe=N.demi=true; N.y1=R.y; R.fig=N; R.el=3.5; R.relache=false; compte(N.n,1); if (N.gros&&S.lents<4) S.lents++; else N.gros=false; S.ev.push({P:N.P,n:N.n,f:N.f,demi:true,d:R.D-R.u});
           } else if (F.t>HL&&!F.tape){ F.tape=true; S.ev.push({n:'rebond',f:F.f,d:R.D-R.u,y:1}); } if (F.t>HL+.16&&!F.paye){ F.paye=true; paie('cut',F.f,1.25*g1()); }
         } else if (F.n==='spin'||F.n==='spinr'){                                             // la toupie : à plat sur la face, les dérives décrochent et il fait un tour complet sans quitter l'eau
-          R.y = F.t<.34 ? lerp(F.y0,F.y1,ease(F.t/.34)) : lerp(F.y1,F.yb||.36,ease((F.t-.34)/.74)); if (F.t>.88&&!F.paye){ F.paye=true; paie(F.final?'fin':F.n,F.f,1.05,prime(F)*(F.final?.85:1)); }
+          R.y = F.t<.34 ? lerp(F.y0,F.y1,ease(F.t/.34)) : lerp(F.y1,F.yb||.36,ease((F.t-.34)/.74)); if (F.t>.88&&!F.paye){ F.paye=true; paie(F.final?'fin':F.n,F.f,1.05,prime(F)*(F.final?.6:1),F); }
         } else R.y = F.t<.14 ? lerp(F.y0,haut,1-POW(1-F.t/.14,2)) : F.t<.32 ? haut : lerp(haut,bas,ease((F.t-.32)/(F.T-.32))); R.yv=(R.y-y)/DT;
-        if (F.t>(F.n==='cut'?1.0:.12)&&!F.frappe){ F.frappe=true; compte(F.n,1); R.air=Math.max(0,R.air-(F.tl?7:5)); if (F.gros&&S.lents<4) S.lents++; else F.gros=false; S.ev.push({n:F.n,f:F.f,final:F.final,ecume:F.ecume,P:F.P,bt:F.bt||0,cr:F.cr||0,d:R.D-R.u}); }
+        if (F.t>(F.n==='cut'?1.0:.12)&&!F.frappe){ F.frappe=true; compte(F.n,1); R.air=Math.max(0,R.air-(F.tl?7:5)); if (F.gros&&S.lents<4) S.lents++; else F.gros=false; S.ev.push({n:F.n,f:F.f,final:F.final,ecume:F.ecume,sorti:F.sorti,P:F.P,bt:F.bt||0,cr:F.cr||0,d:R.D-R.u}); }
         if (F.creux) R.tu=clamp(R.tu+(R.tu<-1.4?.9:-2.4)*DT,-LARGE,25); else if (F.n!=='cut'&&F.t>.2&&R.tu<.6) R.tu=Math.min(.6,R.tu+(F.tl?1.4+F.f:2.4+2*F.f)*DT/F.T);        // un snap coûte de la vitesse : il revient vers la poche
-        if (F.n==='snap'&&F.t>.40&&!F.paye){ F.paye=true; paie(F.final?'fin':'snap',F.f,1.3,prime(F)); }
+        if (F.n==='snap'&&F.t>.40&&!F.paye){ F.paye=true; paie(F.final?'fin':'snap',F.f,1.3,prime(F),F); }
         if (F.t>=F.T){ if (F.n==='cut'){ R.el=3.5; R.relache=false; } R.fig=null; R.apres=0; R.neuf=false; R.ty=R.y; R.elan=R.geste=0; R.creux=R.fond=R.y; }
       }
       if (R.y<.93) R.entre=true;
