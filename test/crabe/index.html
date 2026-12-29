@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Crabe Vitesse</title>
+<title>Crab Rider</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#160c40">
 <link rel="icon" href="../../commun/icone.svg" type="image/svg+xml">
@@ -27,12 +27,13 @@ canvas{position:absolute;left:0;top:0;image-rendering:pixelated;touch-action:non
 #mot.jeu{left:180px;right:262px;font-size:20px;line-height:1.15;text-wrap:balance}.inverse #mot.jeu{left:262px;right:180px}
 #mot{position:absolute;left:0;right:0;bottom:14px;text-align:center;pointer-events:none;transition:opacity .25s;font-size:26px;line-height:1.15;text-wrap:balance}#mot b{font-weight:400;color:#ffd05a}
 #mot.pres{font-size:20px;bottom:8px}
-#spots{position:absolute;left:0;right:0;bottom:52px;display:flex;justify-content:center;gap:2px;pointer-events:none}
-.sp{pointer-events:auto;background:rgba(22,12,64,.40)!important;font:inherit;font-size:18px;font-size:min(18px,2.45cqw);line-height:1.12;color:#fff;text-shadow:inherit;background:none;border:0;padding:5px min(12px,1.4cqw);min-height:46px;cursor:pointer;touch-action:manipulation;white-space:nowrap}.sp small{display:block;font-size:inherit;color:#ffd6e8}.sp.on,.sp.on small{color:#ffd05a}.sp.on{box-shadow:inset 0 -4px 0 #ffd05a}.sp:focus-visible,.ong:focus-visible{outline:2px solid #ffd45c}
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:1.2cqh 8px 2.6cqh;background:linear-gradient(180deg,rgba(22,12,64,0) 30%,rgba(22,12,64,.62) 78%);transition:opacity .14s;pointer-events:none}#menu.part{opacity:0}#menu h1{margin:0;line-height:0}#logo{position:static;pointer-events:none}
+#cartes{display:flex;justify-content:center;gap:min(12px,1.4cqw);pointer-events:auto}#menu.part #cartes{pointer-events:none}
+.carte{font:inherit;color:#fff;text-shadow:inherit;text-align:left;background:#26146e;border:0;padding:4px 4px 5px;width:min(23cqw,50cqh);cursor:pointer;touch-action:manipulation;box-shadow:0 0 0 3px #1c0f4a,0 6px 0 2px #120a3a}.carte img{display:block;width:100%;aspect-ratio:112/64;image-rendering:pixelated;-webkit-user-drag:none}.carte b,.carte small{display:flex;justify-content:space-between;gap:6px;font-weight:400;white-space:nowrap;padding:0 4px}.carte b{font-size:min(36px,2.9cqw);line-height:1;padding-top:6px}.carte small{font-size:min(26px,2.05cqw);line-height:1.15;color:#ffd6e8;min-height:1.15em}.carte i{font-style:normal;color:#ffd05a}
+.carte.on{box-shadow:0 0 0 3px #ffd05a,0 6px 0 2px #120a3a}.carte:active{transform:translateY(3px)}.carte:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.chez #qui{bottom:auto;left:auto;right:8px;top:38px}.chez #inv{display:none}#vagues{bottom:4px;font-size:20px}
 [hidden]{display:none!important}
-#titre{position:absolute;left:0;right:0;top:8px;margin:0;text-align:center;pointer-events:none;transition:opacity .3s;font-weight:400;font-size:52px;font-size:min(52px,6.1cqw);line-height:1;letter-spacing:.02em;text-shadow:none}
-#titre span{display:inline-block;padding:0 .12em .06em;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(3px 0 0 #26146e) drop-shadow(-3px 0 0 #26146e) drop-shadow(0 3px 0 #26146e) drop-shadow(0 -3px 0 #26146e) drop-shadow(0 4px 0 #120a3a);background-image:linear-gradient(180deg,#fff 0 58%,#d6dbf0 58% 78%,#b9c4de 78%)}
-#titre span+span{background-image:linear-gradient(180deg,#ffe98f 0 42%,#ffc23d 42% 72%,#ff9a3a 72%)}
+#titre{position:absolute;left:0;right:0;top:8px;text-align:center;pointer-events:none;transition:opacity .3s;font-size:46px;font-size:min(46px,5.4cqw);line-height:1.1;text-transform:uppercase;letter-spacing:.02em;text-shadow:3px 0 0 #26146e,-3px 0 0 #26146e,0 3px 0 #26146e,0 -3px 0 #26146e,2px 2px 0 #26146e,-2px 2px 0 #26146e,2px -2px 0 #26146e,-2px -2px 0 #26146e,0 6px 0 #120a3a}
 .bt{position:absolute;left:8px;font:inherit;color:inherit;text-shadow:inherit;background:none;border:0;padding:8px;min-height:44px;cursor:pointer;touch-action:manipulation;text-align:left}.bt:focus-visible{outline:2px solid #ffd45c}
 #podium{top:4px;max-width:min(236px,28cqw);font-size:19px;line-height:1.2;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 9px;align-items:center}.li{display:contents}
 .rk{color:#ff9cc0}.tm{color:#ffd05a}.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk svg{display:block;height:15px;width:auto}
@@ -56,19 +57,20 @@ canvas{position:absolute;left:0;top:0;image-rendering:pixelated;touch-action:non
 <div id="jeu">
   <canvas id="c" aria-label="Jeu de surf"></canvas>
   <div id="cmd"><canvas id="base"></canvas><canvas id="boule"></canvas><canvas id="ba"></canvas><canvas id="bb"></canvas><canvas id="bc"></canvas><span id="la">alley-oop</span><span id="lb">360</span><span id="lc">snap</span></div>
-  <h1 id="titre" aria-label="Crabe Vitesse"><span>CRABE</span><span>VITESSE</span></h1>
+  <div id="titre"></div>
   <span id="rec"></span>
-  <div id="spots" hidden></div>
+  <main id="menu"><h1 aria-label="Crab Rider"><canvas id="logo" aria-hidden="true"></canvas></h1><nav id="cartes" aria-label="Les vagues"></nav></main>
   <div id="mot"></div>
   <button id="inv">joystick : gauche</button>
   <button id="son">mettre le son</button>
   <button id="podium" class="bt" type="button" aria-label="Classement" hidden></button>
   <button id="btop" class="bt" type="button" hidden>Classement</button>
+  <button id="vagues" class="bt" type="button" hidden>‹ les vagues</button>
   <button id="qui" class="bt" type="button" aria-label="Changer de pseudo" hidden></button>
   <section id="classement" role="dialog" aria-modal="true" aria-label="Classement" hidden><div id="onglets"></div><p id="faits"></p><ol id="liste" tabindex="0" aria-label="Les surfeurs, du meilleur score au moins bon"></ol><button id="retour" class="bt" type="button">Retour</button></section>
 </div>
 <form id="demande" hidden novalidate><p id="dh">Ton pseudo</p><div class="rang"><input id="champ" type="text" maxlength="12" placeholder="Ton pseudo" aria-label="Ton pseudo" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="dok" type="submit">OK</button></div><p id="derr" aria-live="polite"></p><button id="dnon" class="bt" type="button">Plus tard</button></form>
 <script src="vague.js?v=e1ad3404"></script>
-<script src="jeu.js?v=14dafed7"></script>
+<script src="jeu.js?v=2742693a"></script>
 </body>
 </html>
