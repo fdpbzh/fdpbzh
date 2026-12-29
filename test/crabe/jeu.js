@@ -668,7 +668,7 @@ function verdict(){                                                            /
   else if(l.libre) h=l.libre==='bientot'?seul():{reseau:'pas de réseau : cette vague ne compte pas au classement',retard:'la partie a été interrompue : elle ne compte pas au classement',refus:'cette vague ne compte pas au classement'}[l.libre];
   else if(!r) h='le serveur recompte ta note…';
   else if(r.statut==='libre') h='le classement se joue au doigt';
-  else if(!r.nom) h=''; else h=(r.mieux?'elle compte ! ':'')+bilan()+tout+(me?', '+rang(me.rank)+' du classement':'')+(me&&me.rank>1&&r.next?'<br>devant toi : '+esc(r.next.name)+', <b>+'+nt(Math.max(1,r.next.score-me.score))+'</b>':'');
+  else if(!r.nom) h=r.score>0?'':'pas de point cette fois : essaie F, D et P sur la vague'; else h=(r.mieux?'elle compte ! ':'')+bilan()+tout+(me?', '+rang(me.rank)+' du classement':'')+(me&&me.rank>1&&r.next?'<br>devant toi : '+esc(r.next.name)+', <b>+'+nt(Math.max(1,r.next.score-me.score))+'</b>':'');
   dire({html:h||' '},40); $('btop').hidden=!ENLIGNE; }
 const COURONNE='<svg viewBox="0 0 11 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="#26146e" d="M0 1h2v1h1v1h1V1h1V0h1v1h1v2h1V2h1V1h2v7h-1v1H1V8H0z"/><path fill="#ffd05a" d="M1 2h1v2h1v1h1V3h1V1h1v2h1v2h1V4h1V2h1v5H1z"/><path fill="#ff3e8c" d="M5 5h1v1H5z"/><path fill="#ffb03a" d="M1 7h9v1H1z"/></svg>';
 const rangee=(x,i)=>'<span class="rk">'+(i?i+1:COURONNE)+'</span><span class="nm">'+esc(x.name)+'</span><span class="tm">'+nt(x.score)+'</span>';
