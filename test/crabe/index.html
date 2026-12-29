@@ -28,6 +28,7 @@ canvas{position:absolute;left:0;top:0;image-rendering:pixelated;touch-action:non
 #mot.jeu{left:180px;right:262px;font-size:20px;line-height:1.15;text-wrap:balance}.inverse #mot.jeu{left:262px;right:180px}
 #mot{position:absolute;left:0;right:0;bottom:14px;text-align:center;pointer-events:none;transition:opacity .25s;font-size:26px;line-height:1.15;text-wrap:balance}#mot b{font-weight:400;color:#ffd05a}
 #mot.pres{font-size:20px;bottom:8px}
+#bonus{position:absolute;left:50%;top:27%;transform:translateX(-50%);width:max-content;max-width:96%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 15px;font-size:min(22px,2.75cqw);line-height:1.2;pointer-events:none}#bonus span{opacity:.5}#jeu.bilan #inv{display:none}#jeu.compte #son{visibility:hidden}#bonus svg{display:block;height:.75em;width:auto}#bonus .oui{opacity:1;color:#ffd05a;animation:gagne .22s steps(4)}@keyframes gagne{0%{transform:scale(1.7);color:#fff}100%{transform:none}}
 #chez{position:fixed;inset:0;height:auto;background:linear-gradient(180deg,rgba(22,12,64,.30),rgba(22,12,64,0) 12%,rgba(22,12,64,0) 44%,rgba(22,12,64,.72) 86%);transition:opacity .14s;z-index:3;text-shadow:2px 0 0 #1c0f4a,-2px 0 0 #1c0f4a,0 2px 0 #1c0f4a,0 -2px 0 #1c0f4a,2px 2px 0 #1c0f4a,-2px 2px 0 #1c0f4a}#chez.part{opacity:0;pointer-events:none}#chez main{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;font-family:"GV Texte","Trebuchet MS",sans-serif}
 #chez h1{margin:0;line-height:0}#logo{position:static;pointer-events:none;image-rendering:pixelated}
 .vg{position:relative;min-width:0;min-height:0;font:inherit;color:#fff;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;filter:drop-shadow(0 6px 0 #120a3a);-webkit-tap-highlight-color:transparent}
@@ -72,6 +73,7 @@ html:not(.debout) #chez main{justify-content:space-between;padding:1.2dvh 8px 2.
   <div id="cmd"><canvas id="base"></canvas><canvas id="boule"></canvas><canvas id="ba"></canvas><canvas id="bb"></canvas><canvas id="bc"></canvas><span id="la">alley-oop</span><span id="lb">360</span><span id="lc">snap</span></div>
   <div id="titre"></div>
   <span id="rec"></span>
+  <div id="bonus" hidden></div>
   <div id="mot"></div>
   <button id="inv">joystick : gauche</button>
   <button id="son">mettre le son</button>
@@ -85,7 +87,7 @@ html:not(.debout) #chez main{justify-content:space-between;padding:1.2dvh 8px 2.
 <div id="tourne" aria-live="polite" hidden><svg viewBox="0 0 15 24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#26146e" d="M1 0h13v1h1v22h-1v1H1v-1H0V1h1z"/><path fill="#fff" d="M2 1h11v1h1v20h-1v1H2v-1H1V2h1z"/><path fill="#1d84ab" d="M2 3h11v17H2z"/><path fill="#ff7a5c" d="M2 3h11v5H2z"/><path fill="#ffd45c" d="M6 6h3v2H6z"/><path fill="#26146e" d="M6 21h3v1H6z"/></svg><span>tourne ton téléphone</span></div>
 <form id="demande" hidden novalidate><p id="dh">Ton pseudo</p><div class="rang"><input id="champ" type="text" maxlength="12" placeholder="Ton pseudo" aria-label="Ton pseudo" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="dok" type="submit">OK</button></div><p id="derr" aria-live="polite"></p><button id="dnon" class="bt" type="button">Plus tard</button></form>
 <script src="../../commun/fdp.js?v=505e248a" data-racine="../../" data-ici="crabe"></script>
-<script src="vague.js?v=fed3fd00"></script>
-<script src="jeu.js?v=6e953be5"></script>
+<script src="vague.js?v=137cca7d"></script>
+<script src="jeu.js?v=4f070540"></script>
 </body>
 </html>

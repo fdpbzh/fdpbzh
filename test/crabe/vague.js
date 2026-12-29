@@ -115,6 +115,7 @@ const SIM = (() => {
     const l=[], q=x=>Math.round(x*1000), n=sp.mou-1, e=(sp.clos-7.5)/(n-.5); for (let i=0;i<n;i++){ const t=5.2+i*e+(r()-.5)*Math.min(1.6,.4*e); l.push([q(t),q(1+sp.saut*((i%3===1?1.84+.20*r():1.28+.26*r())-1)),q(9+2.5*r()),q(r()*6)]); } l.push([q(sp.clos+.10),q(1+.4*sp.saut),10000,q(r()*6)]); return l;
   }
   /* les jalons : à ces instants de la partie le téléphone envoie ses gestes, qui ne peuvent plus changer, et le serveur annonce les mouettes suivantes, juste avant qu'on puisse les voir */
+  const SUITE = ['tube','snap','cut','air','oop','spin','flot'], MOUETTES = 3;      // ce qui fait monter le multiplicateur
   const JALONS = [360,1200,2040,2880,3720,4560,5400,6240], annonce = (vol,k) => { const h=k<JALONS.length ? JALONS[k]*DT-APPROCHE+8 : 99; let n=0; while (n<vol.length && vol[n][0]<h*1000) n++; return n; };
   const front = (v,t) => { let a=0,b=v.tb.length-1; if (t<=0) return AMONT*t; while (b-a>1){ const m=a+b>>1; v.tb[m]<=t ? a=m : b=m; } return (a+clamp((t-v.tb[a])/(v.tb[b]-v.tb[a]),0,1))*PAS; };
 
@@ -148,7 +149,7 @@ const SIM = (() => {
   /* une partie : la vague sort de la graine, tout le reste sort des gestes. Mêmes graine, côté, gestes et mouettes : même score, sur le téléphone comme sur le serveur */
   function partie(spot,cote){
     const sp = SPOTS[spot], r = hasard(sp.graine);
-    const S = { spot, brutT:0, brutF:0, rates:0, finale:0, ecume:0, lents:0, tic:0, t:0, phase:'vague', trace:[], ev:[], total:0, pts:0, tube:0, dansTube:false, perdu:0, dernier:0, tubes:0, tSorti:-9, cote, mult:1, mouettes:0, use:{}, ride:null };
+    const S = { spot, brutT:0, brutF:0, rates:0, finale:0, ecume:0, lents:0, tic:0, t:0, phase:'vague', trace:[], ev:[], total:0, pts:0, tube:0, dansTube:false, perdu:0, dernier:0, tubes:0, tSorti:-9, cote, mult:1, brut:0, fait:[], mouettes:0, use:{}, ride:null };
     function entrer(){
       const v=vague(r,0,APPROCHE,sp), t=-APPROCHE;                         // on part toujours du début, au moment où elle le soulève
       S.ride = { v, t, te:0, D:suit(v,t), vp:v.v0, vf:v.v0, u:-1.8, uv:0, y:1.05, yv:-.1, tu:-.8, ty:.52, dehors:0, freine:0, f:0, a:-1, tf:.7, tc:1.3, roof:1, sol:0, air:0, crache:0, choc:0, couvert:0, prof:0, taux:0, entre:false, geste:0, elan:0, creux:1, fig:null, apres:9, lance:0, arme:0, bout:false, veut:0, veutT:0, plat:false, neuf:true, noye:0, cache:false, el:0, jx:0, jy:0, stall:0, appui:0, arret:0, relache:true, frein:0, plus:0, flot:0, tombe:0, yh:.8, yb:.05, touche:0, cs:.5, roule:0, mol:0, haut:false, vol:false, fond:1, descend:0 };
@@ -164,12 +165,14 @@ const SIM = (() => {
     const prime = F => { const c=F.cr*g2(); return g1()*(F.demi?1.3*(1+.5*c):F.final?(1+.6*F.bt)*(1+.4*c):F.n==='snap'?(1+1.7*F.cr*Math.min(1.3,g2()))*(1+1.1*F.bt)*(1+.25*F.cr*F.bt):F.n==='air'?(1+1.7*c)*(1+.6*F.bt):F.n==='oop'?1+2.1*c:1+.25*F.cr)*(F.sorti?1.1:1); };      // sorti : le décollage dans la foulée d'un tube
     const force = (n,bt,cr) => cr*(n==='oop'?1:.45+.55*bt);                    // la puissance : à quel point la lèvre le projette
     function paie(n,f,y,bonus=1,F=null){
-      const usure=n=>{ const u=S.use[n]; return u?u[0]*EXP(-(S.t-u[1])/10):0; }, moi=usure(n), use=moi+.6*usure(VOISINE[n]); S.use[n]=[moi+1,S.t]; const p=Math.round(PAIE[n](f)/(1+(n==='snap'&&F?.85-.35*F.cr*F.bt:.85)*use)*S.mult*bonus*sp.F);      // un snap vraiment critique s'use moins : trois de suite, c'est du grand surf
-      S.brutF+=p; S.total+=p; S.ev.push({n:'points',p,f:n,m:S.mult,d:S.ride.D-S.ride.u,y,F});
+      const usure=n=>{ const u=S.use[n]; return u?u[0]*EXP(-(S.t-u[1])/10):0; }, moi=usure(n), use=moi+.6*usure(VOISINE[n]); S.use[n]=[moi+1,S.t]; const p=Math.round(PAIE[n](f)/(1+(n==='snap'&&F?.85-.35*F.cr*F.bt:.85)*use)*bonus*sp.F);      // un snap vraiment critique s'use moins : trois de suite, c'est du grand surf
+      S.brutF+=p; S.total+=p; S.ev.push({n:'points',p,f:n,d:S.ride.D-S.ride.u,y,F}); neuf(n==='fin'?F.n:n);
     }
-    function finir(n){ S.phase='fin'; S.tFin=S.t; S.issue=n; S.ev.push({n}); }
+    /* la variété : le tube et les six manœuvres, chacun une fois par vague. La toupie et le reverse, c'est la même */
+    function neuf(n){ if (n==='spinr') n='spin'; if (S.fait.indexOf(n)<0){ S.fait.push(n); S.ev.push({n:'neuf',quoi:n,k:S.fait.length+S.mouettes}); } }
+    function finir(n){ const k=S.fait.length+S.mouettes; S.brut=S.total; S.mult=1+k/5; S.total=Math.round(S.brut*(5+k)/5); S.phase='fin'; S.tFin=S.t; S.issue=n; S.ev.push({n}); }
     function valider(){
-      if (S.dansTube){ S.dansTube=false; const p=Math.round(S.pts); if (p>0){ S.brutT+=p; S.total+=p; S.tubes++; S.dernier=p; if (S.tube>.9) S.tSorti=S.t; S.ev.push({n:'sortie',p}); } S.pts=S.tube=0; }
+      if (S.dansTube){ S.dansTube=false; const p=Math.round(S.pts); if (p>0){ S.brutT+=p; S.total+=p; S.tubes++; S.dernier=p; if (S.tube>.9) S.tSorti=S.t; S.ev.push({n:'sortie',p}); if (S.tube>.9) neuf('tube'); } S.pts=S.tube=0; }
     }
 
     /* les figures : un snap reste collé à la lèvre (final : la vague ferme, c'est le coup de la fin) ; le 360 et l'alley-oop volent (V : l'élan, G : la chute, tl : quand il touche l'eau) */
@@ -267,7 +270,7 @@ const SIM = (() => {
         if (F.t>=F.T){ if (F.n==='cut'){ R.el=3.5; R.relache=false; } R.fig=null; R.apres=0; R.neuf=false; R.ty=R.y; R.elan=R.geste=0; R.creux=R.fond=R.y; }
       }
       if (R.y<.93) R.entre=true;
-      if (R.fig&&R.fig.tl&&R.fig.t>.12) for (const m of v.mou) if (!m.pris && Math.abs(mouette(m,t)-R.u)<2.3 && Math.abs(m.y+.05*SIN(3*t+m.ph)-R.y-.12)<.32){ m.pris=t; S.mouettes++; S.mult=1+S.mouettes; S.ev.push({n:'mouette',m:S.mult,d:R.D-R.u,y:R.y}); }
+      if (S.mouettes<MOUETTES&&R.fig&&R.fig.tl&&R.fig.t>.12) for (const m of v.mou) if (!m.pris && S.mouettes<MOUETTES && Math.abs(mouette(m,t)-R.u)<2.3 && Math.abs(m.y+.05*SIN(3*t+m.ph)-R.y-.12)<.32){ m.pris=t; S.mouettes++; S.ev.push({n:'mouette',m:S.mouettes,k:S.fait.length+S.mouettes,d:R.D-R.u,y:R.y}); }
 
       /* où en est la vague à l'endroit exact du surfeur */
       const d=R.D-R.u, cc=lire(v.c,d), hh=lire(v.h,d), cs=R.cs=lire(v.x,d), ep=epais(cs), haut=1-ep, a=R.a=t-heure(v,d);
@@ -291,7 +294,7 @@ const SIM = (() => {
 
       if (!S.dansTube && sous && R.entre){ S.dansTube=true; S.tube=S.pts=0; R.dehors=0; S.ev.push({n:'entree'}); }
       if (S.dansTube){
-        S.tube += DT; S.pts += R.taux*S.mult*sp.T*DT;
+        S.tube += DT; S.pts += R.taux*sp.T*DT;
         if (!sous){ R.dehors+=DT; if (R.dehors>.45) valider(); } else R.dehors=0;
         if (vp<R.vf-1.8 && t-R.crache>4){ R.crache=t; S.ev.push({n:'crache'}); }
       }
@@ -333,6 +336,6 @@ const SIM = (() => {
   /* rejouer une partie depuis ses gestes : le serveur le fait pour compter les points, le jeu pour revoir une vague. geste applique ceux de cet instant */
   const geste = (S,trace,k,vol) => { while (k<trace.length && trace[k][0]<=S.tic){ const e=trace[k++]; if (e[1]===1) S.manche(e[2],e[3],e[4]); else if (e[1]===2) S.bouton(e[2]); else if (e[1]===3 && vol[e[2]]) S.mouette(e[2],vol[e[2]]); } return k; };
   function rejouer(spot,cote,trace,vol,max=7600){ const S=partie(spot,cote); let k=0; while (S.phase==='vague' && S.tic<max){ k=geste(S,trace,k,vol); S.pas(); } S.lus=k; return S; }
-  return { SPOTS, lenteur, SIN, EXP, POW, heure, vie, rompu, mouette, jet, epais, levre, APPROCHE, ELAN, DEBOUT, DT, PERIODE, volee, JALONS, annonce, partie, geste, PAS, HAUTEUR, creer, rejouer, front, lire, touche, tChute, tFerme, clamp, ease, lerp, hasard };
+  return { SPOTS, lenteur, SIN, EXP, POW, heure, vie, rompu, mouette, jet, epais, levre, APPROCHE, ELAN, DEBOUT, DT, PERIODE, volee, SUITE, MOUETTES, JALONS, annonce, partie, geste, PAS, HAUTEUR, creer, rejouer, front, lire, touche, tChute, tFerme, clamp, ease, lerp, hasard };
 })();
 if (typeof module!=='undefined') module.exports = SIM;

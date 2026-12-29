@@ -91,11 +91,11 @@ const brNet=br, fiNet=fi, brDoux=fondu(GB), fiDoux=fondu(GF);
 
 /* ---------- état ---------- */
 let S,attendue=null,ENL=null,T=0,parts=[],finT=0,sortieT=-9,jeuNo=0,bal=null,Cx=0,spot=2,prochain=null,notes=SPOTS.map(()=>[]), versMenu=null;
-try{ const q=JSON.parse(localStorage.getItem('cv_points')); if(Array.isArray(q)&&q.length>=SPOTS.length) notes=q.slice(0,SPOTS.length).map(l=>l.filter(v=>v>0&&v<1e6).slice(0,2)); const z=localStorage.getItem('cv_spot'); if(z!==null&&SPOTS[z]) spot=+z; }catch(e){}
+try{ const q=JSON.parse(localStorage.getItem('cv_points45')); if(Array.isArray(q)&&q.length>=SPOTS.length) notes=q.slice(0,SPOTS.length).map(l=>l.filter(v=>v>0&&v<1e6).slice(0,1)); const z=localStorage.getItem('cv_spot'); if(z!==null&&SPOTS[z]) spot=+z; }catch(e){}
 const fr=s=>String(s).replace(/\B(?=(\d{3})+$)/g,'\u202f'), mot=$('mot'); let motFin=0;
 function invite(){ const v=$('tourne'); v.hidden=!tourne||!matchMedia('(pointer:coarse)').matches; clearTimeout(invite.t); if(!v.hidden) invite.t=setTimeout(()=>{ v.hidden=true; },3600); }      // le téléphone est resté debout : on montre qu'il faut le tourner
 function dire(t,d=1.6){ mot.className=S&&S.phase==='vague'?'jeu':S&&(S.phase==='attente'||S.phase==='fin')?'pres':''; if(t&&t.html) mot.innerHTML=t.html; else mot.textContent=t; mot.style.opacity=t?1:0; motFin=T+d; }
-function nouvelle(){ garde=0; if(versMenu!==null){ const q=menu; menu=versMenu; versMenu=null; if(q!==menu){ cadre(); taille(); placer(); if(!menu) invite(); } } attendue=ENL=null; if(prochain!==null){ spot=prochain; prochain=null; try{ localStorage.setItem('cv_spot',spot); }catch(e){} } ZO=SPOTS[spot].ech; if(AM!==LUMIERES[SPOTS[spot].lum]) lumiere(SPOTS[spot].lum); S=SIM.creer((Math.random()*4294967296)>>>0,spot); jeuNo++; parts=[]; volants=[]; trace=[]; gerbes=[]; arcs=[]; sortieT=-9; Cx=0; EV=EVf=0; $('rec').textContent=''; accueilTxt(true); if(menu) dire(''); else dire({html:esc(SPOTS[spot].dit)+'<br><b>'+(SIM.SPOTS[spot].dir?'touche l\'écran pour partir':'touche le côté où tu veux partir')+'</b>'},1e9); eclats=[]; }
+function nouvelle(){ garde=0; caisse=null; allume_=[-9,-9]; $('bonus').hidden=true; boite.classList.remove('compte','bilan'); if(versMenu!==null){ const q=menu; menu=versMenu; versMenu=null; if(q!==menu){ cadre(); taille(); placer(); if(!menu) invite(); } } attendue=ENL=null; if(prochain!==null){ spot=prochain; prochain=null; try{ localStorage.setItem('cv_spot',spot); }catch(e){} } ZO=SPOTS[spot].ech; if(AM!==LUMIERES[SPOTS[spot].lum]) lumiere(SPOTS[spot].lum); S=SIM.creer((Math.random()*4294967296)>>>0,spot); jeuNo++; parts=[]; volants=[]; trace=[]; gerbes=[]; arcs=[]; sortieT=-9; Cx=0; EV=EVf=0; $('rec').textContent=''; accueilTxt(true); if(menu) dire(''); else dire({html:esc(SPOTS[spot].dit)+'<br><b>'+(SIM.SPOTS[spot].dir?'touche l\'écran pour partir':'touche le côté où tu veux partir')+'</b>'},1e9); eclats=[]; }
 
 
 /* la petite plage de galets, au premier plan quand la vague est finie. Chaque pierre est posée une par une, avec sa roche, son volume, le trait qui la cerne et son ombre sur la voisine.
@@ -427,6 +427,24 @@ function chiffres(t,cy,e,barre,cxx,mat){ const larg=[...t].reduce((a,c)=>a+(c===
   const r=(X,Y,w,h,l,m)=>{ const inv=miroir(); for(let y=Y;y<Y+h;y++)for(let q=X;q<X+w;q++) if(q>=0&&q<W&&y>=0&&y<H) put(y*W+(inv?W-1-q:q),l,m); }; const o=Math.max(1,e>>1);
   for(const p of P) r(p[0]-o,p[1]-o,p[2]+2*o,p[3]+3*o,0,ENCRE); for(const p of P) r(p[0],p[1],p[2],p[3],mat?(Math.round(.75*(RAMPES[mat].length-1))+.02)/(RAMPES[mat].length-1):1,mat||ECUME); }
 
+/* un pavé de pixels, à l'endroit même quand l'image est retournée */
+function pave(X,Y,w,h,l,m){ const inv=miroir(); for(let y=Y;y<Y+h;y++)for(let q=X;q<X+w;q++) if(q>=0&&q<W&&y>=0&&y<H) put(y*W+(inv?W-1-q:q),l,m); }
+/* où il en est : une case par manœuvre différente, une petite mouette par mouette touchée. La dernière gagnée clignote */
+const AILES=[[1,0],[2,0],[4,0],[5,0],[0,1],[3,1],[6,1]]; let allume_=[-9,-9];
+function pastilles(X,Y){ const n=S.fait.length, m=S.mouettes, neuf=T-allume_[0]<.7&&(T*10|0)%2, neufM=T-allume_[1]<.7&&(T*10|0)%2;
+  for(let i=0;i<SIM.SUITE.length;i++){ const x=X+i*7, oui=i<n, g=oui&&i===n-1&&neuf?1:0; pave(x-1-g,Y-1-g,7+2*g,7+2*g,0,ENCRE); pave(x-g,Y-g,5+2*g,5+2*g,oui?(g?1:.75):.22,oui?(g?ECUME:OR):GRIS); }
+  for(let i=0;i<SIM.MOUETTES;i++){ const x=X+SIM.SUITE.length*7+4+i*10, oui=i<m, b=oui&&i===m-1&&neufM; for(const [a,c] of AILES) pave(x+a-1,Y+c,3,4,0,ENCRE); for(const [a,c] of AILES) pave(x+a,Y+1+c,1,2,oui?1:.35,oui?(b?ECUME:OR):GRIS); } }
+/* la vague est finie : d'abord les points, puis chaque manœuvre différente et chaque mouette font monter le multiplicateur, une par une, de plus en plus vite, et le score grossit */
+const DITS={tube:'tube',snap:'snap',cut:'roundhouse',air:'air 360',oop:'alley-oop',spin:'toupie',flot:'flotteur'}, OISEAU='<svg viewBox="0 0 9 5" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c0f4a" d="M1 0h7v1h1v3H6v1H3V4H0V1h1z"/><path fill="currentColor" d="M2 1h1v1H2zM3 1h1v1H3zM5 1h2v1H5zM1 2h1v1H1zM4 2h1v1H4zM7 2h1v1H7z"/></svg>'; let caisse=null;
+function ouvreCaisse(){ caisse={S,q:[...S.fait,...Array(S.mouettes).fill('mouette')],i:0,t:0,suiv:1.15,de:S.brut,vers:S.brut,tr:9,pop:-9,fini:false};
+  $('bonus').innerHTML=SIM.SUITE.map(q=>'<span data-q="'+q+'">'+DITS[q]+'</span>').join('')+Array(SIM.MOUETTES).fill('<span data-q="mouette">'+OISEAU+'</span>').join(''); $('bonus').hidden=true; boite.classList.add('compte','bilan'); }
+function encaisse(muet){ const c=caisse, q=c.q[c.i++], e=[...$('bonus').querySelectorAll('[data-q="'+q+'"]:not(.oui)')][0]; if(e) e.classList.add('oui'); c.de=lerp(c.de,c.vers,Math.min(1,c.tr/.17)); c.vers=Math.round(S.brut*(5+c.i)/5); c.tr=0; c.pop=T; if(!muet){ tinte(c.i-1,1); pieces(6,.17); tremble(14); } }
+function ferme_(){ const c=caisse, k=c.q.length; while(c.i<k) encaisse(true); c.fini=true; c.gros=T; c.pop=T; boite.classList.remove('compte'); if(k){ jackpot(k); secousse=T; tremble(k>6?[30,40,30,40,120]:[25,30,60]); const X=W/2,Y=H*.05+18*H/195; for(let i=0;i<14+k*7;i++){ const a=Math.random()*6.283,v=50+Math.random()*(70+k*14); eclats.push({x:X+(Math.random()-.5)*W*.2,y:Y,vx:Math.cos(a)*v*1.5,vy:Math.sin(a)*v-30,t:0,v:.5+Math.random()*.7,p:0}); } } verdict(); }
+function compter(dt,haut){ const c=caisse; if(!c||c.S!==S) return; c.t+=dt; c.tr+=dt; if(c.t<.55) return; if($('bonus').hidden){ $('bonus').hidden=false; dire(''); }
+  while(!c.fini&&c.t>=c.suiv){ if(c.i<c.q.length){ encaisse(); c.suiv+=c.i<c.q.length?Math.max(.17,.44-.035*c.i):.46; } else ferme_(); }
+  const v=Math.round(lerp(c.de,c.vers,Math.min(1,c.tr/.17))), p=T-c.pop, or=c.fini&&c.q.length&&T-c.gros<1.3&&(T*11|0)%2, e=c.fini&&c.q.length&&p<.16?6:5, large=t=>[...t].reduce((a,q)=>a+(q===','?3:6),-1), X='x'+String((5+c.q.length)/5).replace('.',','), l1=large(String(S.total))*5, l2=c.q.length?large(X)*4+16:0, g=Math.round((W-l1-l2)/2); chiffres(String(v),haut-(e>5?3:0),e,false,g+(l1>>1),or?OR:undefined);
+  if(c.i){ const z=p<.13?5:4, x='x'+String((5+c.i)/5).replace('.',','); chiffres(x,haut+35-7*z,z,false,g+l1+16+Math.round(large(x)*z/2),OR); } }
+
 let volants=[];
 function petits(dt){ volants=volants.filter(v=>(v.t+=dt)<.9); for(const v of volants) { if(v.x===undefined) v.x=xDe(v.d); const X=clamp(Math.round(v.x),24,W-(miroir()?112:24)); chiffres(String(v.p),Math.max(4,Math.round(v.y-v.t*26)),v.e||1,false,miroir()?W-1-X:X,v.m); } }
 
@@ -436,8 +454,9 @@ function mouette(X,Y,t,ph,rot,sonne){ vider(); const c=Math.cos(rot),n=Math.sin(
   for(const z of [1,-1]){ const x1=.30*z,x2=(.86)*z,x3=(1.42)*z,y1=-.10,y2=-.10-b*.72,y3=y2+.16+Math.max(-.3,b)*-.10; poly(P([[x1,y1-.12],[x2,y2-.11],[x3,y3],[x2,y2+.17],[x1,y1+.18]]),z>0?.75:.95,GRIS,.45); poly(P([[lerp(x2,x3,.5),lerp(y2,y3,.5)-.05],[x3,y3],[lerp(x2,x3,.42),lerp(y2,y3,.5)+.10]]),.4,NOIR); }
   poly(P([[-.40,-.12],[.05,-.24],[.48,-.10],[.62,.04],[.36,.20],[-.20,.22],[-.42,.06]]),1,PLUME,.45); poly(P([[-.30,-.34],[-.58,-.36],[-.70,-.20],[-.62,-.04],[-.36,-.02],[-.20,-.16]]),1.05,PLUME,.7);
   poly(P([[-.68,-.24],[-.98,-.14],[-.66,-.08]]),.8,BEC,.4); const e=P([[-.54,-.23]])[0], i=(e[1]|0)*GW+(e[0]|0); gl[i]=0; gm[i]=NOIR; coller(X,Y,{}); }
+function rayons(X,Y,k){ for(let i=0;i<8;i++){ const a=i*.7854+.39, c=Math.cos(a), n=Math.sin(a); for(let q=13*k;q<19*k;q++){ const x=Math.round(X+c*q*1.25),y=Math.round(Y+n*q*.8); for(const [u,v] of [[0,0],[1,0],[0,1]]) if(x+u>=0&&x+u<W&&y+v>=0&&y+v<H) put((y+v)*W+x+u,.75,OR); } } }
 function mouettes(dt,R){ const k=H/195;
-  for(const m of R.v.mou){ const u=SIM.mouette(m,R.t); if(!m.pris){ if(u<-44/ZO||u>30/ZO||R.t<.2) continue; mouette(xDe(R.D-u),yDe(R.D-R.u,.05+.86*(m.y+.05*Math.sin(3*R.t+m.ph)))-3*k,12.5*k*Math.pow(ZO,.6),T*8+m.ph,.08*Math.sin(T*2+m.ph)); }
+  for(const m of R.v.mou){ const u=SIM.mouette(m,R.t); if(!m.pris){ if(u<-44/ZO||u>30/ZO||R.t<.2) continue; if(S.mouettes>=SIM.MOUETTES&&!m.vue) continue; m.vue=1; if(!m.cri&&u>-2.7*m.vm&&S.phase==='vague'){ m.cri=T; if(S.mouettes<SIM.MOUETTES) aaark(.7,1.18); } if(m.cri&&T-m.cri<1.1&&S.mouettes<SIM.MOUETTES&&((T-m.cri)*7|0)%2===0) rayons(xDe(R.D-u),yDe(R.D-R.u,.05+.86*(m.y+.05*Math.sin(3*R.t+m.ph)))-3*k,k); mouette(xDe(R.D-u),yDe(R.D-R.u,.05+.86*(m.y+.05*Math.sin(3*R.t+m.ph)))-3*k,12.5*k*Math.pow(ZO,.6),T*8+m.ph,.08*Math.sin(T*2+m.ph)); }
     else { const a=R.t-m.pris; if(a<1.6){ if(!m.chute) m.chute={X:xDe(R.D-u),Y:yDe(R.D-R.u,.05+.86*m.y)}; mouette(m.chute.X+70*k*a,m.chute.Y-95*k*a+210*k*a*a,12.5*k*Math.pow(ZO,.6),0,a*11,1); } } }
   eclats=eclats.filter(e=>(e.t+=dt)<e.v); for(const e of eclats){ e.vy+=(e.p?70:0)*dt; e.x+=e.vx*dt; e.y+=e.vy*dt; const x=Math.round(e.x),y=Math.round(e.y), q=e.p?[[0,0],[1,0],[2,e.t*9&1],[-1,0]]:[[0,0],[1,0],[-1,0],[0,1],[0,-1],...(e.t<.25?[[2,0],[-2,0],[0,2],[0,-2]]:[])]; for(const [a,b] of q){ const X=x+a,Y=y+b; if(X>=0&&X<W&&Y>=0&&Y<H) put(Y*W+X,e.p?.9:.7,e.p?PLUME:OR); } } }
 
@@ -491,13 +510,13 @@ function vagueScene(dt){
     if(C.a>-.3&&C.a<.25&&Math.random()<dt*.5) goutte(x,C.top,-20-Math.random()*30,-25-Math.random()*25,.5,60); }
   if(S.phase==='vague'&&jeuNo<5&&!R.roule&&!R.bout){ const d=R.dit||(R.dit={}), une=(k,ok,t)=>{ if(ok&&!d[k]&&T>(R.libreT||0)){ d[k]=1; R.libreT=T+4.6; dire(t,3.8); } };      // on apprend une chose à la fois, quand elle sert
     une('va',R.te>1.9,'joystick vers l\'avant : il accélère'); une('air',d.va&&R.u<-1&&!R.plat&&!R.fig,'F et D : en haut il s\'envole, en bas il tourne'); une('bt',d.air&&(S.snaps||0)>0&&!S.dansTube&&!R.fig&&R.te>9,'un snap parti d\'en bas rapporte bien plus'); une('cut',R.plat&&!R.fig,'sur l\'épaule : F et D il tourne, P le roundhouse');
-    une('suite',R.fig&&R.fig.n==='cut'&&R.fig.t>1.2&&R.fig.t<1.6&&S.cuts>1&&!R.fig.suite,'F ou D avant la lèvre : il repart en tournant'); une('frein',d.va&&R.u<4&&R.air>3.5&&!S.tubes,'vers la mousse : frein à main, le tube le rattrape'); une('mou',d.air&&!S.mouettes&&R.te>11&&!R.fig,'touche une mouette en l\'air : tout compte double jusqu\'à la fin'); }
+    une('suite',R.fig&&R.fig.n==='cut'&&R.fig.t>1.2&&R.fig.t<1.6&&S.cuts>1&&!R.fig.suite,'F ou D avant la lèvre : il repart en tournant'); une('frein',d.va&&R.u<4&&R.air>3.5&&!S.tubes,'vers la mousse : frein à main, le tube le rattrape'); une('mou',d.air&&!S.mouettes&&R.te>11&&!R.fig,'touche une mouette en l\'air : ton score grossit à la fin'); une('var',d.cut&&S.fait.length<5&&R.te>16&&!S.dansTube&&!R.fig,'varie : chaque nouvelle manœuvre fait grossir ton score à la fin'); }
   gouttes(dt); petits(dt); const haut=Math.round(H*.05), n=v=>String(Math.round(v)), calé=v=>Math.max(5+9*String(Math.round(v)).length,Math.round(W*.09));
   if(S.phase==='vague'){
     if(S.dansTube&&S.pts>=1){ const c=R.critique||0, m=c>.25?((T*(c>=1?7:4))%1<.62?ALERTE:PLUME):R.couvert<1?0:OR; chiffres(n(S.pts),haut+(c>=1&&(T*14|0)%2),R.prof>.55||c>.25?4:3,false,undefined,m); }        // blanc : le bec dépasse ; or : recouvert ; rouge : la mousse le touche, il faut sortir
     else if(T-sortieT<1.4) chiffres(n(S.dernier),haut,(T*10|0)%2&&T-sortieT<.5?4:3,false,undefined,OR);
-    if(S.total) chiffres(n(S.total),Math.round(H*.055),3,false,calé(S.total)); if(S.mult>1) chiffres('x'+S.mult,Math.round(H*.19),T-(S.multA||-9)<.7&&(T*9|0)%2?4:3,false,calé(S.total),OR); }
-  if(S.phase==='fin'&&S.t-S.tFin>.55){ chiffres(n(S.total),haut,5); if(S.perdu>0) chiffres(n(S.perdu),Math.round(H*.24),2,true); }
+    if(S.total) chiffres(n(S.total),Math.round(H*.055),3,false,calé(S.total)); if(S.total||S.mouettes) pastilles(6,Math.round(H*.055)+28); }
+  if(S.phase==='fin') compter(dt,haut);
 }
 
 /* =====================================================================================
@@ -562,14 +581,15 @@ function balayer(dt){
 /* ---------- évènements ---------- */
 /* le téléphone vibre quand ça tape fort (les iPhone ne savent pas le faire depuis une page web) */
 const tremble=m=>{ if(m&&!FILM&&navigator.vibrate) try{ navigator.vibrate(m); }catch(e){} };
-/* les deux meilleures vagues de chaque spot comptent */
-function inscrit(i,v){ if(!(v>0)) return false; const l=notes[i].slice(); l.push(v); l.sort((a,b)=>b-a); l.length=Math.min(2,l.length); const mieux=String(l)!==String(notes[i]); notes[i]=l; if(mieux) try{ localStorage.setItem('cv_points',JSON.stringify(notes)); }catch(e){} return mieux; }
+/* sur chaque spot, seule sa meilleure vague compte */
+function inscrit(i,v){ if(!(v>0)) return false; const l=notes[i].slice(); l.push(v); l.sort((a,b)=>b-a); l.length=1; const mieux=String(l)!==String(notes[i]); notes[i]=l; if(mieux) try{ localStorage.setItem('cv_points45',JSON.stringify(notes)); }catch(e){} return mieux; }
 const mesNotes=()=>tab&&tab.mes&&tab.mes.slice(0,SPOTS.length)||notes, somme=l=>l.reduce((a,v)=>a+v,0), total=()=>somme(mesNotes().map(somme));
 function lire(){
   for(const e of S.ev.splice(0)){
     if(e.n==='depart'){ bruit(700,2600,.5,.35); if(poseA) S.ride.po={...poseA,av:[...poseA.av],ar:[...poseA.ar],tour:0,ay:0,yv:S.ride.yv}; poseA=null; dire(''); $('rec').textContent=''; vise=vise||[sensX(),MJ.y]; }
-    else if(e.n==='points'){ const q=S.ride&&S.ride.fig; if(q&&q.demi&&!q.recu){ garde+=e.p; continue; } e.p+=garde; garde=0; if(e.p>0) volants.push({p:'+'+e.p,d:e.d+.6,y:yDe(e.d,.05+.86*Math.min(1.25,e.y))-19,t:0,e:e.p>=700?4:e.p>=250?3:2,m:e.m>1?OR:undefined}); note(360+Math.min(700,e.p)); }
-    else if(e.n==='mouette'){ volants=volants.filter(v=>(v.p+'')[0]==='+'); const X=xDe(e.d),Y=yDe(e.d,.05+.86*e.y)-8; volants.push({p:'x'+e.m,d:e.d+8.5,y:Y-22,t:0,e:3,m:OR}); S.multA=T; dire('x'+e.m+' sur tout, jusqu\'à la fin !',2); secousse=T; aaark(); tremble([14,40,14]); for(let i=0;i<16;i++) eclats.push({x:X,y:Y,vx:(Math.random()-.5)*130,vy:-20-Math.random()*70,t:0,v:.7+Math.random()*.6,p:1}); for(let i=0;i<8;i++){ const a=i/8*6.283; eclats.push({x:X,y:Y,vx:Math.cos(a)*95,vy:Math.sin(a)*95,t:0,v:.42}); } }
+    else if(e.n==='points'){ const q=S.ride&&S.ride.fig; if(q&&q.demi&&!q.recu){ garde+=e.p; continue; } e.p+=garde; garde=0; if(e.p>0) volants.push({p:'+'+e.p,d:e.d+.6,y:yDe(e.d,.05+.86*Math.min(1.25,e.y))-19,t:0,e:e.p>=700?4:e.p>=250?3:2}); note(360+Math.min(700,e.p)); }
+    else if(e.n==='neuf'){ allume_[0]=T; tinte(e.k-1,.55); const v=volants[volants.length-1]; if(e.quoi!=='tube'&&v&&v.t<.05) v.m=OR; }
+    else if(e.n==='mouette'){ const X=xDe(e.d),Y=yDe(e.d,.05+.86*e.y)-8; allume_[1]=T; tinte(e.k-1,.8); dire('mouette '+e.m+' sur '+SIM.MOUETTES+' !',1.8); secousse=T; aaark(); tremble([14,40,14]); for(let i=0;i<16;i++) eclats.push({x:X,y:Y,vx:(Math.random()-.5)*130,vy:-20-Math.random()*70,t:0,v:.7+Math.random()*.6,p:1}); for(let i=0;i<8;i++){ const a=i/8*6.283; eclats.push({x:X,y:Y,vx:Math.cos(a)*95,vy:Math.sin(a)*95,t:0,v:.42}); } }
     else if(e.n==='non'){ dire('pas dans le tube : il redescend',1.4); bruit(900,300,.14,.12); }
     else if(e.n==='stall') bruit(1500,160,.60,.65);
     else if(e.n==='cache'&&S.dansTube){ dire('trop profond ! joystick vers l\'avant',1.6); tremble([45,70,45,70,45,70,45,70,45,70,45]); }
@@ -589,8 +609,7 @@ function lire(){
     else if(e.n==='sortie'||e.n==='crache'){ if(e.n==='sortie') sortieT=T; bruit(500,3800,.9,.5); const R=S.ride; for(let i=0;i<80;i++){ const d=Math.max(0,R.D+1-(Math.random()+Math.random()+Math.random())*2.2); goutte(xDe(d),yDe(d,.38+(Math.random()+Math.random()-1)*.26),40+Math.random()*Math.random()*260,-10+(Math.random()-.5)*50,.4+Math.random()*.5,60); } }
     else if(['mousse','levre','bas','fini'].includes(e.n)){ finT=T; const rate=e.n!=='fini'; if(rate) bruit(900,140,1.1,.8);
       const neuf=!FILM&&inscrit(S.spot,S.total);
-      const nm=S.mouettes, tm=S.ride.v.mou.length, bilan=nm?nm+(nm>1?' mouettes':' mouette')+' sur '+tm:'aucune mouette sur '+tm;
-      finTxt={S,neuf,pret:T+.7,ligne:!rate?bilan:({levre:'trop haut : la tête dans la lèvre',bas:'trop bas : la planche s\'est plantée',mousse:'avalé par la mousse'})[e.n]}; setTimeout(verdict,700);
+      finTxt={S,neuf}; ouvreCaisse();
       window.__trace={spot:S.spot,cote:S.cote,trace:S.trace,score:S.total,vol:S.ride.v.mou.reduce((a,m)=>(a[m.i]=[m.tm,m.y,m.vm,m.ph].map(x=>Math.round(x*1000)),a),[])}; }
   }
 }
@@ -646,7 +665,7 @@ const choisit=i=>va(false,i), versLesVagues=()=>{ if(S.phase==='attente'||S.phas
 /* les cartes : l'image vient du jeu lui-même. La dernière vague surfée est cerclée d'or */
 const SENS={'1':'gauche','-1':'droite','0':'gauche ou droite'};
 const FILMS=CARTES.f.map(u=>{ const i=new Image(); i.onload=()=>{ imageVue=-1; }; i.src=u; return i; }), calme=matchMedia('(prefers-reduced-motion:reduce)'); let imageVue=-1, toiles=[];
-function cartes(){ const N=mesNotes(), t=total(), m=tab&&tab.me; const dit=j=>esc(SPOTS[j].nom)+', '+SENS[SIM.SPOTS[j].dir]+(N[j].length?', '+fr(somme(N[j]))+' points':''), pied=j=>'<span>'+SENS[SIM.SPOTS[j].dir]+'</span>'+(N[j].length?'<i>'+fr(somme(N[j]))+'</i>':'<svg viewBox="0 0 7 9" shape-rendering="crispEdges"><path fill="#1c0f4a" d="M0 0h3v1h1v1h1v1h1v1h1v2H6v1H5v1H4v1H0z"/><path fill="#fff" d="M1 1h1v1h1v1h1v1h1v1H4v1H3v1H2v1H1z"/></svg>');
+function cartes(){ const N=mesNotes(), t=total(), m=tab&&tab.me; const dit=j=>esc(SPOTS[j].nom)+', '+SENS[SIM.SPOTS[j].dir]+(N[j].length?', '+fr(somme(N[j]))+' points':''), pied=j=>'<span>'+(N[j].length&&!SIM.SPOTS[j].dir?'au choix':SENS[SIM.SPOTS[j].dir])+'</span>'+(N[j].length?'<i>'+fr(somme(N[j]))+'</i>':'<svg viewBox="0 0 7 9" shape-rendering="crispEdges"><path fill="#1c0f4a" d="M0 0h3v1h1v1h1v1h1v1h1v2H6v1H5v1H4v1H0z"/><path fill="#fff" d="M1 1h1v1h1v1h1v1h1v1H4v1H3v1H2v1H1z"/></svg>');
   if(toiles.length) document.querySelectorAll('.vg').forEach((b,j)=>{ b.setAttribute('aria-label',dit(j)); b.lastElementChild.innerHTML=pied(j); });      // les cartes restent en place quand les scores arrivent : on ne rate pas un doigt déjà posé
   else { $('cartes').innerHTML=SPOTS.map((q,j)=>'<button type="button" class="vg" data-i="'+j+'" style="--c:'+CARTES.c[j]+'" aria-label="'+dit(j)+'"><span class="k1"><span class="k2"><span class="k3"><canvas width="112" height="132"></canvas></span></span></span><img class="nom" src="'+CARTES.noms[j][2]+'" alt="" draggable="false" style="width:'+CARTES.noms[j][0]/1.12+'%"><small aria-hidden="true">'+pied(j)+'</small></button>').join(''); toiles=[...document.querySelectorAll('.vg canvas')].map(c=>c.getContext('2d')); imageVue=-1; }
   $('voirtop').innerHTML='Classement'+(t?' <b>'+(m?rang(m.rank)+' · ':'')+fr(t)+'</b>':''); }
@@ -660,7 +679,7 @@ function animeLogo(){ if(!menu||!LI.every(i=>i.naturalWidth)||!LCr.naturalWidth)
   lx.clearRect(0,0,LOGO.l,LOGO.h); lx.drawImage(LI[0],0,0);
   if(ec){ lmx.globalCompositeOperation='copy'; lmx.drawImage(LI[1],0,0); lmx.globalCompositeOperation='source-in'; lmx.fillStyle='#fff'; lmx.beginPath(); for(const [a,l] of [[0,13],[18,4]]) for(let j=0;j<LOGO.h;j+=2) lmx.rect(ec-a-l-(j>>1),j,l,2); lmx.fill(); lx.drawImage(lm,0,0); }
   lx.drawImage(LCr,0,h*(f&3),w,h,x,y,w,h); }
-function relancer(){ if(T-finT>1&&!bal&&$('demande').hidden){ bal={t:0}; bruit(700,2600,.5,.35); } }
+function relancer(){ if(caisse&&caisse.S===S&&!caisse.fini){ if(caisse.t>.6) ferme_(); return; } if(T-finT>1&&!bal&&$('demande').hidden){ bal={t:0}; bruit(700,2600,.5,.35); } }
 
 /* ---------- le classement ----------
    Le téléphone n'envoie jamais de score. Le serveur donne la vague au moment où on part, annonce les mouettes au fur et à mesure, reçoit les gestes à chaque jalon,
@@ -685,34 +704,34 @@ function jalon(){                                                             //
   l.file=l.file.then(()=>l.libre?null:insiste({action:'jalon',id:l.id,k,g})).then(r=>{ if(l.libre) return; if(!r||!r.ok){ l.libre=r&&(r.e==='temps'||r.e==='finie')?'retard':'reseau'; return; } r.m.forEach((m,i)=>{ const u=(l.S.ride.t-m[0]/1000)*m[2]/1000; if(u<-45/ZO||u<0&&xDe(l.S.ride.D-u)>W+14) l.S.mouette(r.de+i,m); }); }); }
 function arrivee(){
   const l=ENL; l.fini=true; if(l.libre) return; const tic=l.S.tic, g=l.S.trace.slice(l.deb);
-  l.file=l.file.then(()=>l.libre?null:insiste({action:'arrivee',id:l.id,tic,g,doigt:l.doigt,mains:l.mains.slice(0,250).map(a=>a.slice(0,4)),name:nom})).then(r=>{ if(!l.libre){ if(!r) l.libre='reseau'; else if(r.e) l.libre=r.e==='temps'||r.e==='finie'?'retard':'refus'; else { l.r=r; recu(r); setTimeout(()=>api({action:'gestes',id:l.id,brut:l.brut.slice(0,22000)},15000),500); } } verdict(); if(l.r&&!l.r.nom&&l.r.statut!=='libre'&&l.r.score>0) setTimeout(function f(){ if(ENL!==l||S!==l.S||bal) return; if($('classement').hidden) demande(l); else setTimeout(f,400); },1500); }); }
+  l.file=l.file.then(()=>l.libre?null:insiste({action:'arrivee',id:l.id,tic,g,doigt:l.doigt,mains:l.mains.slice(0,250).map(a=>a.slice(0,4)),name:nom})).then(r=>{ if(!l.libre){ if(!r) l.libre='reseau'; else if(r.e) l.libre=r.e==='temps'||r.e==='finie'?'retard':'refus'; else { l.r=r; recu(r); setTimeout(()=>api({action:'gestes',id:l.id,brut:l.brut.slice(0,22000)},15000),500); } } verdict(); if(l.r&&!l.r.nom&&l.r.statut!=='libre'&&l.r.score>0) setTimeout(function f(){ if(ENL!==l||S!==l.S||bal) return; if($('classement').hidden&&caisse&&caisse.fini&&T-caisse.gros>1.6) demande(l); else setTimeout(f,300); },900); }); }
 function recu(r){ if(r.nom&&r.nom!==nom){ nom=r.nom; range.mets('cv_nom',nom); } if(r.top){ const q=r.spot===undefined?-1:r.spot; tabs[q]=r; if(q<0){ tab=r; if(S&&menu&&S.phase==='attente'&&!bal) cartes(); } if(S&&S.phase==='attente') podium(); if(!$('classement').hidden) liste(); } }
 const rang=n=>n===1?'1er':n+'e';
 function verdict(){                                                            // deux lignes au pied de l'écran : où on en est au classement, et comment ça s'est passé
-  const f=finTxt; if(!f||f.S!==S||S.phase!=='fin'||T<f.pret-.05) return; const l=ENL&&ENL.S===S?ENL:null, r=l&&l.r, me=r&&r.me; let h='';
+  const f=finTxt; if(!f||f.S!==S||S.phase!=='fin'||!caisse||!caisse.fini) return; const l=ENL&&ENL.S===S?ENL:null, r=l&&l.r, me=r&&r.me; let h='';
   if(FILM){ dire({html:'<b>'+esc(FILM.name)+'</b> : '+fr(FILM.score)+(S.total===FILM.score?', le compte est bon':', le compte est faux : '+fr(S.total))},40); return; }
-  const N=l&&r&&r.mes?r.mes.slice(0,SPOTS.length):notes, ici=somme(N[S.spot]), bilan=()=>'<b>'+esc(SPOTS[S.spot].nom)+' : '+fr(ici)+'</b>'+(N[S.spot].length>1?' avec tes deux meilleures':', encore une vague à ajouter')+'<br>', tout='total <b>'+fr(somme(N.map(somme)))+'</b>';
-  const seul=()=>(f.neuf?'elle compte ! ':'')+bilan()+tout;
+  const N=l&&r&&r.mes?r.mes.slice(0,SPOTS.length):notes, ici=somme(N[S.spot]), bilan=q=>(q?'nouveau record sur <b>'+esc(SPOTS[S.spot].nom)+'</b> !':'ton record sur '+esc(SPOTS[S.spot].nom)+' : <b>'+fr(ici)+'</b>')+'<br>', tout='championnat du monde : <b>'+fr(somme(N.map(somme)))+'</b>';
+  const seul=()=>bilan(f.neuf)+tout;
   if(l&&!l.fini) h=''; else if(!l) h=seul();
   else if(l.libre) h=l.libre==='bientot'?seul():{reseau:'pas de réseau : cette vague ne compte pas au classement',retard:'la partie a été interrompue : elle ne compte pas au classement',refus:'cette vague ne compte pas au classement'}[l.libre];
   else if(!r) h='le serveur recompte tes points…';
   else if(r.statut==='libre') h='le classement se joue au doigt';
-  else if(!r.nom) h=r.score>0?'':'pas de point cette fois : essaie F, D et P sur la vague'; else h=(r.mieux?'elle compte ! ':'')+bilan()+tout+(me?', '+rang(me.rank)+' du classement':'')+(me&&me.rank>1&&r.next?'<br>devant toi : '+esc(r.next.name)+', <b>+'+fr(Math.max(1,r.next.score-me.score))+'</b>':'');
+  else if(!r.nom) h=r.score>0?'':'pas de point cette fois : essaie F, D et P sur la vague'; else h=bilan(r.mieux)+tout+(me?', '+rang(me.rank):'')+(me&&me.rank>1&&r.next?'<br>devant toi : '+esc(r.next.name)+', <b>+'+fr(Math.max(1,r.next.score-me.score))+'</b>':'');
   dire({html:h||' '},40); $('btop').hidden=!ENLIGNE; $('vagues').hidden=false; }
 const COURONNE='<svg viewBox="0 0 11 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="#26146e" d="M0 1h2v1h1v1h1V1h1V0h1v1h1v2h1V2h1V1h2v7h-1v1H1V8H0z"/><path fill="#ffd05a" d="M1 2h1v2h1v1h1V3h1V1h1v2h1v2h1V4h1V2h1v5H1z"/><path fill="#ff3e8c" d="M5 5h1v1H5z"/><path fill="#ffb03a" d="M1 7h9v1H1z"/></svg>';
 const rangee=(x,i)=>'<span class="rk">'+(i?i+1:COURONNE)+'</span><span class="nm">'+esc(x.name)+'</span><span class="tm">'+fr(x.score)+'</span>';
 function podium(){ const d=tabs[menu?-1:spot], t=d&&d.top||[]; $('podium').innerHTML=t.length?t.slice(0,3).map((x,i)=>'<span class="li">'+rangee(x,i)+'</span>').join(''):'<span class="li">Classement</span>'; }
-function liste(){ const d=tabs[vue_], ol=$('liste'); $('onglets').innerHTML=[{nom:'Général'},...SPOTS].map((q,i)=>'<button type="button" class="ong'+(i-1===vue_?' on':'')+'" data-i="'+(i-1)+'"'+(i-1===vue_?' aria-current="true"':'')+'>'+esc(q.nom)+'</button>').join('');
+function liste(){ const d=tabs[vue_], ol=$('liste'); $('onglets').innerHTML=[{nom:'Championnat du monde'},...SPOTS].map((q,i)=>'<button type="button" class="ong'+(i-1===vue_?' on':'')+'" data-i="'+(i-1)+'"'+(i-1===vue_?' aria-current="true"':'')+'>'+esc(q.nom)+'</button>').join('');
   if(!d){ ol.innerHTML='<li class="vide">'+(bientot?'Le classement ouvre bientôt':'Chargement…')+'</li>'; $('faits').innerHTML=''; return; }
   ol.innerHTML=d.top.length?d.top.map((x,i)=>'<li class="'+(x.name===nom?'me':'')+'">'+rangee(x,i)+'</li>').join('')+(d.me&&d.me.rank>d.top.length?'<li class="me">'+rangee(d.me,d.me.rank-1)+'</li>':''):'<li class="vide">Personne encore. À toi !</li>';
-  $('faits').innerHTML=(vue_<0?'les deux meilleures vagues de chaque spot, additionnées':'les deux meilleures vagues, additionnées')+(d.plays?' · <b>'+fr(d.plays)+'</b> '+(d.plays>1?'vagues surfées':'vague surfée'):''); }
+  $('faits').innerHTML=(vue_<0?'la meilleure vague de chacun sur les quatre spots, additionnées':'la meilleure vague de chacun')+(d.plays?' · <b>'+fr(d.plays)+'</b> '+(d.plays>1?'vagues surfées':'vague surfée'):''); }
 const charge=()=>ENLIGNE&&api({action:'board',name:nom,spot:$('classement').hidden?-1:vue_},8000).then(r=>{ if(r&&r.ok) recu(r); else if(r&&r.erreur==='bientot'){ bientot=true; if(!$('classement').hidden) liste(); } });
 function accueilTxt(oui){ const m=oui&&menu; boite.classList.toggle('chez',m); $('chez').hidden=!m; $('chez').classList.remove('part'); $('titre').style.opacity=oui&&!m?1:0; $('titre').textContent=SPOTS[spot].nom; $('chez').dataset.ui=m?'menu':'play'; $('vagues').hidden=!oui||m; $('btop').hidden=true; $('podium').hidden=!ENLIGNE||!oui||m; if(m){ cartes(); poseLogo(); } if(oui&&ENLIGNE){ podium(); if(!tabs[m?-1:spot]||jeuNo>2) chargeSpot(m?-1:spot); } }
 const chargeSpot=i=>api({action:'board',name:nom,spot:i},8000).then(r=>{ if(r&&r.ok) recu(r); });
 function onglet(i){ vue_=i; liste(); $('liste').scrollTop=0; charge(); }
 $('onglets').onclick=e=>{ const b=e.target.closest('.ong'); if(b) onglet(+b.dataset.i); };
 function ouvre(){ $('chez').hidden=true; vue_=S.phase==='fin'?S.spot:menu?-1:spot; liste(); $('classement').hidden=false; $('liste').scrollTop=0; charge(); }
-$('podium').onclick=$('btop').onclick=$('voirtop').onclick=ouvre; $('sonm').onclick=()=>{ $('son').click(); $('sonm').textContent=$('son').textContent; }; $('retour').onclick=()=>{ $('classement').hidden=true; if(menu&&S.phase==='attente') $('chez').hidden=false; };
+$('podium').onclick=$('btop').onclick=$('voirtop').onclick=ouvre; $('sonm').onclick=()=>$('son').click(); $('retour').onclick=()=>{ $('classement').hidden=true; if(menu&&S.phase==='attente') $('chez').hidden=false; };
 { const ol=$('liste'); let y0=null,s0=0,v=0,yv=0; ol.addEventListener('pointerdown',e=>{ y0=yv=pt(e).y; s0=ol.scrollTop; v=0; try{ ol.setPointerCapture(e.pointerId); }catch(x){} });      // l'écran peut être couché : on fait défiler nous-mêmes
   ol.addEventListener('pointermove',e=>{ if(y0===null) return; const y=pt(e).y; v=.7*v+.3*(yv-y); yv=y; ol.scrollTop=s0+y0-y; }); const lache=()=>{ if(y0===null) return; y0=null; const glisse=()=>{ if(y0!==null||Math.abs(v)<.3) return; ol.scrollTop+=v; v*=.94; requestAnimationFrame(glisse); }; glisse(); }; ol.addEventListener('pointerup',lache); ol.addEventListener('pointercancel',lache); }
 /* le pseudo : demandé une fois, après la première vague. La page se remet droite pour taper */
@@ -731,13 +750,22 @@ addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('classement').hidden&&$('
 addEventListener('keyup',e=>{ if(touches.delete(e.key)) manche(); }); addEventListener('blur',()=>{ touches.clear(); lacheTout(); });
 
 /* ---------- le son : la rumeur de la mer, étouffée dans le tube ---------- */
-let A=null,gain,filtre;
-$('son').onclick=()=>{ if(!A){ try{ A=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; } const n=A.createBuffer(1,A.sampleRate*4,A.sampleRate),d=n.getChannelData(0); let b=0; for(let i=0;i<d.length;i++){ b=.97*b+.03*(Math.random()*2-1); d[i]=b*5; }
-    const s=A.createBufferSource(); s.buffer=n; s.loop=true; filtre=A.createBiquadFilter(); filtre.type='lowpass'; filtre.frequency.value=900; gain=A.createGain(); gain.gain.value=0; s.connect(filtre).connect(gain).connect(A.destination); s.start(); A.actif=true; } else A.actif=!A.actif;
-  if(A.actif) A.resume(); $('son').textContent=A.actif?'son coupé':'son'; $('son').textContent=A.actif?'couper le son':'mettre le son'; };
+let A=null,gain,filtre; const muet=()=>!!range.lis('gv_muet'), ditSon=()=>{ const t=muet()?'mettre le son':'couper le son'; $('son').textContent=t; $('sonm').textContent=t; };
+function allume(){ if(!A){ try{ A=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; } const n=A.createBuffer(1,A.sampleRate*4,A.sampleRate),d=n.getChannelData(0); let b=0; for(let i=0;i<d.length;i++){ b=.97*b+.03*(Math.random()*2-1); d[i]=b*5; }
+    const s=A.createBufferSource(); s.buffer=n; s.loop=true; filtre=A.createBiquadFilter(); filtre.type='lowpass'; filtre.frequency.value=900; gain=A.createGain(); gain.gain.value=0; s.connect(filtre).connect(gain).connect(A.destination); s.start(); }
+  A.actif=true; if(A.state!=='running') A.resume().catch(()=>{}); }
+$('son').onclick=()=>{ const m=!muet(); range.mets('gv_muet',m); if(m){ if(A) A.actif=false; } else allume(); ditSon(); }; ditSon();
+for(const n of ['pointerup','keydown']) addEventListener(n,()=>{ if(!FILM&&!muet()&&(!A||!A.actif||A.state!=='running')) allume(); },true);
+document.addEventListener('visibilitychange',()=>{ if(A) (document.hidden?A.suspend():A.resume()).catch(()=>{}); });
+/* les sons du compteur : chaque gain monte d'une marche, les pièces tombent, puis l'accord */
+const GAMME=[0,2,4,7,9,12,14,16,19,21,24], hz=i=>523.25*Math.pow(2,GAMME[Math.max(0,Math.min(GAMME.length-1,i))]/12);
+function bip(f,d,l,v,type='triangle'){ const t=A.currentTime+d,o=A.createOscillator(),g=A.createGain(); o.type=type; o.frequency.value=f; g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(v*1.35,t+.004); g.gain.exponentialRampToValueAtTime(.0001,t+l); o.connect(g).connect(A.destination); o.start(t); o.stop(t+l+.02); }
+function tinte(i,v=1){ if(!A||!A.actif) return; const f=hz(i); bip(f,0,.13,.17*v); bip(f*1.5,.055,.34,.15*v); bip(f*3,.055,.20,.030*v,'square'); }
+function pieces(n,d){ if(!A||!A.actif) return; for(let j=0;j<n;j++) bip(2300+Math.random()*1500,j*d/n,.035,.022,'square'); }
+function jackpot(k){ if(!A||!A.actif) return; const n=k<3?3:k<7?6:10, p=.062; for(let j=0;j<n;j++){ const f=hz(j+(k<7?1:0)); bip(f,j*p,.16,.13); bip(f*2,j*p,.10,.035,'square'); } const t=n*p, f=hz(k<3?3:5); for(const [m,v] of [[.5,.10],[1,.12],[1.25,.09],[1.5,.09],[2,.06]]) bip(f*m,t,k<7?.7:1.2,v); pieces(k<7?5+k:26,k<7?.35:1.1); }
 function sonne(){ if(!A) return; const t=A.currentTime,R=S.ride; let g=.09+.04*Math.sin(T*.45),f=700; if(S.phase==='vague'){ g=.30+.009*R.vp; f=allure<.9?420:R.cache?170:S.dansTube?lerp(620,260,R.f):1900; } else if(S.phase==='fin'){ g=.22; f=1100; } gain.gain.setTargetAtTime(A.actif?g:0,t,.12); filtre.frequency.setTargetAtTime(f,t,.10); }
 function bruit(f0,f1,d,v){ if(!A||!A.actif) return; const n=A.createBuffer(1,A.sampleRate*d,A.sampleRate),b=n.getChannelData(0); for(let i=0;i<b.length;i++) b[i]=(Math.random()*2-1)*Math.pow(1-i/b.length,1.6); const s=A.createBufferSource(),q=A.createBiquadFilter(),g=A.createGain(); s.buffer=n; q.type='bandpass'; q.Q.value=.7; q.frequency.setValueAtTime(f0,A.currentTime); q.frequency.exponentialRampToValueAtTime(f1,A.currentTime+d); g.gain.value=v; s.connect(q).connect(g).connect(A.destination); s.start(); }
-function aaark(){ if(!A||!A.actif) return; for(const [f,d,l] of [[820,0,.10],[600,.07,.14]]){ const t=A.currentTime+d,o=A.createOscillator(),g=A.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(f*.6,t+l); g.gain.setValueAtTime(.09,t); g.gain.exponentialRampToValueAtTime(.0001,t+l); o.connect(g).connect(A.destination); o.start(t); o.stop(t+l+.02); } }
+function aaark(v=1,h=1){ if(!A||!A.actif) return; for(const [f,d,l] of [[820,0,.10],[600,.07,.14]]){ const t=A.currentTime+d,o=A.createOscillator(),g=A.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(f*h,t); o.frequency.exponentialRampToValueAtTime(f*h*.6,t+l); g.gain.setValueAtTime(.09*v,t); g.gain.exponentialRampToValueAtTime(.0001,t+l); o.connect(g).connect(A.destination); o.start(t); o.stop(t+l+.02); } }
 function note(f){ if(!A||!A.actif) return; const t=A.currentTime,o=A.createOscillator(),g=A.createGain(); o.type='square'; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(f*.55,t+.12); g.gain.setValueAtTime(.07,t); g.gain.exponentialRampToValueAtTime(.0001,t+.13); o.connect(g).connect(A.destination); o.start(t); o.stop(t+.14); }
 
 
@@ -759,5 +787,5 @@ new ResizeObserver(()=>{ taille(); placer(); poseLogo(); }).observe(boite); plac
 { const chauffe=()=>{ S=SIM.creer(20261,2); for(let i=0;i<5;i++){ for(let j=0;j<90;j++) S.pas(); accueil(1/60); peindre(); } S.choisir(0); embarque(0,true); let i=0; while(S.phase!=='vague'&&i++<900){ avance(); if(i%30===0&&S.phase==='plonge'){ accueil(1/60); peindre(); } } for(i=0;i<8&&S.phase==='vague';i++){ for(let j=0;j<40;j++) S.pas(); vagueScene(1/60); peindre(); } }; chauffe(); }      // le moteur chauffe avant la première image
 nouvelle(); pret=true; if(location.hash==='#revoir') try{ FILM=JSON.parse(sessionStorage.getItem('cv_revoir')); }catch(e){} if(FILM&&SPOTS[FILM.spot]){ prochain=FILM.spot; versMenu=false; nouvelle(); } if(FILM) setTimeout(()=>partir(FILM.cote),900); else charge(); requestAnimationFrame(image);
 const L_=i=>{ const y=(i/W)|0; put(i,.30-.10*Math.sin(y*.05)+.03*Math.sin((i%W)*.4+y*.2),MER); };
-window.__jeu={choisit,versLesVagues,get menu(){return menu},SPOTS,lumiere,get spot(){return spot},get AM(){return AM},eclair,planchePoses(L,k){ poser(); COL.length&&0; for(let i=0;i<W*H;i++){ L_(i); } for(const [x,y,o] of L) crabe(x,y,k,o); peindre(); vx.drawImage(toile,0,0); },POSES,get S(){return S},get COL(){return COL},nouvelle,partir,get pret(){return pret},get MJ(){return MJ},get base(){return {bx:MJ.bx,by:MJ.by,b:BT.map(b=>[b.cx,b.cy])}},get E(){return E},get ENL(){return ENL},get attendue(){return attendue},pasA(dt){T+=dt;acc+=dt;while(acc>=DT){acc-=DT;avance();}lire();dessiner(dt);}};
+window.__jeu={choisit,get caisse(){return caisse},get A(){return A},versLesVagues,get menu(){return menu},SPOTS,lumiere,get spot(){return spot},get AM(){return AM},eclair,planchePoses(L,k){ poser(); COL.length&&0; for(let i=0;i<W*H;i++){ L_(i); } for(const [x,y,o] of L) crabe(x,y,k,o); peindre(); vx.drawImage(toile,0,0); },POSES,get S(){return S},get COL(){return COL},nouvelle,partir,get pret(){return pret},get MJ(){return MJ},get base(){return {bx:MJ.bx,by:MJ.by,b:BT.map(b=>[b.cx,b.cy])}},get E(){return E},get ENL(){return ENL},get attendue(){return attendue},pasA(dt){T+=dt;acc+=dt;while(acc>=DT){acc-=DT;avance();}lire();dessiner(dt);}};
 }
