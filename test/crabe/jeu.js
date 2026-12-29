@@ -621,7 +621,7 @@ function avance(){                                                           // 
   if(vise&&S.phase==='vague'){ S.manche(vise[0],vise[1],vise[2]); vise=null; }
   if(S.phase==='plonge'&&!attendue&&S.tEntree-S.t<1) S.tEntree+=DT;            // la vague du serveur se fait attendre : il rame encore un peu
   S.pas(); if(S.phase==='pret'){ S=attendue; attendue=null; vise=null; }
-  if(ENL&&ENL.S===S){ if(ENL.k<SIM.JALONS.length&&S.tic===SIM.JALONS[ENL.k]) jalon(); if(S.phase==='fin'&&!ENL.fini) arrivee(); } }
+  if(ENL&&ENL.S===S){ if(!ENL.fini&&ENL.k<SIM.JALONS.length&&S.tic===SIM.JALONS[ENL.k]) jalon(); if(S.phase==='fin'&&!ENL.fini) arrivee(); } }
 function image(ms){ const dt=Math.min(S.phase==='vague'||S.phase==='plonge'?.25:.05,(ms-avant)/1000||0); avant=ms; T+=dt; acc+=dt; while(acc>=DT){ acc-=DT; avance(); }
   if(motFin&&T>motFin){ mot.style.opacity=0; motFin=0; } retard+=dt;
   if(W&&ms-dessin>(cout>12?30:14)){ const a=performance.now(); lire(); dessiner(retard); cout+=(performance.now()-a-cout)*.05; dessin=ms; retard=0; }
