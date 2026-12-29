@@ -38,30 +38,30 @@ input{background:rgba(18,10,58,.7);border:2px solid var(--cyan);padding:10px;min
   <section id="login" class="card"><h2>CLÉ ADMIN</h2><div class="bar"><input id="key" type="password" autocomplete="off" placeholder="LA CLÉ"><button id="go" type="button">ENTRER</button></div><p class="msg" id="lmsg" hidden></p></section>
   <div id="main" hidden>
     <div class="bar"><button data-g="test" type="button">GROUPE TEST</button><button data-g="pub" type="button">PUBLIC</button><button id="reload" type="button">↻ ACTUALISER</button></div>
-    <section><h2 id="hPend">EN ATTENTE</h2><div class="list" id="pend"></div></section>
-    <section><h2>CLASSEMENT ACTUEL</h2><div class="list" id="top"></div></section>
+    <section><h2 id="hPend">REPÉRÉES PAR LE SERVEUR</h2><div class="list" id="pend"></div></section>
+    <section><h2>TOUTES LES VAGUES CLASSÉES</h2><div class="list" id="top"></div></section>
   </div>
 </div>
 <script>
 (function () {
   'use strict';
-  var API = 'https://nhsroymqvwrjflagzznz.supabase.co/functions/v1/cv', KEY = '', GRP = 'test';
+  var API = 'https://nhsroymqvwrjflagzznz.supabase.co/functions/v1/cv', KEY = '', GRP = 'test', SPOTS = ['CHICAMOULE', "J'FRAIE BAIE", 'PADAM PADAM', 'PIPELETTE', 'NAZARÊTE'];
   function $(id) { return document.getElementById(id); }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   try { KEY = localStorage.getItem('gv_admin') || ''; } catch (e) {}
   function call(corps, cb) { fetch(API, { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(Object.assign({ key: KEY, grp: GRP }, corps)) }).then(function (r) { return r.json(); }).then(cb, function () { cb({}); }); }
   function carte(r) {
     var m = r.mesures || {}, quand = new Date(r.le).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-    return '<div class="card"><div class="row"><span class="nm">' + esc(r.name) + '</span><span class="tm">' + esc(r.score) + '</span><span class="g">' + esc(quand) + '</span></div>' + (r.motif ? '<div class="flags"><span class="flag">' + esc(r.motif).toUpperCase() + '</span></div>' : '')
-      + '<div class="st">GESTES ' + esc(m.gestes) + ' · BOUTONS ' + esc(m.boutons) + ' · SAUTS ' + esc(m.sauts) + ' · ÉCART ' + esc(m.ecart) + ' MS · VISÉE ' + esc(m.visee) + ' PX · APPUIS ' + esc(m.duree) + ' ± ' + esc(m.regul) + ' MS</div><div class="bar"><button data-v="' + esc(r.id) + '" data-p="' + esc(r.partie) + '">REVOIR SA VAGUE</button>' + (r.statut === 'verif' ? '<button class="ok" data-o="' + esc(r.id) + '" data-p="' + esc(r.partie) + '">VALIDER</button>' : '') + '<button class="no" data-n="' + esc(r.id) + '" data-p="' + esc(r.partie) + '">' + (r.statut === 'verif' ? 'REFUSER' : 'RETIRER CE SCORE') + '</button></div></div>';
+    return '<div class="card"><div class="row"><span class="nm">' + esc(r.name) + '</span><span class="tm">' + (r.score / 100).toFixed(2).replace('.', ',') + '</span><span class="g">' + esc(SPOTS[r.spot]) + '</span><span class="g">' + esc(quand) + '</span></div>' + (r.motif ? '<div class="flags"><span class="flag">' + esc(r.motif).toUpperCase() + '</span></div>' : '')
+      + '<div class="st">GESTES ' + esc(m.gestes) + ' · BOUTONS ' + esc(m.boutons) + ' · SAUTS ' + esc(m.sauts) + ' · ÉCART ' + esc(m.ecart) + ' MS · VISÉE ' + esc(m.visee) + ' PX · APPUIS ' + esc(m.duree) + ' ± ' + esc(m.regul) + ' MS · RESSEMBLE À UNE AUTRE À ' + esc(m.copie || 0) + ' %</div><div class="bar"><button data-v="' + esc(r.id) + '" data-p="' + esc(r.partie) + '">REVOIR SA VAGUE</button>' + (r.statut === 'verif' ? '<button class="ok" data-o="' + esc(r.id) + '" data-p="' + esc(r.partie) + '">VALIDER</button>' : '') + '<button class="no" data-n="' + esc(r.id) + '" data-p="' + esc(r.partie) + '">' + (r.statut === 'verif' ? 'REFUSER' : 'RETIRER CE SCORE') + '</button></div></div>';
   }
   function charge() {
     var k = KEY;
     call({ action: 'admin_liste' }, function (d) {
       if (k !== KEY) return;
       if (!d.ok) { $('main').hidden = true; $('login').hidden = false; $('lmsg').textContent = d.e ? 'CLÉ REFUSÉE.' : 'HORS LIGNE, RÉESSAIE.'; $('lmsg').hidden = !KEY; return; }
-      $('login').hidden = true; $('main').hidden = false; var p = d.liste.filter(function (r) { return r.statut === 'verif'; }), t = d.liste.filter(function (r) { return r.statut === 'ok'; });
-      $('hPend').textContent = 'EN ATTENTE (' + p.length + ')'; $('pend').innerHTML = p.map(carte).join('') || '<p class="empty">RIEN EN ATTENTE.</p>'; $('top').innerHTML = t.map(carte).join('') || '<p class="empty">PERSONNE ENCORE.</p>';
+      $('login').hidden = true; $('main').hidden = false; var p = d.liste.filter(function (r) { return r.motif; }), t = d.liste.filter(function (r) { return !r.motif; });
+      $('hPend').textContent = 'REPÉRÉES PAR LE SERVEUR (' + p.length + ')'; $('pend').innerHTML = p.map(carte).join('') || '<p class="empty">RIEN DE BIZARRE.</p>'; $('top').innerHTML = t.map(carte).join('') || '<p class="empty">PERSONNE ENCORE.</p>';
       [].forEach.call(document.querySelectorAll('[data-g]'), function (b) { b.classList.toggle('on', b.dataset.g === GRP); });
     });
   }
