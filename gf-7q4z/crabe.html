@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Crabe Vitesse, modération</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+/* La page de modération de Crabe Vitesse : revoir une vague en attente, la valider ou la refuser. La même clé que Goéland Vitesse. */
+:root{color-scheme:dark;--bg:#26146e;--deep:#160a3a;--ink:#fff6fb;--mute:#d9c6ef;--hot:#ff3e8c;--gold:#ffd05a;--cyan:#4fe8e2;--ok:#7dff9a;--out:#120a3a;
+  --f:"Press Start 2P",ui-monospace,Menlo,monospace}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,#3a1a8a,var(--deep));color:var(--ink);font-family:var(--f);font-size:11px;line-height:1.7}
+.wrap{max-width:760px;margin:0 auto;padding-block:20px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+h1{margin:0;font-size:1.4em;font-weight:400;color:var(--gold);text-shadow:3px 3px 0 var(--out)}
+h2{margin:0 0 10px;font-size:1em;font-weight:400;letter-spacing:.12em;color:var(--cyan);text-shadow:2px 2px 0 var(--out)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,input{font-family:var(--f);font-size:1em;color:var(--ink)}
+button{appearance:none;cursor:pointer;background:#2d1677;border:2px solid var(--cyan);padding:10px 12px;min-height:44px;box-shadow:3px 3px 0 var(--out)}
+button.ok{border-color:var(--ok);color:var(--ok)} button.no{border-color:var(--hot);color:var(--hot)} button.on{background:var(--cyan);color:var(--out)}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--out)}
+input{background:rgba(18,10,58,.7);border:2px solid var(--cyan);padding:10px;min-height:44px;width:min(100%,22em)}
+.card{background:rgba(18,10,58,.55);box-shadow:inset 0 0 0 2px rgba(255,62,140,.6);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline}
+.nm{color:#fff;font-size:1.25em} .tm{color:var(--gold);font-size:1.25em} .g{color:var(--mute)}
+.flags{display:flex;flex-wrap:wrap;gap:6px} .flag{padding:2px 6px;background:var(--hot);color:var(--out)}
+.st{color:var(--mute);font-size:.9em;overflow-wrap:anywhere}
+.list{display:flex;flex-direction:column;gap:10px}
+.empty{color:var(--mute)}
+.msg{color:var(--hot)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>CRABE VITESSE · MODÉRATION</h1>
+  <section id="login" class="card"><h2>CLÉ ADMIN</h2><div class="bar"><input id="key" type="password" autocomplete="off" placeholder="LA CLÉ"><button id="go" type="button">ENTRER</button></div><p class="msg" id="lmsg" hidden></p></section>
+  <div id="main" hidden>
+    <div class="bar"><button data-g="test" type="button">GROUPE TEST</button><button data-g="pub" type="button">PUBLIC</button><button id="reload" type="button">↻ ACTUALISER</button></div>
+    <section><h2 id="hPend">EN ATTENTE</h2><div class="list" id="pend"></div></section>
+    <section><h2>CLASSEMENT ACTUEL</h2><div class="list" id="top"></div></section>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var API = 'https://nhsroymqvwrjflagzznz.supabase.co/functions/v1/cv', KEY = '', GRP = 'test';
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  try { KEY = localStorage.getItem('gv_admin') || ''; } catch (e) {}
+  function call(corps, cb) { fetch(API, { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(Object.assign({ key: KEY, grp: GRP }, corps)) }).then(function (r) { return r.json(); }).then(cb, function () { cb({}); }); }
+  function carte(r) {
+    var m = r.mesures || {}, quand = new Date(r.le).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    return '<div class="card"><div class="row"><span class="nm">' + esc(r.name) + '</span><span class="tm">' + esc(r.score) + '</span><span class="g">' + esc(quand) + '</span></div>' + (r.motif ? '<div class="flags"><span class="flag">' + esc(r.motif).toUpperCase() + '</span></div>' : '')
+      + '<div class="st">GESTES ' + esc(m.gestes) + ' · BOUTONS ' + esc(m.boutons) + ' · SAUTS ' + esc(m.sauts) + ' · ÉCART ' + esc(m.ecart) + ' MS · VISÉE ' + esc(m.visee) + ' PX · APPUIS ' + esc(m.duree) + ' ± ' + esc(m.regul) + ' MS</div><div class="bar"><button data-v="' + esc(r.id) + '" data-p="' + esc(r.partie) + '">REVOIR SA VAGUE</button>' + (r.statut === 'verif' ? '<button class="ok" data-o="' + esc(r.id) + '" data-p="' + esc(r.partie) + '">VALIDER</button>' : '') + '<button class="no" data-n="' + esc(r.id) + '" data-p="' + esc(r.partie) + '">' + (r.statut === 'verif' ? 'REFUSER' : 'RETIRER CE SCORE') + '</button></div></div>';
+  }
+  function charge() {
+    var k = KEY;
+    call({ action: 'admin_liste' }, function (d) {
+      if (k !== KEY) return;
+      if (!d.ok) { $('main').hidden = true; $('login').hidden = false; $('lmsg').textContent = d.e ? 'CLÉ REFUSÉE.' : 'HORS LIGNE, RÉESSAIE.'; $('lmsg').hidden = !KEY; return; }
+      $('login').hidden = true; $('main').hidden = false; var p = d.liste.filter(function (r) { return r.statut === 'verif'; }), t = d.liste.filter(function (r) { return r.statut === 'ok'; });
+      $('hPend').textContent = 'EN ATTENTE (' + p.length + ')'; $('pend').innerHTML = p.map(carte).join('') || '<p class="empty">RIEN EN ATTENTE.</p>'; $('top').innerHTML = t.map(carte).join('') || '<p class="empty">PERSONNE ENCORE.</p>';
+      [].forEach.call(document.querySelectorAll('[data-g]'), function (b) { b.classList.toggle('on', b.dataset.g === GRP); });
+    });
+  }
+  $('go').addEventListener('click', function () { KEY = $('key').value.trim(); try { localStorage.setItem('gv_admin', KEY); } catch (e) {} charge(); }); $('key').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('go').click(); }); $('reload').addEventListener('click', charge);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button'), d = b && b.dataset; if (!b) return;
+    if (d.g) { GRP = d.g; charge(); }
+    else if (d.v) call({ action: 'admin_revoir', id: +d.v }, function (r) { if (!r.trace) return; sessionStorage.setItem('cv_vu_' + d.v, d.p); sessionStorage.setItem('cv_revoir', JSON.stringify(r)); location.href = '../test/crabe/#revoir'; });
+    else if (d.o) { b.disabled = true; call({ action: 'admin_regle', id: +d.o, partie: sessionStorage.getItem('cv_vu_' + d.o) || d.p, oui: true }, function (r) { if (!r.ok) { sessionStorage.removeItem('cv_vu_' + d.o); b.textContent = 'IL A FAIT MIEUX DEPUIS : REVOIS SA VAGUE'; setTimeout(charge, 2500); } else charge(); }); }
+    else if (d.n) { if (d.sur !== '1') { d.sur = '1'; b.textContent = 'SÛR ? TOUCHE ENCORE'; return; } call({ action: 'admin_regle', id: +d.n, partie: d.p, oui: false }, charge); }
+  });
+  if (KEY) charge();
+})();
+</script>
+</body>
+</html>

@@ -479,7 +479,7 @@ function balayer(dt){
 /* ---------- évènements ---------- */
 function lire(){
   for(const e of S.ev.splice(0)){
-    if(e.n==='depart'){ bruit(700,2600,.5,.35); if(poseA) S.ride.po={...poseA,av:[...poseA.av],ar:[...poseA.ar],tour:0,ay:0,yv:S.ride.yv}; poseA=null; dire(''); $('rec').textContent=''; S.manche(sensX(),MJ.y); }
+    if(e.n==='depart'){ bruit(700,2600,.5,.35); if(poseA) S.ride.po={...poseA,av:[...poseA.av],ar:[...poseA.ar],tour:0,ay:0,yv:S.ride.yv}; poseA=null; dire(''); $('rec').textContent=''; vise=vise||[sensX(),MJ.y]; }
     else if(e.n==='points'){ const q=S.ride&&S.ride.fig; if(q&&q.demi&&!q.recu){ garde+=e.p; continue; } e.p+=garde; garde=0; volants.push({p:'+'+e.p,d:e.d+.6,y:yDe(e.d,.05+.86*Math.min(1.25,e.y))-19,t:0,e:e.p>=700?4:e.p>=190?3:2,m:e.m>1?SOLEIL:undefined}); note(360+Math.min(700,e.p*2)); }
     else if(e.n==='mouette'){ volants=volants.filter(v=>(v.p+'')[0]==='+'); const X=xDe(e.d),Y=yDe(e.d,.05+.86*e.y)-8; volants.push({p:'x'+e.m,d:e.d+8.5,y:Y-22,t:0,e:3,m:SOLEIL}); S.multA=T; dire('x'+e.m+' sur tout, jusqu\'à la fin !',2); secousse=T; aaark(); for(let i=0;i<16;i++) eclats.push({x:X,y:Y,vx:(Math.random()-.5)*130,vy:-20-Math.random()*70,t:0,v:.7+Math.random()*.6,p:1}); for(let i=0;i<8;i++){ const a=i/8*6.283; eclats.push({x:X,y:Y,vx:Math.cos(a)*95,vy:Math.sin(a)*95,t:0,v:.42}); } }
     else if(e.n==='non'){ dire('pas dans le tube : il redescend',1.4); bruit(900,300,.14,.12); }
@@ -522,22 +522,24 @@ function placer(){                                                            //
   boite.classList.toggle('inverse',!droitier); $('inv').textContent='joystick : '+(droitier?'gauche':'droite'); poser2(); }
 const poser2=()=>{ base.style.transform=`translate(${MJ.bx-58}px,${MJ.by-58}px)`; boule.style.transform=`translate(${MJ.bx+MJ.dx-30}px,${MJ.by+MJ.dy-30}px)`; };
 function commandes(){ const oui=S.phase==='vague'&&!S.ride.roule||S.phase==='plonge'; if(oui!==montre){ montre=oui; $('cmd').style.opacity=oui?1:0; if(!oui) lacheTout(); } const R=S.ride, dort=S.phase==='plonge'||S.phase==='vague'&&(R.t<SIM.DEBOUT-.25||(S.dansTube||R.cache)&&R.couvert>(dortVu?.35:.6)&&!R.fig&&!R.bout); if(dort!==dortVu){ dortVu=dort; $('cmd').className=dort?'attend':''; } const zone=S.phase!=='vague'||!R||dort?0:(R.fig&&R.fig.n!=='cut'&&zoneVue!==null?zoneVue&1:R.vol?0:1)+(R.bout?4:R.plat&&R.t<R.v.clos-2.9?2:0); if(zone!==zoneVue){ zoneVue=zone; [...(zone&1?['toupie','reverse']:['alley-oop','360']),zone&4?'coup final':zone&2?'roundhouse':'snap'].forEach((n,i)=>{ ET[i].textContent=n; ET[i].className=(i<2?zone&1:zone>1)?'plat':''; }); } const c=S.phase==='attente'||S.phase==='fin'&&S.t-S.tFin>1.3; if(c!==montreInv){ montreInv=c; $('inv').style.opacity=c?1:0; $('inv').style.pointerEvents=c?'auto':'none'; } }
-let montreInv=null, zoneVue=null, dortVu=null, vise=null;
+let montreInv=null, zoneVue=null, dortVu=null, vise=null, FILM=null;
 function manche(pose){                                                            // de la position du pouce à la commande
   let x=MJ.dx/RAY,y=-MJ.dy/RAY; const d=Math.hypot(x,y); if(d<.14){ x=y=0; } const q=v=>Math.round(clamp(v*1.08,-1,1)*16); x=q(x); y=q(y);
   if(touches.size){ x=16*((touches.has('ArrowRight')?1:0)-(touches.has('ArrowLeft')?1:0)); y=16*((touches.has('ArrowUp')?1:0)-(touches.has('ArrowDown')?1:0)); }
   MJ.x=x; MJ.y=y; vise=[sensX(),y,pose||vise&&vise[2]]; }
 function bouge(P,pose){ const x=P.x-MJ.bx,y=P.y-MJ.by, f=Math.min(1,RAY/Math.max(1,Math.hypot(x,y))); MJ.dx=x*f; MJ.dy=y*f; poser2(); manche(pose); }
-function presse(id,k){ appuis.set(id,k); BT[k].classList.add('bas'); S.bouton(k); }
+let dernierTic=-1, dansTic=0;
+function presse(id,k){ if(FILM) return; if(S.tic===dernierTic){ if(++dansTic>2) return; } else { dernierTic=S.tic; dansTic=0; } appuis.set(id,k); BT[k].classList.add('bas'); S.bouton(k); }
+function touchette(e,P){ if(!ENL||!ENL.mains) return; let i=0,m=1e9; BT.forEach((b,j)=>{ const d=Math.hypot(P.x-b.cx,P.y-b.cy); if(d<m){ m=d; i=j; } }); ENL.mains.push([i,Math.round((P.x-BT[i].cx)*10),Math.round((P.y-BT[i].cy)*10),-1,e.pointerId,e.timeStamp]); }
 function lacheManche(){ MJ.id=null; MJ.dx=MJ.dy=0; placer(); manche(); }
 function lacheTout(){ if(MJ.id!==null) lacheManche(); for(const k of appuis.values()) BT[k].classList.remove('bas'); appuis.clear(); }
 boite.addEventListener('pointerdown',e=>{ if(e.target.closest('button,#classement')) return; const P=pt(e); if(ENL&&(e.pointerType!=='touch'||!e.isTrusted)) ENL.doigt=false; try{ boite.setPointerCapture(e.pointerId); }catch(x){}
   if(S.phase==='attente'){ if(!(bal&&bal.t<.42)) partir(P.x<boite.clientWidth/2?1:0); return; }
   if(S.phase==='fin'){ relancer(); return; }
   if((P.x<boite.clientWidth/2)===droitier){ if(MJ.id===null){ MJ.id=e.pointerId; bouge(P,true); } }
-  else if(S.phase==='vague') presse(e.pointerId,BT.map((b,i)=>[Math.hypot(P.x-b.cx,P.y-b.cy),i]).sort((a,b)=>a[0]-b[0])[0][1]); });
+  else if(S.phase==='vague') touchette(e,P), presse(e.pointerId,BT.map((b,i)=>[Math.hypot(P.x-b.cx,P.y-b.cy),i]).sort((a,b)=>a[0]-b[0])[0][1]); });
 boite.addEventListener('pointermove',e=>{ if(e.pointerId===MJ.id) bouge(pt(e)); });
-const lever=e=>{ if(e.pointerId===MJ.id) lacheManche(); else if(appuis.has(e.pointerId)){ const k=appuis.get(e.pointerId); appuis.delete(e.pointerId); BT[k].classList.remove('bas'); } }; boite.addEventListener('pointerup',lever); boite.addEventListener('pointercancel',lever); boite.addEventListener('contextmenu',e=>e.preventDefault());
+const lever=e=>{ if(e.pointerId===MJ.id) lacheManche(); else if(appuis.has(e.pointerId)){ const M=ENL&&ENL.mains; if(M) for(let i=M.length-1;i>=0;i--) if(M[i][4]===e.pointerId&&M[i][3]<0){ M[i][3]=Math.min(9999,Math.max(0,Math.round(e.timeStamp-M[i][5]))); break; } const k=appuis.get(e.pointerId); appuis.delete(e.pointerId); BT[k].classList.remove('bas'); } }; boite.addEventListener('pointerup',lever); boite.addEventListener('pointercancel',lever); boite.addEventListener('contextmenu',e=>e.preventDefault());
 function partir(c){ if(S.choisir(c)){ dire(''); accueilTxt(false); bruit(300,1400,1.1,.35); embarque(c); } }      // c : 0 vers la droite de l'écran, 1 vers la gauche
 function relancer(){ if(T-finT>1&&!bal&&$('demande').hidden){ bal={t:0}; bruit(700,2600,.5,.35); } }
 
@@ -551,27 +553,30 @@ let maCle=range.lis('gv_cle')||''; if(ENLIGNE&&!/^[a-f0-9]{32}$/.test(maCle)){ m
 let nom=propre(range.lis('cv_nom')||range.lis('gv_name')), tab=null, finTxt=null, bientot=false;
 function api(corps,attente){ const c=new AbortController(), to=setTimeout(()=>c.abort(),attente||4000); return fetch(SERVEUR,{method:'POST',headers:{'content-type':'text/plain;charset=UTF-8'},body:JSON.stringify({grp:GROUPE,cle:maCle,...corps}),signal:c.signal}).then(r=>r.json()).catch(()=>null).finally(()=>clearTimeout(to)); }
 const dort=ms=>new Promise(r=>setTimeout(r,ms));
-async function insiste(corps){ let r=null; for(let i=0;i<4;i++){ r=await api(corps,2500); if(r&&r.e!=='encore'&&r.e!=='serveur') return r; await dort(350); } return r; }
+function insiste(corps){ return new Promise(fini=>{ let n=0,encours=0,fait=false; const rend=r=>{ if(!fait){ fait=true; fini(r); } };      // une demande lente n'est pas coupée : on en lance une autre à côté, la première réponse gagne
+  const va=()=>{ if(fait||n>=8) return; n++; encours++; api(corps,9000).then(r=>{ encours--; if(r&&r.e!=='encore'&&r.e!=='serveur') rend(r); else if(n<8) setTimeout(va,300+n*n*90); else if(!encours) rend(null); }); }; va(); setTimeout(va,2500); setTimeout(va,5500); }); }
 function embarque(cote,chauffe){                                                // on a touché un côté : la vraie vague arrive du serveur, ou d'ici s'il ne répond pas
   const pose=(graine,m)=>{ const P=SIM.partie(graine,cote); m=m||SIM.volee(Math.random,P.ride.v.clos); m.forEach((x,i)=>P.mouette(i,x)); S.prend(P.ride.v); attendue=P; return P; }, seul=()=>pose((Math.random()*4294967296)>>>0);
+  if(FILM){ const P=SIM.partie(FILM.graine,cote); S.prend(P.ride.v); attendue=P; FILM.k=0; return; }
   if(!ENLIGNE||chauffe){ seul(); return; }
-  const ici=S; api({action:'depart',cote},3500).then(r=>{ if(S!==ici||S.phase!=='plonge') return; if(r&&r.ok) ENL={S:pose(r.graine,r.m),id:r.id,k:0,deb:0,file:Promise.resolve(),libre:'',doigt:true,fini:false}; else { ENL={S:seul(),libre:r&&r.erreur==='bientot'?'bientot':'reseau',k:99,fini:false,file:Promise.resolve()}; } });
+  const ici=S; api({action:'depart',cote},5000).then(r=>{ if(S!==ici||S.phase!=='plonge') return; if(r&&r.ok) ENL={S:pose(r.graine,r.m),id:r.id,k:0,deb:0,file:Promise.resolve(),libre:'',doigt:true,fini:false,mains:[]}; else { ENL={S:seul(),libre:r&&r.erreur==='bientot'?'bientot':'reseau',k:99,fini:false,file:Promise.resolve()}; } });
 }
 function jalon(){                                                             // les gestes passés partent, ils ne changeront plus ; les mouettes suivantes arrivent
   const l=ENL, k=l.k++, g=l.S.trace.slice(l.deb); l.deb=l.S.trace.length;
-  l.file=l.file.then(()=>l.libre?null:insiste({action:'jalon',id:l.id,k,g})).then(r=>{ if(l.libre) return; if(!r||!r.ok){ l.libre=r&&(r.e==='temps'||r.e==='finie')?'retard':'reseau'; return; } r.m.forEach((m,i)=>{ if((l.S.ride.t-m[0]/1000)*m[2]/1000<-45) l.S.mouette(r.de+i,m); }); }); }
+  l.file=l.file.then(()=>l.libre?null:insiste({action:'jalon',id:l.id,k,g})).then(r=>{ if(l.libre) return; if(!r||!r.ok){ l.libre=r&&(r.e==='temps'||r.e==='finie')?'retard':'reseau'; return; } r.m.forEach((m,i)=>{ const u=(l.S.ride.t-m[0]/1000)*m[2]/1000; if(u<-45||u<0&&xDe(l.S.ride.D-u)>W+14) l.S.mouette(r.de+i,m); }); }); }
 function arrivee(){
   const l=ENL; l.fini=true; if(l.libre) return; const tic=l.S.tic, g=l.S.trace.slice(l.deb);
-  l.file=l.file.then(()=>l.libre?null:insiste({action:'arrivee',id:l.id,tic,g,doigt:l.doigt,name:nom})).then(r=>{ if(!l.libre){ if(!r) l.libre='reseau'; else if(r.e) l.libre=r.e==='temps'||r.e==='finie'?'retard':'refus'; else { l.r=r; recu(r); } } verdict(); if(l.r&&!l.r.nom&&l.r.statut!=='libre'&&l.r.score>0) setTimeout(function f(){ if(ENL!==l||S!==l.S||bal) return; if($('classement').hidden) demande(l); else setTimeout(f,400); },1500); }); }
+  l.file=l.file.then(()=>l.libre?null:insiste({action:'arrivee',id:l.id,tic,g,doigt:l.doigt,mains:l.mains.slice(0,250).map(a=>a.slice(0,4)),name:nom})).then(r=>{ if(!l.libre){ if(!r) l.libre='reseau'; else if(r.e) l.libre=r.e==='temps'||r.e==='finie'?'retard':'refus'; else { l.r=r; recu(r); } } verdict(); if(l.r&&!l.r.nom&&l.r.statut!=='libre'&&l.r.score>0) setTimeout(function f(){ if(ENL!==l||S!==l.S||bal) return; if($('classement').hidden) demande(l); else setTimeout(f,400); },1500); }); }
 function recu(r){ if(r.nom&&r.nom!==nom){ nom=r.nom; range.mets('cv_nom',nom); } if(r.top){ tab=r; podium(); if(!$('classement').hidden) liste(); } }
 const rang=n=>n===1?'1er':n+'e';
 function verdict(){                                                            // deux lignes au pied de l'écran : où on en est au classement, et comment ça s'est passé
   const f=finTxt; if(!f||f.S!==S||S.phase!=='fin'||T<f.pret-.05) return; const l=ENL&&ENL.S===S?ENL:null, r=l&&l.r, me=r&&r.me; let h='';
+  if(FILM){ dire({html:'<b>'+esc(FILM.name)+'</b> : '+fr(FILM.score)+(S.total===FILM.score?', le compte est bon':', le compte est faux : '+fr(S.total))},40); return; }
   if(l&&!l.fini) h=''; else if(!l) h=f.neuf?'<b>Nouveau record !</b>':record?'Ton record : <b>'+fr(record)+'</b>':'';
   else if(l.libre) h={bientot:f.neuf?'<b>Nouveau record !</b>':record?'Ton record : <b>'+fr(record)+'</b>':'',reseau:'pas de réseau : cette vague ne compte pas au classement',retard:'la partie a été interrompue : elle ne compte pas au classement',refus:'cette vague ne compte pas au classement'}[l.libre];
   else if(!r) h='le serveur recompte tes points…';
   else if(r.statut==='libre') h='le classement se joue au doigt';
-  else if(r.statut==='verif') h='<b>Énorme !</b> On regarde ta vague avant de l\'afficher au classement';
+  else if(r.statut==='verif') h='ta vague sera vérifiée avant d\'entrer au classement';
   else if(!r.nom) h=''; else if(me) h=(r.mieux?me.rank===1?'<b>1er du classement !</b>':'<b>Ton record !</b> '+rang(me.rank)+' du classement':'Ton record : <b>'+fr(me.score)+'</b>, '+rang(me.rank)+' du classement')+(me.rank>1&&r.next?'<br>devant toi : '+esc(r.next.name)+', <b>+'+fr(Math.max(1,r.next.score-(me.score)))+'</b>':'');
   dire({html:[h,!me||me.rank<2?f.ligne:''].filter(Boolean).join('<br>')||' '},40); $('btop').hidden=!ENLIGNE; }
 const COURONNE='<svg viewBox="0 0 11 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="#26146e" d="M0 1h2v1h1v1h1V1h1V0h1v1h1v2h1V2h1V1h2v7h-1v1H1V8H0z"/><path fill="#ffd05a" d="M1 2h1v2h1v1h1V3h1V1h1v2h1v2h1V4h1V2h1v5H1z"/><path fill="#ff3e8c" d="M5 5h1v1H5z"/><path fill="#ffb03a" d="M1 7h9v1H1z"/></svg>';
@@ -591,11 +596,11 @@ let pour=null;
 function demande(l){ pour=l||null; $('demande').hidden=false; $('dh').textContent=l?fr(l.r.score)+' points ! Ton pseudo ?':'Ton pseudo'; $('champ').value=l?'':nom; $('derr').textContent=''; setTimeout(()=>$('champ').focus(),60); }
 function ferme(){ $('demande').hidden=true; $('champ').blur(); pour=null; setTimeout(()=>{ cadre(); taille(); placer(); },250); }
 $('demande').addEventListener('submit',e=>{ e.preventDefault(); const n=propre($('champ').value), c=$('champ'); if(!n||n==='ANONYME'){ c.classList.add('err'); setTimeout(()=>c.classList.remove('err'),400); return; }
-  if(!pour){ nom=n; range.mets('cv_nom',n); podium(); ferme(); return; } const l=pour; $('dok').disabled=true; insiste({action:'signer',id:l.id,name:n}).then(r=>{ $('dok').disabled=false; if(!r||!r.ok){ $('derr').textContent=r?'cette vague ne peut plus entrer au classement':'pas de réseau, réessaie'; return; } nom=''; l.r=r; recu(r); ferme(); verdict(); }); });
+  if(!pour){ nom=n; range.mets('cv_nom',n); podium(); ferme(); return; } const l=pour; $('dok').disabled=true; insiste({action:'signer',id:l.id,name:n}).then(r=>{ $('dok').disabled=false; if(!r||!r.ok){ $('derr').textContent=r?r.e==='pseudo'?'trop de pseudos sur ce téléphone, reprends un des tiens':'cette vague ne peut plus entrer au classement':'pas de réseau, réessaie'; return; } nom=''; l.r=r; recu(r); ferme(); verdict(); }); });
 $('dnon').onclick=ferme; $('qui').onclick=()=>demande(null);
 $('inv').onclick=()=>{ droitier=!droitier; try{ localStorage.setItem('crabe-vitesse-pouces',droitier?'0':'1'); }catch(e){} placer(); };
 /* au clavier : les flèches, puis A, B et C ; sur l'accueil, une flèche choisit le côté */
-addEventListener('keydown',e=>{ const k=e.key; if(e.target.closest&&e.target.closest('input,#classement')||!$('demande').hidden||!$('classement').hidden) return; if(ENL&&S.phase==='vague') ENL.doigt=false; if(k.startsWith('Arrow')){ e.preventDefault(); if(e.repeat) return; if(S.phase==='attente'){ if(k==='ArrowLeft'||k==='ArrowRight') partir(k==='ArrowLeft'?1:0); return; } touches.add(k); manche(); } else if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&'abc'.includes(k.toLowerCase())&&k.length===1&&S.phase==='vague') S.bouton('abc'.indexOf(k.toLowerCase())); else if((k===' '||k==='Enter')&&S.phase==='fin'&&e.target===document.body) relancer(); });
+addEventListener('keydown',e=>{ const k=e.key; if(e.target.closest&&e.target.closest('input,#classement')||!$('demande').hidden||!$('classement').hidden) return; if(ENL&&S.phase==='vague') ENL.doigt=false; if(k.startsWith('Arrow')){ e.preventDefault(); if(e.repeat) return; if(S.phase==='attente'){ if(k==='ArrowLeft'||k==='ArrowRight') partir(k==='ArrowLeft'?1:0); return; } touches.add(k); manche(); } else if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&'abc'.includes(k.toLowerCase())&&k.length===1&&S.phase==='vague'&&!FILM) S.bouton('abc'.indexOf(k.toLowerCase())); else if((k===' '||k==='Enter')&&S.phase==='fin'&&e.target===document.body) relancer(); });
 addEventListener('keyup',e=>{ if(touches.delete(e.key)) manche(); }); addEventListener('blur',()=>{ touches.clear(); lacheTout(); });
 
 /* ---------- le son : la rumeur de la mer, étouffée dans le tube ---------- */
@@ -612,6 +617,7 @@ function note(f){ if(!A||!A.actif) return; const t=A.currentTime,o=A.createOscil
 /* ---------- boucle : la partie avance toujours au même pas, l'image à 60 par seconde ou 30 si le téléphone peine ---------- */
 let avant=0,acc=0,dessin=0,cout=6,retard=0;
 function avance(){                                                           // un pas de jeu : le pouce d'abord, une seule fois par pas, puis la mer
+  if(FILM){ vise=null; if(S.phase==='vague') FILM.k=SIM.geste(S,FILM.trace,FILM.k,FILM.mouettes); }
   if(vise&&S.phase==='vague'){ S.manche(vise[0],vise[1],vise[2]); vise=null; }
   if(S.phase==='plonge'&&!attendue&&S.tEntree-S.t<1) S.tEntree+=DT;            // la vague du serveur se fait attendre : il rame encore un peu
   S.pas(); if(S.phase==='pret'){ S=attendue; attendue=null; vise=null; }
@@ -623,7 +629,7 @@ function image(ms){ const dt=Math.min(S.phase==='vague'||S.phase==='plonge'?.25:
 addEventListener('resize',cadre); cadre(); taille();
 new ResizeObserver(()=>{ taille(); placer(); }).observe(boite); placer(); let pret=false;
 { const chauffe=()=>{ S=SIM.creer(20261); for(let i=0;i<5;i++){ for(let j=0;j<90;j++) S.pas(); accueil(1/60); peindre(); } S.choisir(0); embarque(0,true); let i=0; while(S.phase!=='vague'&&i++<900){ avance(); if(i%30===0&&S.phase==='plonge'){ accueil(1/60); peindre(); } } for(i=0;i<8&&S.phase==='vague';i++){ for(let j=0;j<40;j++) S.pas(); vagueScene(1/60); peindre(); } }; chauffe(); }      // le moteur chauffe avant la première image
-nouvelle(); pret=true; charge(); requestAnimationFrame(image);
+nouvelle(); pret=true; if(location.hash==='#revoir') try{ FILM=JSON.parse(sessionStorage.getItem('cv_revoir')); }catch(e){} if(FILM) setTimeout(()=>partir(FILM.cote),900); else charge(); requestAnimationFrame(image);
 const L_=i=>{ const y=(i/W)|0; put(i,.30-.10*Math.sin(y*.05)+.03*Math.sin((i%W)*.4+y*.2),MER); };
 window.__jeu={planchePoses(L,k){ poser(); COL.length&&0; for(let i=0;i<W*H;i++){ L_(i); } for(const [x,y,o] of L) crabe(x,y,k,o); peindre(); vx.drawImage(toile,0,0); },POSES,get S(){return S},nouvelle,partir,get pret(){return pret},get MJ(){return MJ},get base(){return {bx:MJ.bx,by:MJ.by,b:BT.map(b=>[b.cx,b.cy])}},get E(){return E},get ENL(){return ENL},get attendue(){return attendue},pasA(dt){T+=dt;acc+=dt;while(acc>=DT){acc-=DT;avance();}lire();dessiner(dt);}};
 }
