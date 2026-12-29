@@ -6,7 +6,7 @@ const $ = i => document.getElementById(i), boite=$('jeu'), vue=$('c'), vx=vue.ge
 /* ---------- la toile : une lumière L et une matière M par pixel, puis quelques teintes tramées ---------- */
 const hex=h=>{const n=parseInt(h.slice(1),16);return 0xff000000|(n&255)<<16|(n>>8&255)<<8|n>>16;};
 const melange=(a,b,q)=>{ const f=d=>{ const u=a>>>d&255,v=b>>>d&255; return u+(v-u)*q|0; }; return (0xff000000|f(16)<<16|f(8)<<8|f(0))>>>0; };      // a et b : 0xAABBGGRR
-const CIEL=0,MER=1,ECUME=2,NAPPE=3,PIERRE=4,SOLEIL=5,PLUME=6,GRIS=7,NOIR=8,BEC=9,ROUGE=10,ENCRE=11,CREUX=12,CHAUD=13,CARAP=14,DECK=15,CRABE=16,ALGUE=17,OR=18, BRUT=255;                              // BRUT : la couleur est déjà posée, sans teinte à choisir
+const CIEL=0,MER=1,ECUME=2,NAPPE=3,PIERRE=4,SOLEIL=5,PLUME=6,GRIS=7,NOIR=8,BEC=9,ROUGE=10,ENCRE=11,CREUX=12,CHAUD=13,CARAP=14,DECK=15,CRABE=16,ALGUE=17,OR=18,ALERTE=19, BRUT=255;                              // BRUT : la couleur est déjà posée, sans teinte à choisir
 const RAMPES=[
   ['#2a1670','#43208a','#6c279c','#9c2e9c','#d03a92','#f2517f','#ff7a5c','#ff9f4e','#ffc65a','#ffe58e','#fff4c4'],
   ['#160c40','#20185a','#272a74','#26468c','#1f649e','#1d84ab','#2ea3b2','#58bfb9','#8fd6c0','#c9e6c4','#ffeec0'],
@@ -26,17 +26,17 @@ const RAMPES=[
   ['#4a3a78','#8d78ac','#d3bfcc','#fbeedd','#fffdf4'],
   ['#4e0f24','#821a18','#ab2010','#cc2612','#e83a22','#ff6238','#ffa878'],
   ['#10292f','#17443f','#22604a','#3b8250','#79ab58'],
-  ['#ff6f7e','#ff9152','#ffb347','#ffd45c','#ffee9c','#fffbe0']
+  ['#ff6f7e','#ff9152','#ffb347','#ffd45c','#ffee9c','#fffbe0'],
+  ['#8a0f1c','#c81626','#f0222e','#ff3b36','#ff6a52']
 ].map(r=>Uint32Array.from(r,hex));
 /* ---------- les cinq spots, dans l'ordre de SIM.SPOTS, et leur lumière ---------- */
 /* ech : à quelle distance on filme. Plus la vague est énorme, plus on recule, et le crabe devient tout petit. fuite : comment la crête descend devant lui, [où ça commence, sur combien de mètres, ce qui reste] :
    un pic s'effondre vite dans la passe, un point break file tout droit. dos : pareil sur l'accueil, vu de face, [ce qu'elle perd, sur combien de mètres] */
 const SPOTS=[
-  {nom:'Chicamoule',dit:'une petite gauche qui n\'en finit pas',lum:'aube',ech:1.22,fuite:[8,42,.62],dos:[.24,34]},
-  {nom:"J'fraie Baie",dit:'une grosse droite, rapide et très longue',lum:'jour',ech:.92,fuite:[24,90,.94],dos:[.05,60]},
-  {nom:'Padam Padam',dit:'une gauche qui grossit, le plus gros tube est au bout',lum:'couchant',ech:.98,fuite:[8,55,.84],dos:[.14,44]},
-  {nom:'Pipelette',dit:'gauche ou droite, un énorme tube et c\'est fini',lum:'orage',ech:.88,fuite:[5,28,.40],dos:[.55,24]},
-  {nom:'Nazarête',dit:'gauche ou droite, une montagne',lum:'lune',ech:.60,fuite:[8,56,.42],dos:[.62,44]}
+  {nom:'C Point',dit:'une petite gauche qui n\'en finit pas',lum:'aube',ech:1.22,fuite:[8,42,.62],dos:[.24,34]},
+  {nom:'Wow Bay',dit:'une grosse droite, rapide et très longue',lum:'jour',ech:.92,fuite:[24,90,.94],dos:[.05,60]},
+  {nom:'Scary Scary',dit:'une gauche qui grossit, le plus gros tube est au bout',lum:'couchant',ech:.98,fuite:[8,55,.84],dos:[.14,44]},
+  {nom:'Crab Shack',dit:'gauche ou droite, un énorme tube et c\'est fini',lum:'orage',ech:.88,fuite:[5,28,.40],dos:[.55,24]}
 ];
 /* soleil : [hauteur au-dessus de l'horizon, rayon, halo, largeur du reflet]. ciel : [clarté en haut, ce qu'elle gagne jusqu'à l'horizon, courbe]. nuage : [force, seuil]. galet : la couleur du jour sur les pierres */
 const LUMIERES={
@@ -87,8 +87,8 @@ const fondu=G=>(x,y)=>{ const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=(j&1
 const brNet=br, fiNet=fi, brDoux=fondu(GB), fiDoux=fondu(GF);
 
 /* ---------- état ---------- */
-let S,attendue=null,ENL=null,T=0,parts=[],finT=0,sortieT=-9,jeuNo=0,bal=null,Cx=0,spot=2,prochain=null,notes=[[],[],[],[],[]];
-try{ const q=JSON.parse(localStorage.getItem('cv_points')); if(Array.isArray(q)&&q.length===5) notes=q.map(l=>l.filter(v=>v>0&&v<1e6).slice(0,2)); const z=localStorage.getItem('cv_spot'); if(z!==null&&SPOTS[z]) spot=+z; }catch(e){}
+let S,attendue=null,ENL=null,T=0,parts=[],finT=0,sortieT=-9,jeuNo=0,bal=null,Cx=0,spot=2,prochain=null,notes=SPOTS.map(()=>[]);
+try{ const q=JSON.parse(localStorage.getItem('cv_points')); if(Array.isArray(q)&&q.length>=SPOTS.length) notes=q.slice(0,SPOTS.length).map(l=>l.filter(v=>v>0&&v<1e6).slice(0,2)); const z=localStorage.getItem('cv_spot'); if(z!==null&&SPOTS[z]) spot=+z; }catch(e){}
 const fr=s=>String(s).replace(/\B(?=(\d{3})+$)/g,'\u202f'), mot=$('mot'); let motFin=0;
 function dire(t,d=1.6){ mot.className=S&&S.phase==='vague'?'jeu':S&&(S.phase==='attente'||S.phase==='fin')?'pres':''; if(t&&t.html) mot.innerHTML=t.html; else mot.textContent=t; mot.style.opacity=t?1:0; motFin=T+d; }
 function nouvelle(){ garde=0; attendue=ENL=null; if(prochain!==null){ spot=prochain; prochain=null; try{ localStorage.setItem('cv_spot',spot); }catch(e){} } ZO=SPOTS[spot].ech; if(AM!==LUMIERES[SPOTS[spot].lum]) lumiere(SPOTS[spot].lum); S=SIM.creer((Math.random()*4294967296)>>>0,spot); jeuNo++; parts=[]; volants=[]; trace=[]; gerbes=[]; arcs=[]; sortieT=-9; Cx=0; EV=EVf=0; $('rec').textContent=''; accueilTxt(true); dire({html:'<b>'+esc(SPOTS[spot].nom)+'</b> '+esc(SPOTS[spot].dit)+(jeuNo<4||!notes.some(l=>l.length)?'<br>'+(SIM.SPOTS[spot].dir?'touche l\'écran pour partir':'touche le côté où tu veux partir'):'')},9); eclats=[]; }
@@ -438,7 +438,7 @@ function mouettes(dt,R){ const k=H/195;
   eclats=eclats.filter(e=>(e.t+=dt)<e.v); for(const e of eclats){ e.vy+=(e.p?70:0)*dt; e.x+=e.vx*dt; e.y+=e.vy*dt; const x=Math.round(e.x),y=Math.round(e.y), q=e.p?[[0,0],[1,0],[2,e.t*9&1],[-1,0]]:[[0,0],[1,0],[-1,0],[0,1],[0,-1],...(e.t<.25?[[2,0],[-2,0],[0,2],[0,-2]]:[])]; for(const [a,b] of q){ const X=x+a,Y=y+b; if(X>=0&&X<W&&Y>=0&&Y<H) put(Y*W+X,e.p?.9:.7,e.p?PLUME:OR); } } }
 
 /* ---------- la scène au ras de l'eau ---------- */
-let trace=[], perte=null;
+let trace=[];
 function sillage(R,d,dt){                                                    // le bout de l'aile raye la face, l'eau emporte la ligne vers le haut
   if(S.phase==='vague'&&R.entre&&!R.flot&&!(R.fig&&(R.fig.tl?R.fig.t>.12&&!R.fig.recu:R.fig.n==='cut'?R.fig.t<3.1:rond360(R.fig)?R.fig.t<.98:R.fig.t>.16&&R.fig.t<.56))) trace.push(R.po?{d:d-.92*27*ZO*H/195*Math.cos(R.po.rot)/SC,q:.05+.86*R.y-27*ZO*H/195*(.13-.92*Math.sin(R.po.rot))/(HAUTEUR*VEX*SC*hDe(d)),t:0,b:1+R.po.appui*2+Math.min(1.2,R.el*.3)+1.8*R.frein}:{d:d-.9,q:.05+.86*R.y-.06,t:0}); for(const p of trace) p.t+=dt; while(trace.length&&trace[0].t>1.1) trace.shift();
   for(let i=1;i<trace.length;i++){ const A=trace[i-1],B=trace[i],xa=xDe(A.d),xb=xDe(B.d); if(xb<0||xb-xa>16||xb<=xa) continue; const f=1-A.t/1.1;
@@ -490,8 +490,8 @@ function vagueScene(dt){
     une('suite',R.fig&&R.fig.n==='cut'&&R.fig.t>1.2&&R.fig.t<1.6&&S.cuts>1&&!R.fig.suite,'F ou D avant la lèvre : il repart en tournant'); une('frein',d.va&&R.u<4&&R.air>3.5&&!S.tubes,'vers la mousse : frein à main, le tube le rattrape'); une('mou',d.air&&!S.mouettes&&R.te>11&&!R.fig,'touche une mouette en l\'air : tout compte double jusqu\'à la fin'); }
   gouttes(dt); petits(dt); const haut=Math.round(H*.05), n=v=>String(Math.round(v)), calé=v=>Math.max(5+9*String(Math.round(v)).length,Math.round(W*.09));
   if(S.phase==='vague'){
-    if(S.dansTube&&S.pts>=1){ const m=R.couvert<1?0:R.prof>.55?CHAUD:OR; chiffres(n(S.pts),haut,m===CHAUD?4:3,false,undefined,m); }        // blanc : le bec dépasse ; or : recouvert ; rose : tout au fond
-    else if(perte&&T-perte.t<1.6) chiffres(n(perte.p),haut,3,true); else if(T-sortieT<1.4) chiffres(n(S.dernier),haut,(T*10|0)%2&&T-sortieT<.5?4:3,false,undefined,OR);
+    if(S.dansTube&&S.pts>=1){ const c=R.critique||0, m=c>.25?((T*(c>=1?7:4))%1<.62?ALERTE:PLUME):R.couvert<1?0:OR; chiffres(n(S.pts),haut+(c>=1&&(T*14|0)%2),R.prof>.55||c>.25?4:3,false,undefined,m); }        // blanc : le bec dépasse ; or : recouvert ; rouge : la mousse le touche, il faut sortir
+    else if(T-sortieT<1.4) chiffres(n(S.dernier),haut,(T*10|0)%2&&T-sortieT<.5?4:3,false,undefined,OR);
     if(S.total) chiffres(n(S.total),Math.round(H*.055),3,false,calé(S.total)); if(S.mult>1) chiffres('x'+S.mult,Math.round(H*.19),T-(S.multA||-9)<.7&&(T*9|0)%2?4:3,false,calé(S.total),OR); }
   if(S.phase==='fin'&&S.t-S.tFin>.55){ chiffres(n(S.total),haut,5); if(S.perdu>0) chiffres(n(S.perdu),Math.round(H*.24),2,true); }
 }
@@ -559,7 +559,7 @@ function balayer(dt){
 const tremble=m=>{ if(m&&!FILM&&navigator.vibrate) try{ navigator.vibrate(m); }catch(e){} };
 /* les deux meilleures vagues de chaque spot comptent */
 function inscrit(i,v){ if(!(v>0)) return false; const l=notes[i].slice(); l.push(v); l.sort((a,b)=>b-a); l.length=Math.min(2,l.length); const mieux=String(l)!==String(notes[i]); notes[i]=l; if(mieux) try{ localStorage.setItem('cv_points',JSON.stringify(notes)); }catch(e){} return mieux; }
-const mesNotes=()=>tab&&tab.mes||notes, somme=l=>l.reduce((a,v)=>a+v,0), total=()=>somme(mesNotes().map(somme));
+const mesNotes=()=>tab&&tab.mes&&tab.mes.slice(0,SPOTS.length)||notes, somme=l=>l.reduce((a,v)=>a+v,0), total=()=>somme(mesNotes().map(somme));
 function lire(){
   for(const e of S.ev.splice(0)){
     if(e.n==='depart'){ bruit(700,2600,.5,.35); if(poseA) S.ride.po={...poseA,av:[...poseA.av],ar:[...poseA.ar],tour:0,ay:0,yv:S.ride.yv}; poseA=null; dire(''); $('rec').textContent=''; vise=vise||[sensX(),MJ.y]; }
@@ -567,7 +567,9 @@ function lire(){
     else if(e.n==='mouette'){ volants=volants.filter(v=>(v.p+'')[0]==='+'); const X=xDe(e.d),Y=yDe(e.d,.05+.86*e.y)-8; volants.push({p:'x'+e.m,d:e.d+8.5,y:Y-22,t:0,e:3,m:OR}); S.multA=T; dire('x'+e.m+' sur tout, jusqu\'à la fin !',2); secousse=T; aaark(); tremble([14,40,14]); for(let i=0;i<16;i++) eclats.push({x:X,y:Y,vx:(Math.random()-.5)*130,vy:-20-Math.random()*70,t:0,v:.7+Math.random()*.6,p:1}); for(let i=0;i<8;i++){ const a=i/8*6.283; eclats.push({x:X,y:Y,vx:Math.cos(a)*95,vy:Math.sin(a)*95,t:0,v:.42}); } }
     else if(e.n==='non'){ dire('pas dans le tube : il redescend',1.4); bruit(900,300,.14,.12); }
     else if(e.n==='stall') bruit(1500,160,.60,.65);
-    else if(e.n==='rate'){ if(e.p>0) perte={p:e.p,t:T}; dire({mousse:'avalé ! il ressort, mais ce tube est perdu',levre:'la tête dans la lèvre : ce tube est perdu',bas:'la planche accroche : ce tube est perdu'}[e.de],2.4); secousse=T; tremble(60); bruit(500,3000,.9,.6); const X=xDe(e.d),Y=yDe(e.d,.05+.86*S.ride.y); for(let i=0;i<70;i++) goutte(X+(Math.random()-.3)*40,Y+(Math.random()-.5)*30,60+Math.random()*260,-20-Math.random()*90,.3+Math.random()*.5,160); }
+    else if(e.n==='cache'&&S.dansTube){ dire('trop profond ! joystick vers l\'avant',1.6); tremble([45,70,45,70,45,70,45,70,45,70,45]); }
+    else if(e.n==='ressort'&&navigator.vibrate) navigator.vibrate(0);
+    else if(e.n==='rate'){ dire({levre:'la tête dans la lèvre !',bas:'la planche accroche !'}[e.de],1.8); secousse=T; tremble(60); bruit(500,3000,.9,.6); const X=xDe(e.d),Y=yDe(e.d,.05+.86*S.ride.y); for(let i=0;i<70;i++) goutte(X+(Math.random()-.3)*40,Y+(Math.random()-.5)*30,60+Math.random()*260,-20-Math.random()*90,.3+Math.random()*.5,160); }
     else if(e.n==='ferme'){ if(!S.ecume) dire('une dernière sur la mousse !',2.4); secousse=T; bruit(420,110,1.8,.8); }
     else if(e.n==='recu'){ const X=xDe(e.d),Y=S.ride.roule?YB:yDe(e.d,.86); tremble(16); secousse=T; bruit(1500,260,.35,.5); for(let i=0;i<46;i++) goutte(X+(Math.random()-.6)*46,Y+Math.random()*8,(Math.random()-.62)*230,-40-Math.random()*130,.35+Math.random()*.4); }
     else if(e.n==='ressort'){ bruit(500,3200,.5,.45); const X=xDe(e.d),Y=yDe(e.d,.05+.86*S.ride.y); for(let i=0;i<60;i++) goutte(X+(Math.random()-.4)*40,Y+(Math.random()-.5)*26,60+Math.random()*230,-20-Math.random()*90,.3+Math.random()*.45,160); }
@@ -667,7 +669,7 @@ const rang=n=>n===1?'1er':n+'e';
 function verdict(){                                                            // deux lignes au pied de l'écran : où on en est au classement, et comment ça s'est passé
   const f=finTxt; if(!f||f.S!==S||S.phase!=='fin'||T<f.pret-.05) return; const l=ENL&&ENL.S===S?ENL:null, r=l&&l.r, me=r&&r.me; let h='';
   if(FILM){ dire({html:'<b>'+esc(FILM.name)+'</b> : '+fr(FILM.score)+(S.total===FILM.score?', le compte est bon':', le compte est faux : '+fr(S.total))},40); return; }
-  const N=l&&r&&r.mes?r.mes:notes, ici=somme(N[S.spot]), bilan=()=>'<b>'+esc(SPOTS[S.spot].nom)+' : '+fr(ici)+'</b>'+(N[S.spot].length>1?' avec tes deux meilleures':', encore une vague à ajouter')+'<br>', tout='total <b>'+fr(somme(N.map(somme)))+'</b>';
+  const N=l&&r&&r.mes?r.mes.slice(0,SPOTS.length):notes, ici=somme(N[S.spot]), bilan=()=>'<b>'+esc(SPOTS[S.spot].nom)+' : '+fr(ici)+'</b>'+(N[S.spot].length>1?' avec tes deux meilleures':', encore une vague à ajouter')+'<br>', tout='total <b>'+fr(somme(N.map(somme)))+'</b>';
   const seul=()=>(f.neuf?'elle compte ! ':'')+bilan()+tout;
   if(l&&!l.fini) h=''; else if(!l) h=seul();
   else if(l.libre) h=l.libre==='bientot'?seul():{reseau:'pas de réseau : cette vague ne compte pas au classement',retard:'la partie a été interrompue : elle ne compte pas au classement',refus:'cette vague ne compte pas au classement'}[l.libre];

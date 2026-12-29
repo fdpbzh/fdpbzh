@@ -2,7 +2,7 @@
    Aucun dessin ici. Pas de temps fixe, hasard tiré d'une graine, entrées entières :
    un serveur peut rejouer une partie à partir de la graine et de la trace.
 
-   Cinq spots. Sur chacun, une seule et même vague, pour tout le monde et à chaque fois : on apprend à la surfer. L'autre côté du pic est son image dans un miroir,
+   Quatre spots. Sur chacun, une seule et même vague, pour tout le monde et à chaque fois : on apprend à la surfer. L'autre côté du pic est son image dans un miroir,
    au dessin et au doigt. Personne n'a donc d'avantage. Seules les mouettes ne passent jamais deux fois exactement au même moment.
 
    La vague tube du début à la fin, avec une épaule ouverte devant pour les manœuvres. Puis tout ferme d'un coup, et il finit en longeant la vague
@@ -39,22 +39,20 @@ const SIM = (() => {
   const LOG = x => { let n=0; while (x>1.5){ x/=2; n++; } while (x<.75){ x*=2; n--; } const z=(x-1)/(x+1), q=z*z; return n*LN2+2*z*(1+q*(1/3+q*(1/5+q*(1/7+q*(1/9+q*(1/11+q*(1/13+q*(1/15+q/17)))))))); };
   const POW = (x,p) => x>1e-300 ? EXP(p*LOG(x)) : 0;
   const DT = 1/120, CORPS = 1.6, APPROCHE = 1.8, DEBOUT = -.10, AMONT = 27, PERIODE = 9.5, ELAN = 1.5, PAS = .5, HAUTEUR = 2.6, POMPE = 5.4, SEUIL = .14, RAGE = 4, STALL = 176, LARGE = 15;
-  /* les cinq spots.
+  /* les quatre spots.
      dir : 1, une gauche ; -1, une droite ; 0, un pic qui déroule des deux côtés. taille : 1, c'est une vague d'un mètre quatre-vingts ou deux ; haut : comment elle change en avançant, [instant, part de la taille].
      v : sa vitesse. clos : l'instant où tout ferme. creux : de la section molle (0,25) à la section carrée (1). jet : 1, la lèvre retombe au pied et ça tube ; plus bas, elle s'émiette en haut de la face.
      tient : combien de temps le tube reste ouvert. sec : ses sections, [longueur la plus courte, ce qui peut s'ajouter, à quel point elles se jettent d'un coup]. saut : la hauteur des airs par rapport à la vague.
      T : le tarif des tubes. F : le tarif des figures */
   const SPOTS = [
     /* une petite gauche qui n'en finit pas : elle s'émiette, elle attend, avec deux petites sections qui creusent un peu */
-    { cle:'chicamoule', dir:1, graine:41, taille:.76, haut:[[0,.94],[30,.98],[60,.90]], v:14.6, clos:56, tient:[[0,.9],[60,.9]], mou:11, saut:1.12, sec:[26,20,.20], T:2.2, F:2.2, creux:[[0,.24],[19,.26],[22,.50],[26,.26],[41,.28],[44,.54],[48,.30],[60,.3]], jet:[[0,.55],[18,.55],[22,.95],[27,.55],[40,.55],[44,1],[49,.6],[60,.8]] },
+    { cle:'cpoint', dir:1, graine:41, taille:.76, haut:[[0,.94],[30,.98],[60,.90]], v:14.6, clos:56, tient:[[0,.9],[60,.9]], mou:11, saut:1.12, sec:[26,20,.20], T:2.2, F:2.2, creux:[[0,.24],[19,.26],[22,.50],[26,.26],[41,.28],[44,.54],[48,.30],[60,.3]], jet:[[0,.55],[18,.55],[22,.95],[27,.55],[40,.55],[44,1],[49,.6],[60,.8]] },
     /* une longue droite, un mur qui file à perte de vue, coupé de sections qui se jettent d'un coup */
-    { cle:'jfraie', dir:-1, graine:7, taille:1.26, haut:[[0,.92],[12,1.0],[34,1.04],[50,.96]], v:20.4, clos:47, tient:[[0,1.0],[14,1.0],[17,1.25],[23,1.2],[26,1.0],[35,1.0],[38,1.3],[60,1.2]], mou:9, saut:.95, sec:[34,16,.42], T:0.6, F:0.5, creux:[[0,.36],[13,.42],[16,.78],[22,.76],[26,.38],[35,.42],[38,.84],[44,.80],[60,.5]], jet:[[0,.90],[12,.92],[15,1],[60,1]] },
+    { cle:'wowbay', dir:-1, graine:7, taille:1.26, haut:[[0,.92],[12,1.0],[34,1.04],[50,.96]], v:20.4, clos:47, tient:[[0,1.0],[14,1.0],[17,1.25],[23,1.2],[26,1.0],[35,1.0],[38,1.3],[60,1.2]], mou:9, saut:.95, sec:[34,16,.42], T:0.6, F:0.5, creux:[[0,.36],[13,.42],[16,.78],[22,.76],[26,.38],[35,.42],[38,.84],[44,.80],[60,.5]], jet:[[0,.90],[12,.92],[15,1],[60,1]] },
     /* une gauche qui part à 70 % et qui grossit tout du long : le plus gros tube est au bout */
-    { cle:'padam', dir:1, graine:23, taille:1.34, haut:[[0,.66],[8,.70],[16,.80],[24,.98],[29,1.04],[60,1]], v:17.8, clos:31, tient:[[0,.95],[12,1.05],[22,1.5],[29,1.75],[60,1.5]], mou:5, saut:1, sec:[24,14,.30], T:1.3, F:0.85, creux:[[0,.34],[8,.44],[14,.62],[20,.84],[27,1.0],[60,1]], jet:[[0,.88],[6,.96],[11,1],[60,1]] },
+    { cle:'scary', dir:1, graine:23, taille:1.34, haut:[[0,.66],[8,.70],[16,.80],[24,.98],[29,1.04],[60,1]], v:17.8, clos:31, tient:[[0,.95],[12,1.05],[22,1.5],[29,1.75],[60,1.5]], mou:5, saut:1, sec:[24,14,.30], T:1.3, F:0.85, creux:[[0,.34],[8,.44],[14,.62],[20,.84],[27,1.0],[60,1]], jet:[[0,.88],[6,.96],[11,1],[60,1]] },
     /* un pic : le plus gros du tube tout de suite, une épaule qui s'effondre dans la passe, et c'est fini */
-    { cle:'pipelette', dir:0, graine:12, taille:1.50, haut:[[0,1.0],[9,1.0],[15,.82],[21,.66],[60,.6]], v:20.8, clos:20, tient:[[0,1.75],[8,1.7],[13,1.1],[60,.9]], mou:4, saut:.9, sec:[22,12,.30], T:0.85, F:1.05, creux:[[0,.92],[8,.96],[12,.60],[16,.40],[60,.4]], jet:[[0,1],[12,1],[17,.88],[60,.88]] },
-    /* une montagne, qui casse lentement et de très haut, et qui ne dure pas */
-    { cle:'nazarete', dir:0, graine:88, taille:2.60, haut:[[0,.98],[10,1.02],[20,.86],[60,.8]], v:25, clos:23, tient:[[0,1.2],[60,1.2]], mou:4, saut:.50, sec:[34,20,.34], T:0.13, F:0.3, creux:[[0,.40],[6,.52],[10,.74],[15,.70],[19,.46],[60,.5]], jet:[[0,.95],[6,1],[60,1]] }
+    { cle:'shack', dir:0, graine:12, taille:1.50, haut:[[0,1.0],[9,1.0],[15,.82],[21,.66],[60,.6]], v:20.8, clos:20, tient:[[0,1.75],[8,1.7],[13,1.1],[60,.9]], mou:4, saut:.9, sec:[22,12,.30], T:0.85, F:1.05, creux:[[0,.92],[8,.96],[12,.60],[16,.40],[60,.4]], jet:[[0,1],[12,1],[17,.88],[60,.88]] }
   ];
   const clamp = (x,a,b) => x<a?a:x>b?b:x;
   const suite = (l,t) => { let i=0; while (i<l.length-2 && t>l[i+1][0]) i++; const a=l[i], b=l[i+1]; return a[1]+(b[1]-a[1])*clamp((t-a[0])/(b[0]-a[0]),0,1); };
@@ -153,7 +151,7 @@ const SIM = (() => {
     const S = { spot, brutT:0, brutF:0, rates:0, finale:0, ecume:0, lents:0, tic:0, t:0, phase:'vague', trace:[], ev:[], total:0, pts:0, tube:0, dansTube:false, perdu:0, dernier:0, tubes:0, cote, mult:1, mouettes:0, use:{}, ride:null };
     function entrer(){
       const v=vague(r,0,APPROCHE,sp), t=-APPROCHE;                         // on part toujours du début, au moment où elle le soulève
-      S.ride = { v, t, te:0, D:suit(v,t), vp:v.v0, vf:v.v0, u:-1.8, uv:0, y:1.05, yv:-.1, tu:-.8, ty:.52, dehors:0, freine:0, f:0, a:-1, tf:.7, tc:1.3, roof:1, sol:0, air:0, crache:0, choc:0, couvert:0, prof:0, taux:0, entre:false, geste:0, elan:0, creux:1, fig:null, apres:9, lance:0, arme:0, bout:false, veut:0, veutT:0, plat:false, neuf:true, noye:0, cache:false, el:0, jx:0, jy:0, stall:0, appui:0, arret:0, relache:true, frein:0, plus:0, flot:0, tombe:0, yh:.8, yb:.05, touche:0, cs:.5, roule:0, sauve:0, haut:false, vol:false, fond:1, descend:0 };
+      S.ride = { v, t, te:0, D:suit(v,t), vp:v.v0, vf:v.v0, u:-1.8, uv:0, y:1.05, yv:-.1, tu:-.8, ty:.52, dehors:0, freine:0, f:0, a:-1, tf:.7, tc:1.3, roof:1, sol:0, air:0, crache:0, choc:0, couvert:0, prof:0, taux:0, entre:false, geste:0, elan:0, creux:1, fig:null, apres:9, lance:0, arme:0, bout:false, veut:0, veutT:0, plat:false, neuf:true, noye:0, cache:false, el:0, jx:0, jy:0, stall:0, appui:0, arret:0, relache:true, frein:0, plus:0, flot:0, tombe:0, yh:.8, yb:.05, touche:0, cs:.5, roule:0, mol:0, haut:false, vol:false, fond:1, descend:0 };
       S.ev.push({n:'depart'});
     }
     /* ce que paie une manœuvre : plein tarif quand elle est fraîche. Chaque fois qu'on la refait elle s'use, et elle se refait une santé pendant qu'on fait autre chose */
@@ -180,7 +178,7 @@ const SIM = (() => {
       return (2*x3-3*x2+1)*b[1]+(x3-2*x2+x)*m0+(3*x2-2*x3)*c[1]+(x3-x2)*m1; };
     const huitU=(t,U0,uf)=>{ const s=Math.min(1,t/HD), A=U0-2.4*(1-(1-s)*(1-s)); return t<=HD?A:t<=HG?lerp(A,uf,ease((t-HD)/(HG-HD))):uf-1.9*ease((t-HG)/.62); };
     const compte=(n,q)=>{ const k={snap:'snaps',air:'airs',oop:'oops',cut:'cuts',spin:'spins',spinr:'reverses'}[n]; S[k]=(S[k]||0)+q; };
-    const GROS=.62, LOIN=25+12*Math.max(0,sp.taille-1);                    // jusqu'où il peut reculer dans le tube : assez loin, sur toutes les vagues, pour que la mousse l'attrape s'il ne fait que freiner
+    const NOYE=1, GROS=.62, LOIN=25+12*Math.max(0,sp.taille-1);                    // jusqu'où il peut reculer dans le tube : assez loin, sur toutes les vagues, pour que la mousse l'attrape s'il ne fait que freiner
     function figure(n,t,f,y0,bt=0,cr=0){
       const P=force(n,bt,cr), F={n,t,f,y0,bt,cr,P,frappe:false}; if (n==='snap'){ F.T=.80+.10*f; return F; } if (n==='spin'||n==='spinr'){ F.T=1.12; F.y1=clamp(y0+.22,.50,.86); return F; }
       if (n==='cut'){                                                         // en haut, il attaque la boucle à cette hauteur-là, et s'il montait il finit sa montée ; en bas, il appuie et il va d'abord chercher le haut
@@ -217,7 +215,7 @@ const SIM = (() => {
         R.el += (POMPE*p+10.5*R.plus*(1-.45*R.arret)-R.el/.68)*DT; R.tu = clamp(R.tu+(rec-R.el)*DT, Math.max(-LARGE,R.u-5), Math.min(LOIN,R.u+3.4));
       }
       const cu=R.tu+bu-(Math.min(R.y,1)-.45)*1.5*calme+R.freine;
-      if (!coupe){ R.uv += (14*(cu-R.u)-6.4*R.uv-(R.cache?RAGE*R.el:0)+STALL*coup-6*R.plus*(1-R.couvert))*DT; if (R.sauve){ R.sauve=Math.max(0,R.sauve-DT); R.tu=-2; R.el=0; R.uv+=(-17-R.uv)*DT/.07; if (R.u<-1.2){ R.sauve=0; R.uv=-4; } } R.u += R.uv*DT; }
+      if (!coupe){ R.uv += (14*(cu-R.u)-6.4*R.uv-(R.cache?RAGE*R.el+70*R.mol*R.plus:0)+STALL*coup-6*R.plus*(1-R.couvert))*DT; R.u += R.uv*DT; }
       /* creux : d'où il est parti. Plus il vient de bas et plus il va vite, plus c'est gros ; un coup de joystick vers le haut en même temps ajoute un peu */
       R.geste*=EXP(-DT/.13); R.elan=Math.max(R.elan*EXP(-DT/.55),R.geste); R.creux=Math.min(R.creux+.30*DT,R.y); R.apres+=DT;
       R.fond=Math.min(R.fond+(R.yv>.2?.10:.60)*DT,R.y);                         // d'où il remonte vraiment : ça s'oublie vite s'il traîne en route
@@ -277,14 +275,16 @@ const SIM = (() => {
       R.f=clamp((a-.5*tf)/(tc-.5*tf),0,1);
       R.roof = a>0 ? .94+.45*(.12-ep)-.13*k-.13*k2 : 1.3;
       R.sol = a>0 ? (bas+.02)*k+.12*k2 : .02;
-      const sous = a>0 && assez>0 && !R.lance && !(R.fig&&(R.fig.tl||R.fig.n==='cut')) && !R.flot && !R.tombe && !R.roule && !R.sauve && (k>=1 || pointe<R.y+.10);
+      const sous = a>0 && assez>0 && !R.lance && !(R.fig&&(R.fig.tl||R.fig.n==='cut')) && !R.flot && !R.tombe && !R.roule && (k>=1 || pointe<R.y+.10);
       /* à quel point il est recouvert : le bord du rideau à sa hauteur, puis la mousse derrière */
       const bord=R.D-rompu(v,t-tf*aHauteur(R.y,bas,haut)), NEZ=1.9, voile=R.D-rompu(v,t-tf-.16)+NEZ;      // voile : là où même le nez de la planche a disparu dans la mousse
-      const cache=assez>.3&&R.entre&&!R.fig&&!R.roule&&!R.sauve&&t>1&&R.u>voile;
+      R.mol=1-ease(clamp((cc-.58)/.30,0,1));
+      const cache=assez>.3&&R.entre&&!R.fig&&!R.roule&&t>1&&R.u>voile;
       if (cache!==R.cache){ if (cache) S.ev.push({n:'cache'}); else if (R.noye>.18) S.ev.push({n:'ressort',d}); R.cache=cache; }
       R.noye = cache ? R.noye+DT : Math.max(0,R.noye-2*DT);
       R.couvert = assez*clamp((R.u+CORPS-bord)/(2*CORPS),0,1);
       R.prof = R.couvert<.99 ? 0 : clamp((R.u-CORPS-bord)/Math.max(.8,voile-CORPS-bord),0,1);
+      R.critique = !S.dansTube&&!cache ? 0 : cache ? 1 : R.couvert<.99 ? 0 : clamp((R.prof-.80)/.20,0,1);
       R.taux = R.cache ? 0 : R.couvert<.99 ? 16*R.couvert : 40+280*POW(R.prof,1.8); R.taux *= g3();           // points par seconde
       R.freine=clamp(R.freine+(R.y<R.sol?2.4:-1.8)*DT,0,2.5);
 
@@ -294,8 +294,9 @@ const SIM = (() => {
         if (!sous){ R.dehors+=DT; if (R.dehors>.45) valider(); } else R.dehors=0;
         if (vp<R.vf-1.8 && t-R.crache>4){ R.crache=t; S.ev.push({n:'crache'}); }
       }
-      /* on ne tombe jamais. Avalé par la mousse, la vague le recrache sur l'épaule ; cogné au plafond ou au pied du tube, il se rattrape. Dans les deux cas, le tube en cours est perdu */
-      const pris = n => { const p=S.dansTube?Math.round(S.pts):0; S.dansTube=false; S.pts=S.tube=0; R.noye=R.choc=0; R.cache=false; S.rates++; if (n==='mousse'){ R.sauve=1.3; R.ty=.4; } else { R.tombe=.35; R.yv=n==='levre'?-1.4:1.4; } S.ev.push({n:'rate',de:n,p,d:R.D-R.u}); };
+      /* trop profond, la mousse le recouvre : là, plus rien ne rapporte, et au bout d'une seconde il tombe. C'est fini, mais tout ce que le tube a rapporté compte : il y était vraiment.
+         Cogné au plafond ou au pied du tube, il se rattrape : le tube s'arrête là, il compte aussi, et un autre peut commencer */
+      const cogne = n => { valider(); R.choc=0; R.tombe=.35; R.yv=n==='levre'?-1.4:1.4; S.rates++; S.ev.push({n:'rate',de:n,d:R.D-R.u}); };
       /* dans le tube, ni trop haut ni trop bas : la tête contre le plafond ou la planche dans le bouillon du bas, et c'est la chute. Plus on est profond, plus c'est étroit */
       R.yh=(1-ep-.15)/.86-(.09+.03*SIN(t*1.3+p3))*R.f; R.yb=.05+.09*R.f;
       const dedans=S.dansTube&&assez>.3&&!R.fig&&R.apres>.3&&R.entre&&R.te>1&&a>.3*tf&&cc>.62&&!R.cache, trop=dedans?R.y>R.yh&&jy>.5?1:R.y<R.yb&&jy<-.5?-1:0:0;                            // seulement s'il insiste
@@ -303,8 +304,8 @@ const SIM = (() => {
       /* tout a fermé : il finit devant la mousse, sans pouvoir tomber */
       if (!R.roule && t>v.clos+.55 && !R.fig){ if (S.dansTube) valider(); R.roule=DT; R.flot=0; R.lance=0; S.ev.push({n:'ferme'}); }
       if (R.roule){ R.roule+=DT; R.noye=0; R.choc=0; R.air=0; S.dansTube=false; if (t>v.fin&&!R.fig){ return finir('fini'); } return; }
-      if (!R.sauve && (R.noye>=1.8 || assez>.3&&a>tc+.8&&R.te>1)) pris('mousse');
-      if (R.choc>=1) pris(trop>0?'levre':'bas');
+      if (R.noye>=NOYE+1.5*R.mol || assez>.3&&a>tc+.8+1.8*R.mol&&R.te>1){ valider(); return finir('mousse'); }
+      if (R.choc>=1) cogne(trop>0?'levre':'bas');
       R.air = S.dansTube||sous||t<.6 ? 0 : R.air+DT;                                // dehors, il peut y retourner un moment ; sinon il s'envole
       if (t>v.fin){ valider(); return finir('fini'); }
     }
