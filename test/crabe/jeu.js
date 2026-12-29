@@ -433,7 +433,7 @@ function mouettes(dt,R){ const k=H/195;
   eclats=eclats.filter(e=>(e.t+=dt)<e.v); for(const e of eclats){ e.vy+=(e.p?70:0)*dt; e.x+=e.vx*dt; e.y+=e.vy*dt; const x=Math.round(e.x),y=Math.round(e.y), q=e.p?[[0,0],[1,0],[2,e.t*9&1],[-1,0]]:[[0,0],[1,0],[-1,0],[0,1],[0,-1],...(e.t<.25?[[2,0],[-2,0],[0,2],[0,-2]]:[])]; for(const [a,b] of q){ const X=x+a,Y=y+b; if(X>=0&&X<W&&Y>=0&&Y<H) put(Y*W+X,e.p?.9:.7,e.p?PLUME:OR); } } }
 
 /* ---------- la scène au ras de l'eau ---------- */
-let trace=[];
+let trace=[], perte=null;
 function sillage(R,d,dt){                                                    // le bout de l'aile raye la face, l'eau emporte la ligne vers le haut
   if(S.phase==='vague'&&R.entre&&!R.flot&&!(R.fig&&(R.fig.tl?R.fig.t>.12&&!R.fig.recu:R.fig.n==='cut'?R.fig.t<3.1:rond360(R.fig)?R.fig.t<.98:R.fig.t>.16&&R.fig.t<.56))) trace.push(R.po?{d:d-.92*27*H/195*Math.cos(R.po.rot)/SC,q:.05+.86*R.y-27*H/195*(.13-.92*Math.sin(R.po.rot))/(HAUTEUR*VEX*SC*lis(R.v.h,d)*leve()),t:0,b:1+R.po.appui*2+Math.min(1.2,R.el*.3)+1.8*R.frein}:{d:d-.9,q:.05+.86*R.y-.06,t:0}); for(const p of trace) p.t+=dt; while(trace.length&&trace[0].t>1.1) trace.shift();
   for(let i=1;i<trace.length;i++){ const A=trace[i-1],B=trace[i],xa=xDe(A.d),xb=xDe(B.d); if(xb<0||xb-xa>16||xb<=xa) continue; const f=1-A.t/1.1;
@@ -486,7 +486,7 @@ function vagueScene(dt){
   gouttes(dt); petits(dt); const haut=Math.round(H*.05), n=nt;
   if(S.phase==='vague'){
     if(S.dansTube&&S.pts>=1){ const m=R.couvert<1?0:R.prof>.55?CHAUD:OR; chiffres('+'+n(S.promet()),haut,m===CHAUD?4:3,false,undefined,m); }        // blanc : le bec dépasse ; or : recouvert ; rose : tout au fond
-    else if(T-sortieT<1.4) chiffres('+'+n(S.dernier),haut,(T*10|0)%2&&T-sortieT<.5?4:3,false,undefined,OR);
+    else if(perte&&T-perte.t<1.6) chiffres('+'+n(perte.p),haut,3,true); else if(T-sortieT<1.4) chiffres('+'+n(S.dernier),haut,(T*10|0)%2&&T-sortieT<.5?4:3,false,undefined,OR);
     if(S.total) chiffres(n(S.total),Math.round(H*.055),3,false,Math.max(S.total>999?43:35,Math.round(W*.09))); if(S.mult>1) chiffres('x'+S.mult,Math.round(H*.19),T-(S.multA||-9)<.7&&(T*9|0)%2?4:3,false,Math.max(35,Math.round(W*.09)),OR); }
   if(S.phase==='fin'&&S.t-S.tFin>.55){ chiffres(n(S.total),haut,4,false,Math.round(W/2-8)); chiffres('/10',haut+12,2,false,Math.round(W/2+(n(S.total).length>4?66:55))); if(S.perdu>0) chiffres(n(S.perdu),Math.round(H*.24),2,true); }
 }
@@ -562,6 +562,7 @@ function lire(){
     else if(e.n==='mouette'){ volants=volants.filter(v=>(v.p+'')[0]==='+'); const X=xDe(e.d),Y=yDe(e.d,.05+.86*e.y)-8; volants.push({p:'x'+e.m,d:e.d+8.5,y:Y-22,t:0,e:3,m:OR}); S.multA=T; dire('x'+e.m+' sur tout, jusqu\'à la fin !',2); secousse=T; aaark(); tremble([14,40,14]); for(let i=0;i<16;i++) eclats.push({x:X,y:Y,vx:(Math.random()-.5)*130,vy:-20-Math.random()*70,t:0,v:.7+Math.random()*.6,p:1}); for(let i=0;i<8;i++){ const a=i/8*6.283; eclats.push({x:X,y:Y,vx:Math.cos(a)*95,vy:Math.sin(a)*95,t:0,v:.42}); } }
     else if(e.n==='non'){ dire('pas dans le tube : il redescend',1.4); bruit(900,300,.14,.12); }
     else if(e.n==='stall') bruit(1500,160,.60,.65);
+    else if(e.n==='rate'){ if(e.p>0) perte={p:e.p,t:T}; dire({mousse:'avalé ! il ressort, mais ce tube est perdu',levre:'la tête dans la lèvre : ce tube est perdu',bas:'la planche accroche : ce tube est perdu'}[e.de],2.4); secousse=T; tremble(60); bruit(500,3000,.9,.6); const X=xDe(e.d),Y=yDe(e.d,.05+.86*S.ride.y); for(let i=0;i<70;i++) goutte(X+(Math.random()-.3)*40,Y+(Math.random()-.5)*30,60+Math.random()*260,-20-Math.random()*90,.3+Math.random()*.5,160); }
     else if(e.n==='ferme'){ if(!S.ecume) dire('une dernière sur la mousse !',2.4); secousse=T; bruit(420,110,1.8,.8); }
     else if(e.n==='recu'){ const X=xDe(e.d),Y=S.ride.roule?YB:yDe(e.d,.86); tremble(16); secousse=T; bruit(1500,260,.35,.5); for(let i=0;i<46;i++) goutte(X+(Math.random()-.6)*46,Y+Math.random()*8,(Math.random()-.62)*230,-40-Math.random()*130,.35+Math.random()*.4); }
     else if(e.n==='ressort'){ bruit(500,3200,.5,.45); const X=xDe(e.d),Y=yDe(e.d,.05+.86*S.ride.y); for(let i=0;i<60;i++) goutte(X+(Math.random()-.4)*40,Y+(Math.random()-.5)*26,60+Math.random()*230,-20-Math.random()*90,.3+Math.random()*.45,160); }

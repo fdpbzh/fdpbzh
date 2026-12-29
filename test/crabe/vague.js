@@ -144,10 +144,10 @@ const SIM = (() => {
   /* une partie : la vague sort de la graine, tout le reste sort des gestes. Mêmes graine, côté, gestes et mouettes : même score, sur le téléphone comme sur le serveur */
   function partie(spot,cote){
     const sp = SPOTS[spot], r = hasard(sp.graine);
-    const S = { spot, brutT:0, brutF:0, finale:0, ecume:0, lents:0, tic:0, t:0, phase:'vague', trace:[], ev:[], total:0, pts:0, tube:0, dansTube:false, perdu:0, dernier:0, tubes:0, cote, mult:1, mouettes:0, use:{}, ride:null };
+    const S = { spot, brutT:0, brutF:0, rates:0, finale:0, ecume:0, lents:0, tic:0, t:0, phase:'vague', trace:[], ev:[], total:0, pts:0, tube:0, dansTube:false, perdu:0, dernier:0, tubes:0, cote, mult:1, mouettes:0, use:{}, ride:null };
     function entrer(){
       const v=vague(r,0,APPROCHE,sp), t=-APPROCHE;                         // on part toujours du début, au moment où elle le soulève
-      S.ride = { v, t, te:0, D:suit(v,t), vp:v.v0, vf:v.v0, u:-1.8, uv:0, y:1.05, yv:-.1, tu:-.8, ty:.52, dehors:0, freine:0, f:0, a:-1, tf:.7, tc:1.3, roof:1, sol:0, air:0, crache:0, choc:0, couvert:0, prof:0, taux:0, entre:false, geste:0, elan:0, creux:1, fig:null, apres:9, lance:0, arme:0, bout:false, veut:0, veutT:0, plat:false, neuf:true, noye:0, cache:false, el:0, jx:0, jy:0, stall:0, appui:0, arret:0, relache:true, frein:0, plus:0, flot:0, tombe:0, yh:.8, yb:.05, touche:0, cs:.5, roule:0, haut:false, vol:false, fond:1, descend:0 };
+      S.ride = { v, t, te:0, D:suit(v,t), vp:v.v0, vf:v.v0, u:-1.8, uv:0, y:1.05, yv:-.1, tu:-.8, ty:.52, dehors:0, freine:0, f:0, a:-1, tf:.7, tc:1.3, roof:1, sol:0, air:0, crache:0, choc:0, couvert:0, prof:0, taux:0, entre:false, geste:0, elan:0, creux:1, fig:null, apres:9, lance:0, arme:0, bout:false, veut:0, veutT:0, plat:false, neuf:true, noye:0, cache:false, el:0, jx:0, jy:0, stall:0, appui:0, arret:0, relache:true, frein:0, plus:0, flot:0, tombe:0, yh:.8, yb:.05, touche:0, cs:.5, roule:0, sauve:0, haut:false, vol:false, fond:1, descend:0 };
       S.ev.push({n:'depart'});
     }
     /* ce que paie une manœuvre : plein tarif quand elle est fraîche. Chaque fois qu'on la refait elle s'use, et elle se refait une santé pendant qu'on fait autre chose */
@@ -214,7 +214,7 @@ const SIM = (() => {
         R.el += (POMPE*p+10.5*R.plus*(1-.45*R.arret)-R.el/.68)*DT; R.tu = clamp(R.tu+(rec-R.el)*DT, Math.max(-LARGE,R.u-5), Math.min(25,R.u+3.4));
       }
       const cu=R.tu+bu-(Math.min(R.y,1)-.45)*1.5*calme+R.freine;
-      if (!coupe){ R.uv += (14*(cu-R.u)-6.4*R.uv-(R.cache?RAGE*R.el:0)+STALL*coup-6*R.plus*(1-R.couvert))*DT; R.u += R.uv*DT; }
+      if (!coupe){ R.uv += (14*(cu-R.u)-6.4*R.uv-(R.cache?RAGE*R.el:0)+STALL*coup-6*R.plus*(1-R.couvert))*DT; if (R.sauve){ R.sauve=Math.max(0,R.sauve-DT); R.tu=-2; R.el=0; R.uv+=(-17-R.uv)*DT/.07; if (R.u<-1.2){ R.sauve=0; R.uv=-4; } } R.u += R.uv*DT; }
       /* creux : d'où il est parti. Plus il vient de bas et plus il va vite, plus c'est gros ; un coup de joystick vers le haut en même temps ajoute un peu */
       R.geste*=EXP(-DT/.13); R.elan=Math.max(R.elan*EXP(-DT/.55),R.geste); R.creux=Math.min(R.creux+.30*DT,R.y); R.apres+=DT;
       R.fond=Math.min(R.fond+(R.yv>.2?.10:.60)*DT,R.y);                         // d'où il remonte vraiment : ça s'oublie vite s'il traîne en route
@@ -274,10 +274,10 @@ const SIM = (() => {
       R.f=clamp((a-.5*tf)/(tc-.5*tf),0,1);
       R.roof = a>0 ? .94+.45*(.12-ep)-.13*k-.13*k2 : 1.3;
       R.sol = a>0 ? (bas+.02)*k+.12*k2 : .02;
-      const sous = a>0 && assez>0 && !R.lance && !(R.fig&&(R.fig.tl||R.fig.n==='cut')) && !R.flot && !R.tombe && !R.roule && (k>=1 || pointe<R.y+.10);
+      const sous = a>0 && assez>0 && !R.lance && !(R.fig&&(R.fig.tl||R.fig.n==='cut')) && !R.flot && !R.tombe && !R.roule && !R.sauve && (k>=1 || pointe<R.y+.10);
       /* à quel point il est recouvert : le bord du rideau à sa hauteur, puis la mousse derrière */
       const bord=R.D-rompu(v,t-tf*aHauteur(R.y,bas,haut)), NEZ=1.9, voile=R.D-rompu(v,t-tf-.16)+NEZ;      // voile : là où même le nez de la planche a disparu dans la mousse
-      const cache=assez>.3&&R.entre&&!R.fig&&!R.roule&&t>1&&R.u>voile;
+      const cache=assez>.3&&R.entre&&!R.fig&&!R.roule&&!R.sauve&&t>1&&R.u>voile;
       if (cache!==R.cache){ if (cache) S.ev.push({n:'cache'}); else if (R.noye>.18) S.ev.push({n:'ressort',d}); R.cache=cache; }
       R.noye = cache ? R.noye+DT : Math.max(0,R.noye-2*DT);
       R.couvert = assez*clamp((R.u+CORPS-bord)/(2*CORPS),0,1);
@@ -291,7 +291,8 @@ const SIM = (() => {
         if (!sous){ R.dehors+=DT; if (R.dehors>.45) valider(); } else R.dehors=0;
         if (vp<R.vf-1.8 && t-R.crache>4){ R.crache=t; S.ev.push({n:'crache'}); }
       }
-      const pris = n => { S.perdu=S.dansTube?S.promet():0; S.dansTube=false; finir(n); };
+      /* on ne tombe jamais. Avalé par la mousse, la vague le recrache sur l'épaule ; cogné au plafond ou au pied du tube, il se rattrape. Dans les deux cas, le tube en cours est perdu */
+      const pris = n => { const p=S.dansTube?S.promet():0; S.dansTube=false; S.pts=S.tube=0; R.noye=R.choc=0; R.cache=false; S.rates++; if (n==='mousse'){ R.sauve=1.3; R.ty=.4; } else { R.tombe=.35; R.yv=n==='levre'?-1.4:1.4; } S.ev.push({n:'rate',de:n,p,d:R.D-R.u}); };
       /* dans le tube, ni trop haut ni trop bas : la tête contre le plafond ou la planche dans le bouillon du bas, et c'est la chute. Plus on est profond, plus c'est étroit */
       R.yh=(1-ep-.15)/.86-(.09+.03*SIN(t*1.3+p3))*R.f; R.yb=.05+.09*R.f;
       const dedans=S.dansTube&&assez>.3&&!R.fig&&R.apres>.3&&R.entre&&R.te>1&&a>.3*tf&&cc>.62&&!R.cache, trop=dedans?R.y>R.yh&&jy>.5?1:R.y<R.yb&&jy<-.5?-1:0:0;                            // seulement s'il insiste
@@ -299,8 +300,8 @@ const SIM = (() => {
       /* tout a fermé : il finit devant la mousse, sans pouvoir tomber */
       if (!R.roule && t>v.clos+.55 && !R.fig){ if (S.dansTube) valider(); R.roule=DT; R.flot=0; R.lance=0; S.ev.push({n:'ferme'}); }
       if (R.roule){ R.roule+=DT; R.noye=0; R.choc=0; R.air=0; S.dansTube=false; if (t>v.fin&&!R.fig){ return finir('fini'); } return; }
-      if (R.noye>=1.8 || assez>.3&&a>tc+.8&&R.te>1) return pris('mousse');
-      if (R.choc>=1) return pris(trop>0?'levre':'bas');
+      if (!R.sauve && (R.noye>=1.8 || assez>.3&&a>tc+.8&&R.te>1)) pris('mousse');
+      if (R.choc>=1) pris(trop>0?'levre':'bas');
       R.air = S.dansTube||sous||t<.6 ? 0 : R.air+DT;                                // dehors, il peut y retourner un moment ; sinon il s'envole
       if (t>v.fin){ valider(); return finir('fini'); }
     }
