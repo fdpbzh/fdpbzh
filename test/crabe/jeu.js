@@ -88,8 +88,8 @@ const brNet=br, fiNet=fi, brDoux=fondu(GB), fiDoux=fondu(GF);
 
 /* ---------- état ---------- */
 let S,attendue=null,ENL=null,T=0,parts=[],finT=0,sortieT=-9,jeuNo=0,bal=null,Cx=0,spot=2,prochain=null,notes=[[],[],[],[],[]];
-try{ const q=JSON.parse(localStorage.getItem('cv_notes')); if(Array.isArray(q)&&q.length===5) notes=q.map(l=>l.filter(v=>v>0&&v<=1000).slice(0,2)); const z=localStorage.getItem('cv_spot'); if(z!==null&&SPOTS[z]) spot=+z; }catch(e){}
-const nt=v=>(v/100).toFixed(2).replace('.',','), fr=s=>String(s).replace(/\B(?=(\d{3})+$)/g,'\u202f'), mot=$('mot'); let motFin=0;
+try{ const q=JSON.parse(localStorage.getItem('cv_points')); if(Array.isArray(q)&&q.length===5) notes=q.map(l=>l.filter(v=>v>0&&v<1e6).slice(0,2)); const z=localStorage.getItem('cv_spot'); if(z!==null&&SPOTS[z]) spot=+z; }catch(e){}
+const fr=s=>String(s).replace(/\B(?=(\d{3})+$)/g,'\u202f'), mot=$('mot'); let motFin=0;
 function dire(t,d=1.6){ mot.className=S&&S.phase==='vague'?'jeu':S&&(S.phase==='attente'||S.phase==='fin')?'pres':''; if(t&&t.html) mot.innerHTML=t.html; else mot.textContent=t; mot.style.opacity=t?1:0; motFin=T+d; }
 function nouvelle(){ garde=0; attendue=ENL=null; if(prochain!==null){ spot=prochain; prochain=null; try{ localStorage.setItem('cv_spot',spot); }catch(e){} } ZO=SPOTS[spot].ech; if(AM!==LUMIERES[SPOTS[spot].lum]) lumiere(SPOTS[spot].lum); S=SIM.creer((Math.random()*4294967296)>>>0,spot); jeuNo++; parts=[]; volants=[]; trace=[]; gerbes=[]; arcs=[]; sortieT=-9; Cx=0; EV=EVf=0; $('rec').textContent=''; accueilTxt(true); dire({html:'<b>'+esc(SPOTS[spot].nom)+'</b> '+esc(SPOTS[spot].dit)+(jeuNo<4||!notes.some(l=>l.length)?'<br>'+(SIM.SPOTS[spot].dir?'touche l\'écran pour partir':'touche le côté où tu veux partir'):'')},9); eclats=[]; }
 
@@ -488,12 +488,12 @@ function vagueScene(dt){
   if(S.phase==='vague'&&jeuNo<5&&!R.roule&&!R.bout){ const d=R.dit||(R.dit={}), une=(k,ok,t)=>{ if(ok&&!d[k]&&T>(R.libreT||0)){ d[k]=1; R.libreT=T+4.6; dire(t,3.8); } };      // on apprend une chose à la fois, quand elle sert
     une('va',R.te>1.9,'joystick vers l\'avant : il accélère'); une('air',d.va&&R.u<-1&&!R.plat&&!R.fig,'F et D : en haut il s\'envole, en bas il tourne'); une('bt',d.air&&(S.snaps||0)>0&&!S.dansTube&&!R.fig&&R.te>9,'un snap parti d\'en bas rapporte bien plus'); une('cut',R.plat&&!R.fig,'sur l\'épaule : F et D il tourne, P le roundhouse');
     une('suite',R.fig&&R.fig.n==='cut'&&R.fig.t>1.2&&R.fig.t<1.6&&S.cuts>1&&!R.fig.suite,'F ou D avant la lèvre : il repart en tournant'); une('frein',d.va&&R.u<4&&R.air>3.5&&!S.tubes,'vers la mousse : frein à main, le tube le rattrape'); une('mou',d.air&&!S.mouettes&&R.te>11&&!R.fig,'touche une mouette en l\'air : tout compte double jusqu\'à la fin'); }
-  gouttes(dt); petits(dt); const haut=Math.round(H*.05), n=nt;
+  gouttes(dt); petits(dt); const haut=Math.round(H*.05), n=v=>String(Math.round(v)), calé=v=>Math.max(5+9*String(Math.round(v)).length,Math.round(W*.09));
   if(S.phase==='vague'){
-    if(S.dansTube&&S.pts>=1){ const m=R.couvert<1?0:R.prof>.55?CHAUD:OR; chiffres('+'+n(S.promet()),haut,m===CHAUD?4:3,false,undefined,m); }        // blanc : le bec dépasse ; or : recouvert ; rose : tout au fond
-    else if(perte&&T-perte.t<1.6) chiffres('+'+n(perte.p),haut,3,true); else if(T-sortieT<1.4) chiffres('+'+n(S.dernier),haut,(T*10|0)%2&&T-sortieT<.5?4:3,false,undefined,OR);
-    if(S.total) chiffres(n(S.total),Math.round(H*.055),3,false,Math.max(S.total>999?43:35,Math.round(W*.09))); if(S.mult>1) chiffres('x'+S.mult,Math.round(H*.19),T-(S.multA||-9)<.7&&(T*9|0)%2?4:3,false,Math.max(35,Math.round(W*.09)),OR); }
-  if(S.phase==='fin'&&S.t-S.tFin>.55){ chiffres(n(S.total),haut,4,false,Math.round(W/2-8)); chiffres('/10',haut+12,2,false,Math.round(W/2+(n(S.total).length>4?66:55))); if(S.perdu>0) chiffres(n(S.perdu),Math.round(H*.24),2,true); }
+    if(S.dansTube&&S.pts>=1){ const m=R.couvert<1?0:R.prof>.55?CHAUD:OR; chiffres(n(S.pts),haut,m===CHAUD?4:3,false,undefined,m); }        // blanc : le bec dépasse ; or : recouvert ; rose : tout au fond
+    else if(perte&&T-perte.t<1.6) chiffres(n(perte.p),haut,3,true); else if(T-sortieT<1.4) chiffres(n(S.dernier),haut,(T*10|0)%2&&T-sortieT<.5?4:3,false,undefined,OR);
+    if(S.total) chiffres(n(S.total),Math.round(H*.055),3,false,calé(S.total)); if(S.mult>1) chiffres('x'+S.mult,Math.round(H*.19),T-(S.multA||-9)<.7&&(T*9|0)%2?4:3,false,calé(S.total),OR); }
+  if(S.phase==='fin'&&S.t-S.tFin>.55){ chiffres(n(S.total),haut,5); if(S.perdu>0) chiffres(n(S.perdu),Math.round(H*.24),2,true); }
 }
 
 /* =====================================================================================
@@ -557,13 +557,13 @@ function balayer(dt){
 /* ---------- évènements ---------- */
 /* le téléphone vibre quand ça tape fort (les iPhone ne savent pas le faire depuis une page web) */
 const tremble=m=>{ if(m&&!FILM&&navigator.vibrate) try{ navigator.vibrate(m); }catch(e){} };
-/* les deux meilleures vagues de chaque spot font sa note sur 20 */
-function inscrit(i,v){ if(!(v>0)) return false; const l=notes[i].slice(); l.push(v); l.sort((a,b)=>b-a); l.length=Math.min(2,l.length); const mieux=String(l)!==String(notes[i]); notes[i]=l; if(mieux) try{ localStorage.setItem('cv_notes',JSON.stringify(notes)); }catch(e){} return mieux; }
+/* les deux meilleures vagues de chaque spot comptent */
+function inscrit(i,v){ if(!(v>0)) return false; const l=notes[i].slice(); l.push(v); l.sort((a,b)=>b-a); l.length=Math.min(2,l.length); const mieux=String(l)!==String(notes[i]); notes[i]=l; if(mieux) try{ localStorage.setItem('cv_points',JSON.stringify(notes)); }catch(e){} return mieux; }
 const mesNotes=()=>tab&&tab.mes||notes, somme=l=>l.reduce((a,v)=>a+v,0), total=()=>somme(mesNotes().map(somme));
 function lire(){
   for(const e of S.ev.splice(0)){
     if(e.n==='depart'){ bruit(700,2600,.5,.35); if(poseA) S.ride.po={...poseA,av:[...poseA.av],ar:[...poseA.ar],tour:0,ay:0,yv:S.ride.yv}; poseA=null; dire(''); $('rec').textContent=''; vise=vise||[sensX(),MJ.y]; }
-    else if(e.n==='points'){ const q=S.ride&&S.ride.fig; if(q&&q.demi&&!q.recu){ garde+=e.p; continue; } e.p+=garde; garde=0; if(e.p>0) volants.push({p:'+'+nt(e.p),d:e.d+.6,y:yDe(e.d,.05+.86*Math.min(1.25,e.y))-19,t:0,e:e.p>=110?4:e.p>=40?3:2,m:e.m>1?OR:undefined}); note(360+Math.min(700,e.p*5)); }
+    else if(e.n==='points'){ const q=S.ride&&S.ride.fig; if(q&&q.demi&&!q.recu){ garde+=e.p; continue; } e.p+=garde; garde=0; if(e.p>0) volants.push({p:'+'+e.p,d:e.d+.6,y:yDe(e.d,.05+.86*Math.min(1.25,e.y))-19,t:0,e:e.p>=700?4:e.p>=250?3:2,m:e.m>1?OR:undefined}); note(360+Math.min(700,e.p)); }
     else if(e.n==='mouette'){ volants=volants.filter(v=>(v.p+'')[0]==='+'); const X=xDe(e.d),Y=yDe(e.d,.05+.86*e.y)-8; volants.push({p:'x'+e.m,d:e.d+8.5,y:Y-22,t:0,e:3,m:OR}); S.multA=T; dire('x'+e.m+' sur tout, jusqu\'à la fin !',2); secousse=T; aaark(); tremble([14,40,14]); for(let i=0;i<16;i++) eclats.push({x:X,y:Y,vx:(Math.random()-.5)*130,vy:-20-Math.random()*70,t:0,v:.7+Math.random()*.6,p:1}); for(let i=0;i<8;i++){ const a=i/8*6.283; eclats.push({x:X,y:Y,vx:Math.cos(a)*95,vy:Math.sin(a)*95,t:0,v:.42}); } }
     else if(e.n==='non'){ dire('pas dans le tube : il redescend',1.4); bruit(900,300,.14,.12); }
     else if(e.n==='stall') bruit(1500,160,.60,.65);
@@ -578,7 +578,7 @@ function lire(){
     else if(e.n==='quitte'){ const X=xDe(e.d),Y=yDe(e.d,.95); bruit(1800,300,.4,.4); for(let i=0;i<34;i++) goutte(X+(Math.random()-.5)*54,Y,(Math.random()-.5)*110,-20-Math.random()*70,.35+Math.random()*.3); }
     else if(e.n==='snap'||e.n==='air'||e.n==='oop'){ const pl=e.cr>.72&&!e.demi; tremble(e.final?[35,40,70]:e.f*.5+(e.P||0)*.8>.55?Math.round(12+44*Math.min(1,e.f*.4+(e.P||0)*.7)):0); if(e.final){ dire(e.n==='oop'?'alley-oop final !':e.n==='air'?'air final !':'coup final !',2); e.f=Math.min(1.35,e.f+.45); } else if(e.n!=='snap') dire((e.demi?'roundhouse + ':'')+(e.n==='oop'?'alley-oop':'air 360')+(pl?' en pleine lèvre !':' !'),e.demi?1.8:1.3); else if(e.bt>.5) dire('bottom turn + snap'+(pl?' en pleine lèvre !':' !'),1.5); else if(pl) dire('snap en pleine lèvre !',1.3); if(!e.final&&!e.demi) e.f=Math.min(1.35,.45*e.f+.45*(e.bt||0)+.50*(e.cr||0)); const R=S.ride, hp=HAUTEUR*VEX*SC*hDe(e.d), Y=e.ecume?YB-.35*hp:YB-.93*hp; secousse=T; bruit(3200,420,.42,.40+.35*e.f); bruit(260,70,.22,.5*e.f);
       for(let i=0;i<40+70*e.f;i++){ const an=.75+Math.random()*1.65, v=(70+Math.pow(Math.random(),.6)*210)*(.55+.5*e.f); if(parts.length<520) parts.push({w:e.d+(Math.random()-.5)*2.2,y:Y+(Math.random()-.5)*5,vx:Math.cos(an)*v+40,vy:-Math.sin(an)*v,v:.55+Math.random()*.65,g:290}); } }
-    else if(e.n==='sortie'&&(e.b<12||!e.p)) continue;                                  // un frôlement n'est pas une sortie de tube
+    else if(e.n==='sortie'&&e.p<20) continue;                                  // un frôlement n'est pas une sortie de tube
     else if(e.n==='sortie'||e.n==='crache'){ if(e.n==='sortie') sortieT=T; bruit(500,3800,.9,.5); const R=S.ride; for(let i=0;i<80;i++){ const d=Math.max(0,R.D+1-(Math.random()+Math.random()+Math.random())*2.2); goutte(xDe(d),yDe(d,.38+(Math.random()+Math.random()-1)*.26),40+Math.random()*Math.random()*260,-10+(Math.random()-.5)*50,.4+Math.random()*.5,60); } }
     else if(['mousse','levre','bas','fini'].includes(e.n)){ finT=T; const rate=e.n!=='fini'; if(rate) bruit(900,140,1.1,.8);
       const neuf=!FILM&&inscrit(S.spot,S.total);
@@ -634,7 +634,7 @@ addEventListener('pointerup',e=>{ if(!auLever||e.pointerType!=='touch') return; 
 document.addEventListener('fullscreenchange',()=>{ for(const t of [120,500,1200]) setTimeout(()=>{ if(!$('demande').hidden) return; const w=boite.style.width,h=boite.style.height,q=tourne; cadre(); if(w!==boite.style.width||h!==boite.style.height||q!==tourne){ taille(); placer(); } },t); });      // la taille annoncée pendant la bascule n'est pas toujours la bonne
 function partir(c){ if(S.choisir(c)){ c=S.cote; dire(''); accueilTxt(false); bruit(300,1400,1.1,.35); embarque(c); } }      // c : 0 vers la droite de l'écran, 1 vers la gauche
 function choisit(i){ if(i===spot||bal||S.phase!=='attente') return; prochain=i; bal={t:0}; bruit(700,2600,.5,.35); spotsBar(i); }
-const spotsBar=i=>{ const N=mesNotes(); $('spots').innerHTML=SPOTS.map((q,j)=>'<button type="button" class="sp'+(j===i?' on':'')+'" data-i="'+j+'"'+(j===i?' aria-current="true"':'')+'>'+esc(q.nom)+'<small>'+(N[j].length?nt(somme(N[j])):'–')+'</small></button>').join(''); };
+const spotsBar=i=>{ const N=mesNotes(); $('spots').innerHTML=SPOTS.map((q,j)=>'<button type="button" class="sp'+(j===i?' on':'')+'" data-i="'+j+'"'+(j===i?' aria-current="true"':'')+'>'+esc(q.nom)+'<small>'+(N[j].length?fr(somme(N[j])):'–')+'</small></button>').join(''); };
 $('spots').onclick=e=>{ const b=e.target.closest('.sp'); if(b) choisit(+b.dataset.i); };
 function relancer(){ if(T-finT>1&&!bal&&$('demande').hidden){ bal={t:0}; bruit(700,2600,.5,.35); } }
 
@@ -666,22 +666,22 @@ function recu(r){ if(r.nom&&r.nom!==nom){ nom=r.nom; range.mets('cv_nom',nom); }
 const rang=n=>n===1?'1er':n+'e';
 function verdict(){                                                            // deux lignes au pied de l'écran : où on en est au classement, et comment ça s'est passé
   const f=finTxt; if(!f||f.S!==S||S.phase!=='fin'||T<f.pret-.05) return; const l=ENL&&ENL.S===S?ENL:null, r=l&&l.r, me=r&&r.me; let h='';
-  if(FILM){ dire({html:'<b>'+esc(FILM.name)+'</b> : '+nt(FILM.score)+(S.total===FILM.score?', le compte est bon':', le compte est faux : '+nt(S.total))},40); return; }
-  const N=l&&r&&r.mes?r.mes:notes, ici=somme(N[S.spot]), bilan=()=>'<b>'+esc(SPOTS[S.spot].nom)+' : '+nt(ici)+'</b> sur 20'+(N[S.spot].length>1?'':', avec une seule vague')+'<br>', tout='<b>'+nt(somme(N.map(somme)))+'</b> sur 100';
+  if(FILM){ dire({html:'<b>'+esc(FILM.name)+'</b> : '+fr(FILM.score)+(S.total===FILM.score?', le compte est bon':', le compte est faux : '+fr(S.total))},40); return; }
+  const N=l&&r&&r.mes?r.mes:notes, ici=somme(N[S.spot]), bilan=()=>'<b>'+esc(SPOTS[S.spot].nom)+' : '+fr(ici)+'</b>'+(N[S.spot].length>1?' avec tes deux meilleures':', encore une vague à ajouter')+'<br>', tout='total <b>'+fr(somme(N.map(somme)))+'</b>';
   const seul=()=>(f.neuf?'elle compte ! ':'')+bilan()+tout;
   if(l&&!l.fini) h=''; else if(!l) h=seul();
   else if(l.libre) h=l.libre==='bientot'?seul():{reseau:'pas de réseau : cette vague ne compte pas au classement',retard:'la partie a été interrompue : elle ne compte pas au classement',refus:'cette vague ne compte pas au classement'}[l.libre];
   else if(!r) h='le serveur recompte ta note…';
   else if(r.statut==='libre') h='le classement se joue au doigt';
-  else if(!r.nom) h=r.score>0?'':'pas de point cette fois : essaie F, D et P sur la vague'; else h=(r.mieux?'elle compte ! ':'')+bilan()+tout+(me?', '+rang(me.rank)+' du classement':'')+(me&&me.rank>1&&r.next?'<br>devant toi : '+esc(r.next.name)+', <b>+'+nt(Math.max(1,r.next.score-me.score))+'</b>':'');
+  else if(!r.nom) h=r.score>0?'':'pas de point cette fois : essaie F, D et P sur la vague'; else h=(r.mieux?'elle compte ! ':'')+bilan()+tout+(me?', '+rang(me.rank)+' du classement':'')+(me&&me.rank>1&&r.next?'<br>devant toi : '+esc(r.next.name)+', <b>+'+fr(Math.max(1,r.next.score-me.score))+'</b>':'');
   dire({html:h||' '},40); $('btop').hidden=!ENLIGNE; }
 const COURONNE='<svg viewBox="0 0 11 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="#26146e" d="M0 1h2v1h1v1h1V1h1V0h1v1h1v2h1V2h1V1h2v7h-1v1H1V8H0z"/><path fill="#ffd05a" d="M1 2h1v2h1v1h1V3h1V1h1v2h1v2h1V4h1V2h1v5H1z"/><path fill="#ff3e8c" d="M5 5h1v1H5z"/><path fill="#ffb03a" d="M1 7h9v1H1z"/></svg>';
-const rangee=(x,i)=>'<span class="rk">'+(i?i+1:COURONNE)+'</span><span class="nm">'+esc(x.name)+'</span><span class="tm">'+nt(x.score)+'</span>';
-function podium(){ const t=tab&&tab.top||[]; $('podium').innerHTML=t.length?t.slice(0,3).map((x,i)=>'<span class="li">'+rangee(x,i)+'</span>').join(''):'<span class="li">Classement</span>'; $('qui').innerHTML='<span>'+esc(nom||'ton pseudo')+(total()?' <b>'+nt(total())+'</b>/100':'')+'</span><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h2v1h1v2H8v1H7V3H6V2H5V1h1zM4 2h1v1h1v1h1v1H6v1H5v1H4v1H3v1H0V6h1V5h1V4h1V3h1z"/></svg>'; }
+const rangee=(x,i)=>'<span class="rk">'+(i?i+1:COURONNE)+'</span><span class="nm">'+esc(x.name)+'</span><span class="tm">'+fr(x.score)+'</span>';
+function podium(){ const t=tab&&tab.top||[]; $('podium').innerHTML=t.length?t.slice(0,3).map((x,i)=>'<span class="li">'+rangee(x,i)+'</span>').join(''):'<span class="li">Classement</span>'; $('qui').innerHTML='<span>'+esc(nom||'ton pseudo')+(total()?' <b>'+fr(total())+'</b>':'')+'</span><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h2v1h1v2H8v1H7V3H6V2H5V1h1zM4 2h1v1h1v1h1v1H6v1H5v1H4v1H3v1H0V6h1V5h1V4h1V3h1z"/></svg>'; }
 function liste(){ const d=tabs[vue_], ol=$('liste'); $('onglets').innerHTML=[{nom:'Général'},...SPOTS].map((q,i)=>'<button type="button" class="ong'+(i-1===vue_?' on':'')+'" data-i="'+(i-1)+'"'+(i-1===vue_?' aria-current="true"':'')+'>'+esc(q.nom)+'</button>').join('');
   if(!d){ ol.innerHTML='<li class="vide">'+(bientot?'Le classement ouvre bientôt':'Chargement…')+'</li>'; $('faits').innerHTML=''; return; }
   ol.innerHTML=d.top.length?d.top.map((x,i)=>'<li class="'+(x.name===nom?'me':'')+'">'+rangee(x,i)+'</li>').join('')+(d.me&&d.me.rank>d.top.length?'<li class="me">'+rangee(d.me,d.me.rank-1)+'</li>':''):'<li class="vide">Personne encore. À toi !</li>';
-  $('faits').innerHTML=(vue_<0?'les deux meilleures vagues de chaque spot, sur <b>100</b>':'les deux meilleures vagues, sur <b>20</b>')+(d.plays?' · <b>'+fr(d.plays)+'</b> '+(d.plays>1?'vagues surfées':'vague surfée'):''); }
+  $('faits').innerHTML=(vue_<0?'les deux meilleures vagues de chaque spot, additionnées':'les deux meilleures vagues, additionnées')+(d.plays?' · <b>'+fr(d.plays)+'</b> '+(d.plays>1?'vagues surfées':'vague surfée'):''); }
 const charge=()=>ENLIGNE&&api({action:'board',name:nom,spot:$('classement').hidden?-1:vue_},8000).then(r=>{ if(r&&r.ok) recu(r); else if(r&&r.erreur==='bientot'){ bientot=true; if(!$('classement').hidden) liste(); } });
 function accueilTxt(oui){ $('titre').style.opacity=oui?1:0; $('btop').hidden=true; for(const i of ['podium','qui']){ $(i).hidden=!ENLIGNE||!oui; } $('spots').hidden=!oui; if(oui){ spotsBar(spot); if(ENLIGNE) podium(); } }
 function onglet(i){ vue_=i; liste(); $('liste').scrollTop=0; charge(); }
@@ -692,7 +692,7 @@ $('podium').onclick=$('btop').onclick=ouvre; $('retour').onclick=()=>{ $('classe
   ol.addEventListener('pointermove',e=>{ if(y0===null) return; const y=pt(e).y; v=.7*v+.3*(yv-y); yv=y; ol.scrollTop=s0+y0-y; }); const lache=()=>{ if(y0===null) return; y0=null; const glisse=()=>{ if(y0!==null||Math.abs(v)<.3) return; ol.scrollTop+=v; v*=.94; requestAnimationFrame(glisse); }; glisse(); }; ol.addEventListener('pointerup',lache); ol.addEventListener('pointercancel',lache); }
 /* le pseudo : demandé une fois, après la première vague. La page se remet droite pour taper */
 let pour=null;
-function demande(l){ pour=l||null; $('demande').hidden=false; $('dh').textContent=l?nt(l.r.score)+' sur 10 ! Ton pseudo ?':'Ton pseudo'; $('champ').value=l?'':nom; $('derr').textContent=''; setTimeout(()=>$('champ').focus(),60); }
+function demande(l){ pour=l||null; $('demande').hidden=false; $('dh').textContent=l?fr(l.r.score)+' points ! Ton pseudo ?':'Ton pseudo'; $('champ').value=l?'':nom; $('derr').textContent=''; setTimeout(()=>$('champ').focus(),60); }
 function ferme(){ $('demande').hidden=true; $('champ').blur(); pour=null; setTimeout(()=>{ cadre(); taille(); placer(); },250); }
 $('demande').addEventListener('submit',e=>{ e.preventDefault(); const n=propre($('champ').value), c=$('champ'); if(!n||n==='ANONYME'){ c.classList.add('err'); setTimeout(()=>c.classList.remove('err'),400); return; }
   if(!pour){ nom=n; range.mets('cv_nom',n); tab=null; tabs={}; podium(); ferme(); charge(); return; } const l=pour; $('dok').disabled=true; insiste({action:'signer',id:l.id,name:n}).then(r=>{ $('dok').disabled=false; if(!r||!r.ok){ $('derr').textContent=r?r.e==='pseudo'?'trop de pseudos sur ce téléphone, reprends un des tiens':'cette vague ne peut plus entrer au classement':'pas de réseau, réessaie'; return; } nom=''; l.r=r; recu(r); ferme(); verdict(); }); });
