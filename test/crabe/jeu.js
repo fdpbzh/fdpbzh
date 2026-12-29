@@ -91,7 +91,7 @@ const brNet=br, fiNet=fi, brDoux=fondu(GB), fiDoux=fondu(GF);
 
 /* ---------- état ---------- */
 let S,attendue=null,ENL=null,T=0,parts=[],finT=0,sortieT=-9,jeuNo=0,bal=null,Cx=0,spot=2,prochain=null,notes=SPOTS.map(()=>[]), versMenu=null;
-try{ const q=JSON.parse(localStorage.getItem('cv_points45')); if(Array.isArray(q)&&q.length>=SPOTS.length) notes=q.slice(0,SPOTS.length).map(l=>l.filter(v=>v>0&&v<1e6).slice(0,1)); const z=localStorage.getItem('cv_spot'); if(z!==null&&SPOTS[z]) spot=+z; }catch(e){}
+try{ const q=JSON.parse(localStorage.getItem('cv_points46')); if(Array.isArray(q)&&q.length>=SPOTS.length) notes=q.slice(0,SPOTS.length).map(l=>l.filter(v=>v>0&&v<1e6).slice(0,1)); const z=localStorage.getItem('cv_spot'); if(z!==null&&SPOTS[z]) spot=+z; }catch(e){}
 const fr=s=>String(s).replace(/\B(?=(\d{3})+$)/g,'\u202f'), mot=$('mot'); let motFin=0;
 function invite(){ const v=$('tourne'); v.hidden=!tourne||!matchMedia('(pointer:coarse)').matches; clearTimeout(invite.t); if(!v.hidden) invite.t=setTimeout(()=>{ v.hidden=true; },3600); }      // le téléphone est resté debout : on montre qu'il faut le tourner
 function dire(t,d=1.6){ mot.className=S&&S.phase==='vague'?'jeu':S&&(S.phase==='attente'||S.phase==='fin')?'pres':''; if(t&&t.html) mot.innerHTML=t.html; else mot.textContent=t; mot.style.opacity=t?1:0; motFin=T+d; }
@@ -582,7 +582,7 @@ function balayer(dt){
 /* le téléphone vibre quand ça tape fort (les iPhone ne savent pas le faire depuis une page web) */
 const tremble=m=>{ if(m&&!FILM&&navigator.vibrate) try{ navigator.vibrate(m); }catch(e){} };
 /* sur chaque spot, seule sa meilleure vague compte */
-function inscrit(i,v){ if(!(v>0)) return false; const l=notes[i].slice(); l.push(v); l.sort((a,b)=>b-a); l.length=1; const mieux=String(l)!==String(notes[i]); notes[i]=l; if(mieux) try{ localStorage.setItem('cv_points45',JSON.stringify(notes)); }catch(e){} return mieux; }
+function inscrit(i,v){ if(!(v>0)) return false; const l=notes[i].slice(); l.push(v); l.sort((a,b)=>b-a); l.length=1; const mieux=String(l)!==String(notes[i]); notes[i]=l; if(mieux) try{ localStorage.setItem('cv_points46',JSON.stringify(notes)); }catch(e){} return mieux; }
 const mesNotes=()=>tab&&tab.mes&&tab.mes.slice(0,SPOTS.length)||notes, somme=l=>l.reduce((a,v)=>a+v,0), total=()=>somme(mesNotes().map(somme));
 function lire(){
   for(const e of S.ev.splice(0)){
