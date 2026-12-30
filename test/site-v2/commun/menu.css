@@ -1,0 +1,13 @@
+/* le menu et le logo de la Fête, sur le papier de l'affiche */
+.fdpl svg path{stroke:var(--nuit)}.fdpl{filter:drop-shadow(0 0 0 var(--papier))}
+.mbtn:focus-visible,.menu a:focus-visible,.menu button:focus-visible,.fdpl:focus-visible,.play:focus-visible,.share:focus-visible{outline:3px solid var(--rose)}
+.menu{font-family:"Londrina Solid",sans-serif;font-weight:900;color:var(--nuit);text-shadow:var(--bord);background:rgba(251,250,245,.80) var(--points)}
+.page .menu{background:var(--papier) var(--points)}
+.menu a,.menu button{font-family:inherit;font-weight:900;color:var(--nuit)}.menu .mh,.page .menu .mh{color:var(--corail)}.mj small,.menu .mj small,.page .menu small{color:var(--bleuf);opacity:1}
+.menu a[aria-current],.mj button,.menu a:active,.menu button:active{color:var(--corail)}
+.mj a,.mj button{font-size:1.86em;white-space:nowrap;padding:5px 0}.mf a{font-size:1.45em;padding:5px 0}.menu .mj+.mh{margin-top:18px}.menu .mj+.mh~.mh{margin-top:14px}
+.menu .cp .mh{color:var(--nuit)}.menu .cp b{color:var(--corail);font-weight:900}.menu .cp .cps{color:var(--nuit)}.menu .cp input{font-family:inherit;font-weight:900;color:var(--nuit);background:var(--papier);border:4px solid var(--nuit);border-radius:14px}.menu .cp input::placeholder{color:var(--nuit);opacity:.55}.menu .cp input:focus{border-color:var(--corail)}
+.menu .cp .cpok{color:var(--papier);background:var(--rose);border:4px solid var(--nuit);border-radius:14px;box-shadow:0 0 0 3px var(--papier),5px 5px 0 2px var(--bleu);text-shadow:2px 0 0 var(--nuit),-2px 0 0 var(--nuit),0 2px 0 var(--nuit),0 -2px 0 var(--nuit),2px 3px 0 var(--nuit)}.menu .cp .cpok:active{color:var(--papier)}
+.menu .mp small{color:var(--nuit)}
+@media (max-height:620px){.mj a,.mj button{font-size:1.75em}.mf a{font-size:1.35em}}
+@media (max-height:760px){.menu{gap:8px}.mi{gap:8px}.menu a,.menu button{min-height:40px}.mj a,.mj button{font-size:1.72em;padding:2px 0}.mf a{padding:2px 0}.menu .mj+.mh{margin-top:10px}.menu .mj+.mh~.mh{margin-top:8px}}

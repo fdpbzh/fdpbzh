@@ -1,0 +1,5 @@
+/* le papier et les trois encres de l'affiche 2027 */
+@font-face{font-family:"Londrina Solid";src:url(londrina-900.woff2) format("woff2");font-weight:900;font-display:block}
+@font-face{font-family:"Londrina Solid";src:url(londrina-400.woff2) format("woff2");font-weight:400;font-display:block}
+:root{--nuit:#464896;--rose:#ff74be;--bleu:#2ca4c9;--bleuf:#1b7fa3;--jaune:#fff14a;--papier:#fbfaf5;--corail:#e23f97;--points:radial-gradient(circle,rgba(255,116,190,.34) 0 1.3px,transparent 1.6px) 0 0/8px 8px;
+--bord:2px 0 0 var(--papier),-2px 0 0 var(--papier),0 2px 0 var(--papier),0 -2px 0 var(--papier),2px 2px 0 var(--papier),-2px 2px 0 var(--papier),2px -2px 0 var(--papier),-2px -2px 0 var(--papier)}
