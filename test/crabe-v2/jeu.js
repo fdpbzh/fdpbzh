@@ -72,21 +72,26 @@ const ENCRES0={
 };
 /* la lumière de chaque spot : le ciel, l'eau à plat, et les rubans de la vague, dans l'ordre où ils se suivent */
 const LUM2={
-  couchant:{ciel:[[0,.42,.14,0],[.25,.38,.02,.04],[.50,.22,0,.22],[.72,.05,0,.40],[.90,0,0,.30],[1,0,0,.08]],mer:[[0,.40,.80,0],[.25,.14,.48,0],[.45,.04,.25,.02],[.62,0,.13,.07],[.80,0,.03,.07],[1,0,0,0]],
-    rub:[[0,0,1],[.98,0,0],[.40,.62,0],[0,.98,0],[.98,0,.02],[.80,.98,0]]},
-  aube:{ciel:[[0,.16,.34,0],[.28,.24,.12,0],[.52,.24,0,.05],[.74,.10,0,.24],[.92,0,0,.18],[1,0,0,.04]],mer:[[0,.30,.78,0],[.25,.10,.46,0],[.45,.06,.24,0],[.62,.05,.12,.02],[.80,.03,.04,.05],[1,0,0,0]],
-    rub:[[.02,.62,0],[.74,0,.02],[0,.05,.80],[.34,.40,0],[0,.92,.06],[.92,.05,.22]]},
-  jour:{ciel:[[0,0,.56,0],[.30,0,.38,0],[.55,.02,.17,.02],[.78,.12,.02,.10],[1,.04,0,.06]],mer:[[0,.12,.84,0],[.25,.02,.50,0],[.45,0,.27,.04],[.62,0,.14,.07],[.80,0,.04,.07],[1,0,0,0]],
-    rub:[[0,.98,0],[0,.42,0],[0,0,1],[.98,0,0],[.36,.60,0],[.30,.98,0]]},
-  orage:{ciel:[[0,.72,.78,0],[.28,.60,.52,0],[.52,.46,.26,0],[.76,.28,.06,.18],[1,.02,0,.26]],mer:[[0,.62,.90,0],[.25,.38,.62,0],[.45,.24,.38,0],[.62,.14,.20,.04],[.80,.05,.07,.08],[1,0,0,0]],
-    rub:[[.80,.98,0],[0,.98,0],[.98,.05,0],[.45,.68,0],[0,0,1],[.98,.30,0]]},
-  lune:{ciel:[[0,.85,.98,0],[.4,.6,.85,0],[.7,.3,.5,0],[1,.05,.1,.1]],mer:[[0,.8,1,0],[.45,.4,.7,0],[.8,.1,.2,0],[1,0,0,0]],rub:[[.8,.98,0],[0,.98,0],[.9,.3,0],[.4,.6,0],[0,.6,.9],[.8,.98,0]]}
+  couchant:{ciel:[[0,.42,.14,0],[.25,.38,.02,.04],[.50,.22,0,.22],[.72,.05,0,.40],[.90,0,0,.30],[1,0,0,.08]],mer:[[0,.40,.80,0],[.25,.14,.48,0],[.45,.04,.25,.02],[.62,0,.13,.07],[.80,0,.03,.07],[1,0,0,0]]},
+  aube:{ciel:[[0,.16,.34,0],[.28,.24,.12,0],[.52,.24,0,.05],[.74,.10,0,.24],[.92,0,0,.18],[1,0,0,.04]],mer:[[0,.30,.78,0],[.25,.10,.46,0],[.45,.06,.24,0],[.62,.05,.12,.02],[.80,.03,.04,.05],[1,0,0,0]]},
+  jour:{ciel:[[0,0,.56,0],[.30,0,.38,0],[.55,.02,.17,.02],[.78,.12,.02,.10],[1,.04,0,.06]],mer:[[0,.12,.84,0],[.25,.02,.50,0],[.45,0,.27,.04],[.62,0,.14,.07],[.80,0,.04,.07],[1,0,0,0]]},
+  orage:{ciel:[[0,.72,.78,0],[.28,.60,.52,0],[.52,.46,.26,0],[.76,.28,.06,.18],[1,.02,0,.26]],mer:[[0,.62,.90,0],[.25,.38,.62,0],[.45,.24,.38,0],[.62,.14,.20,.04],[.80,.05,.07,.08],[1,0,0,0]]},
+  lune:{ciel:[[0,.85,.98,0],[.4,.6,.85,0],[.7,.3,.5,0],[1,.05,.1,.1]],mer:[[0,.8,1,0],[.45,.4,.7,0],[.8,.1,.2,0],[1,0,0,0]]}
 };
 const LUT=[], rampe=(R,a)=>{ const U=new Uint32Array(256); for(let i=0;i<256;i++){ const l=i/255; let k=0; while(k<R.length-2&&l>R[k+1][0]) k++; const A=R[k],B=R[k+1],u=clamp((l-A[0])/(B[0]-A[0]),0,1), z=c=>Math.round(255*clamp(A[c]+(B[c]-A[c])*u,0,1)); U[i]=((a<<24)|(z(3)<<16)|(z(2)<<8)|z(1))>>>0; } return U; };
 for(const m in ENCRES0) LUT[m]=rampe(ENCRES0[m].slice(1),ENCRES0[m][0]*255);
-/* un ruban : sa couleur, plus claire dans la lumière, qui vire au bleu nuit dans l'ombre du tube */
-let RUBS=[], NR=6; const ruban=c=>{ const U=new Uint32Array(256); for(let i=0;i<256;i++){ const l=i/255, f=clamp(1.42-.86*l,.30,1), o=clamp((.22-l)/.22,0,1), z=(v,p)=>Math.round(255*clamp(v*f+p*o,0,1)); U[i]=((z(c[2],-.25)<<16)|(z(c[1],.62)<<8)|z(c[0],.40))>>>0; } return U; };
-function encresDe(n){ const q=LUM2[n]; LUT[CIEL]=rampe(q.ciel,0); LUT[MER]=rampe(q.mer,0); RUBS=q.rub.map(ruban); NR=RUBS.length; }
+/* l'eau de la vague : une couleur du creux (0) à la crête (1), plus claire dans la lumière, bleu nuit au fond du tube */
+const EAUX={
+  couchant:[[0,0,.52,0],[.22,.02,.95,0],[.46,.10,.90,0],[.66,.52,.55,0],[.84,.92,.06,0],[.94,.70,0,.42],[1,.18,0,.80]],
+  aube:[[0,0,.42,0],[.22,.04,.80,0],[.46,.10,.70,0],[.66,.40,.40,0],[.84,.70,.05,0],[.94,.50,0,.30],[1,.10,0,.58]],
+  jour:[[0,0,.50,0],[.22,0,.98,0],[.50,0,.84,0],[.72,.04,.46,.02],[.88,.30,.10,.02],[.95,.26,0,.40],[1,.04,0,.78]],
+  orage:[[0,.18,.66,0],[.22,.46,.98,0],[.46,.46,.92,0],[.66,.66,.62,0],[.84,.95,.12,0],[.94,.78,0,.30],[1,.24,0,.62]],
+  lune:[[0,.3,.8,0],[.4,.6,.98,0],[.8,.5,.5,0],[1,.3,.1,.2]]
+};
+let EAU=new Uint32Array(256*64);
+function melangeEau(R){ const U=new Uint32Array(256*64); for(let u=0;u<256;u++){ const x=u/255; let c; { let k=0; while(k<R.length-2&&x>R[k+1][0]) k++; const A=R[k],B=R[k+1],w=ease((x-A[0])/(B[0]-A[0])); c=[1,2,3].map(i=>A[i]+(B[i]-A[i])*w); }
+    for(let j=0;j<64;j++){ const l=j/63, f=clamp(1.72-1.55*l,.30,1.05), o=clamp((.29-l)/.29,0,1), z=(v,p)=>Math.round(255*clamp(v*f+p*o,0,1)); U[u*64+j]=((z(c[2],-.35)<<16)|(z(c[1],.62)<<8)|z(c[0],.42))>>>0; } } return U; }
+function encresDe(n){ const q=LUM2[n]; LUT[CIEL]=rampe(q.ciel,0); LUT[MER]=rampe(q.mer,0); EAU=melangeEau(EAUX[n]); }
 encresDe('couchant');
 function lumiere(n){ encresDe(n); AM=LUMIERES[n]; for(const m of [CIEL,MER,ECUME,NAPPE,SOLEIL]) RAMPES[m]=AM.r&&AM.r[m]||RBASE[m]; const [a,b,c]=AM.galet, f=(v,k)=>Math.min(255,v*k)|0; for(let i=0;i<PLAGE.length;i++){ const q=PLAGE0[i]; PLAGE[i]=(0xff000000|f(q>>>16&255,c)<<16|f(q>>>8&255,b)<<8|f(q&255,a))>>>0; } semeEtoiles(); }
 function semeEtoiles(){ etoiles=[]; if(!AM.etoiles) return; const h=hasard(77); for(let i=0;i<150;i++){ const g=h(); etoiles.push([h(),Math.pow(h(),1.2)*.9,g>.93?2:g>.6?1:0,h()*6.3]); } }
@@ -233,22 +238,22 @@ function colonnes(){
     C.d=d; C.a=a; C.use=pic?.52*clamp((age-2.2)/3.2+(br(d*.55+3,v.ph[2])-.5)*.5*ease((age-2.2)/1.2),0,1):VU.fin>4?clamp((VU.fin-4.3)/2.1+(br(d*.55+3,v.ph[2])-.5)*.5*ease((VU.fin-4.3)/.8),0,1):0; C.cc=cc; C.tf=tf; C.tc=tc; C.bas=touche(cc); C.nu=nu; C.age=age; C.dresse=dresse; C.cr=cr; C.plein=HAUTEUR*VEX*SC*hh*lv; C.top=YF-C.plein*cr;
     /* la lèvre naît à la hauteur j, pas à la crête : un pli de lumière qui s'ouvre vers le haut et vers le bas */
     const nait=C.nait=ease(1+a/(.38+.30*s)), E=C.E=a<0?lerp(j,1-ep,nait):levre(kf,C.bas,1-ep)+nu*.028*Math.min(1,kf*2); C.F=a<0?lerp(j,cr,nait):cr; C.ep=ep; C.kf=kf; C.b=b; C.mo=age>0?cr:mo;
-    C.s=s; C.j=j; C.onde=.55*(brDoux(d*.8+9,T*.12)-.5)+.16*Math.sin(d*.22+v.ph[0]); } }
+    C.s=s; C.j=j; C.onde=.09*(brDoux(d*.8+9,T*.12)-.5)+.022*Math.sin(d*.22+v.ph[0]); } }
 function face(){
   const {voile}=VU; for(let x=0;x<W;x++){ const C=COL[x], {d,a,s,tf,j,E,nait,dresse,age}=C;
-    if(age>.5) continue; const y0=Math.max(0,C.top|0), w=ease((a+.50)/.70), xr=(a/tf-.62)/.66, cv=.05+(.12+.11*s)*dresse, gv=.45+.55*dresse, jv=256/j, ur=Math.tanh(Math.abs(a-.60*tf)/(.62*tf+.10)), cx2=.36*ur*ur, cw=1-ur*ur, om=(.10+.10*s)*(.35*dresse+.65*nait), pli=a<0&&dresse>.02, parti=clamp(a/.18,0,1);
+    if(age>.5) continue; const y0=Math.max(0,C.top|0), w=ease((a+.50)/.70), xr=(a/tf-.62)/.66, cv=.05+(.12+.11*s)*dresse, gv=.45+.55*dresse, jv=256/j, toit=a<=0?1:Math.max(.05,(E-C.nu*.028*Math.min(1,C.kf*2))/(1-C.ep)), fond_=clamp(a/tf,0,1), om=(.10+.10*s)*(.35*dresse+.65*nait), pli=a<0&&dresse>.02, parti=clamp(a/.18,0,1);
     for(let y=y0+(age>0?2:0),fin=Math.min(YB,H);y<fin;y++){ const q=(YF-y)/C.plein, i=y*W+x, g=(fi(d*10+q*q*13,q*11-T*6)-.5)*.20+(br(d*4.5+q*q*9,q*15-T*5)-.5)*.17;
-      let l=.46-cv*VENTRE[q<j?q*jv|0:256]+g*gv*.75, qr=q-.27*cw, fz=RUB0*Math.sqrt(cx2+qr*qr)+C.onde;
+      let l=.46-cv*VENTRE[q<j?q*jv|0:256]+g*gv*.75, fz=q/toit;
       if(q>.64) l+=(q-.64)*(.55+1.0*dresse);                                                  // le soleil à travers la crête
       if(pli){ const e=(q-j)*28, h=1-e*e*.2; if(h>0) l+=.16*dresse*h*h; if(q<E){ const z=(E-q)*10; if(z<5) l-=om/(1+z+z*z*.7); } }      // le pli à la hauteur j, l'ombre qu'il porte dessous
-      if(w>0){ const yr=(q-.42)/.50, ray=Math.sqrt(xr*xr+yr*yr), ang=Math.atan2(yr,xr);            // dans le tube : des filets d'eau qui montent et s'enroulent autour du trou
-        let z=.05+.27*ease((ray-.30)/.85)+(fi(ray*15,ang*2.4-T*1.5)-.5)*.15+(br(ray*7+20,ang*3-T*1.2)-.5)*.08; if(q<.10) z+=(.10-q)*1.4;
-        if(a>0) z-=.13*parti*clamp(1-(E-q)/.14,0,1); l=lerp(l,z,parti<1?w*lerp(ease((E-q)/.10),1,parti):w); }
+      if(w>0){ const u=Math.min(1,q/toit);                                                       // dans le tube : l'eau monte et suit la lèvre jusqu'à l'impact ; plus on va vers le fond, plus c'est sombre
+        let z=.36-.27*ease(fond_*1.05)+.17*u*u-.09*ease((.30-u)/.30)*(1-fond_)+(fi(u*13+3,d*2.2-T*1.6)-.5)*.13+(br(u*7+20,d*1.6-T*1.2)-.5)*.08;
+        if(a>0) z-=.10*parti*clamp(1-(E-q)/.10,0,1); l=lerp(l,z,parti<1?w*lerp(ease((E-q)/.10),1,parti):w); }
       if(q<.80&&a<tf){ const fil=.62*fi(d*9.5+q*5,q*5-T*2.2+20)+.38*br(d*5+q*3,q*6-T*2+50); if(fil>.56) l+=(fil-.56)*.78*(1-.55*w)*(1-ease((q-.45)/.35)); }                         // des filets d'écume aspirés dans la face
       if(q<.13) l=lerp(.40,l,lerp(q/.13,1,w*.7)); if(voile<1){ if(M[i]===SOLEIL) continue; l=lerp(L[i],l,voile); }      // au loin, l'air estompe les lignes de houle
-      put(i,l,MER); PH[i]=fz-T*.30; RF[i]=voile<1?voile:1; } }
+      { const fl=fi(d*15+q*q*22+40,q*2.4-T*1.7+3); if(fl>.585) l+=(fl-.585)*1.7*Math.sin(Math.min(1,q*1.12)*Math.PI)*(1-.45*w); }
+      put(i,l,MER); PH[i]=fz+C.onde+((fi(d*3.2+q*4,q*2.0-T*1.1+9)-.5)*.05+(br(d*1.3+q*2,q*1.4-T*.6+31)-.5)*.12)*Math.min(1,q*3); RF[i]=voile<1?voile:1; } }
 }
-const RUB0=6.6;      // combien de rubans : des arches emboîtées autour du tube, qui s'allongent en lignes sur l'épaule
 /* le pied de la vague : la face s'étale dans l'eau plate, l'eau plate remonte dans la face, sans ligne droite entre les deux */
 let RA=new Float32Array(0), RM=new Uint8Array(0);
 function raccord(){
@@ -258,7 +263,7 @@ function raccord(){
     for(let j=0;j<n;j++){ const i=(YB-h+j)*W+x; if(M[i]===BRUT) break; const w=ease(clamp(.5+(j-h-on-2*k)/(1.5*h),0,1)), mi=n-1-j;
       const f=j<h?RA[j*W+x]:RA[Math.max(0,h-3-((j-h)*.55|0))*W+x], g=j>=h?RA[j*W+x]:RM[mi*W+x]===MER?RA[mi*W+x]:.40;      // chacune prolonge l'autre en miroir
       if(M[i]===SOLEIL){ if(w>.62) continue; M[i]=MER; L[i]=lerp(f,.46,w); continue; }
-      L[i]=lerp(f,g,w)-.05*(1-tub)*Math.exp(-Math.pow((j-h-on)/(5*k),2)); { const u=j<h?RF[i]:RF[(YB-1)*W+x]; if(j>=h) PH[i]=PH[(YB-1)*W+x]-(j-h)*.03/k; RF[i]=(j<h?u:Math.min(1,u+.0))*(1-w); } } }
+      L[i]=lerp(f,g,w)-.05*(1-tub)*Math.exp(-Math.pow((j-h-on)/(5*k),2)); { const u=j<h?RF[i]:RF[(YB-1)*W+x]; if(j>=h) PH[i]=0; RF[i]=(j<h?u:Math.min(1,u+.0))*(1-w); } } }
 }
 /* La traînée : la vague avance, l'écume qu'elle a brassée reste posée sur l'eau. Pleine juste derrière elle, puis elle se troue, il reste un filet, puis plus rien. o : l'âge, en secondes */
 function depose(i,o,u,w,x,y){
@@ -601,7 +606,7 @@ const GAL=new Uint32Array(256); for(let i=0;i<256;i++){ const l=i/255; GAL[i]=(M
 const maxi=(a,b)=>{ const r=Math.max(a&255,b&255),g=Math.max(a>>>8&255,b>>>8&255),j=Math.max(a>>>16&255,b>>>16&255); return (j<<16|g<<8|r)>>>0; }, mele=(a,b,u)=>{ const v=1-u; return (((a>>>16&255)*v+(b>>>16&255)*u&255)<<16|((a>>>8&255)*v+(b>>>8&255)*u&255)<<8|((a&255)*v+(b&255)*u&255))>>>0; };
 function peindre(){ for(let i=0,n=W*H;i<n;i++){ const m=M[i]; if(m===BRUT){ const c=buf[i]; enc32[i]=GAL[((c&255)*77+(c>>>8&255)*150+(c>>>16&255)*29)>>>8]; continue; }
     const l=L[i], q=l<=0?0:l>=1?255:l*255|0;
-    if(m===MER){ const f=RF[i]; let e=LUT[MER][q]; if(f>.01){ const p=PH[i]+600, b=Math.floor(p), z=p-b, R=RUBS[b%NR]; let v=R[q]; if(z<.09) v=maxi(v,RUBS[(b+NR-1)%NR][q]); e=f>=1?v:mele(e,v,f); } enc32[i]=e; continue; }
+    if(m===MER){ const f=RF[i]; let e=LUT[MER][q]; if(f>.01){ const p=PH[i], v=EAU[(p<=0?0:p>=1?255:p*255|0)*64+(q>>2)]; e=f>=1?v:mele(e,v,f); } enc32[i]=e; continue; }
     enc32[i]=LUT[m][q]; } }
 function dessiner(dt){
   RF.fill(0); hx.setTransform(1,0,0,1,0,0); hx.clearRect(0,0,hud.width,hud.height); if(S.phase==='attente'||S.phase==='plonge') accueil(dt); else vagueScene(dt); if(AM.pluie) orage(dt); balayer(dt); peindre();
