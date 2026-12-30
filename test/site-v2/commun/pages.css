@@ -1,16 +1,18 @@
-/* les pages : la mer en haut, le papier dessous. Un titre, le texte, pas de vignettes */
-.page{background:var(--papier);color:var(--nuit);font-family:"Londrina Solid",sans-serif;font-weight:400;font-size:clamp(21px,5.9vw,25px);line-height:1.3;letter-spacing:.012em;display:block;position:relative}
-#mer{position:absolute;top:0;left:0;width:100%;height:clamp(290px,43vh,400px);display:block}
-.page h1{position:relative;padding:0;margin:0;height:clamp(290px,43vh,400px);display:flex;align-items:flex-end;box-sizing:border-box;padding-bottom:clamp(40px,7.2vh,66px);font-size:1em}
-.page h1 img{display:block;height:clamp(56px,16.6vw,104px);width:auto;max-width:100%;object-fit:contain;object-position:left bottom;margin-left:-8px}
-.page main{padding:14px 0 44px;gap:13px;max-width:27em}
-.page main b{font-weight:900;color:var(--nuit)}.page main small{opacity:1;font-size:.82em}
-.page .gros{font-weight:900;font-size:1.72em;line-height:1.04;color:var(--corail)}
-.page h2{font-weight:900;font-size:1.46em;line-height:1.05;color:var(--corail);padding-top:24px}
-.page main a,.page footer a{color:var(--nuit);text-decoration-color:var(--rose);text-decoration-thickness:4px;text-underline-offset:.2em}
-.page .va a{font-weight:900;font-size:1.4em}.page main a:focus-visible,.page footer a:focus-visible{outline-color:var(--rose)}
-@media (hover:hover){.page main a:hover,.page footer a:hover{color:var(--corail)}}
-.page dl{margin:0}.page dl div{border-top:3px solid var(--nuit);grid-template-columns:4.6em 1fr}.page dl div:last-child{border-bottom:3px solid var(--nuit)}.page dt{color:var(--corail);font-weight:900}.page dd{font-weight:900;font-size:1.2em;line-height:1.1}.page dd small{font-weight:400}
-.page .part li{border-top:3px solid var(--nuit)}.page .part b{text-decoration-color:var(--rose);text-decoration-thickness:4px}.page .part small{font-weight:400;font-size:.66em!important}
-.page footer{border-top:3px solid var(--nuit);font-size:.86em}
-@media (min-width:900px){.page{font-size:25px;padding-left:max(48px,calc(50vw - 470px));padding-right:max(48px,calc(50vw - 470px))}#mer,.page h1{height:min(46vh,430px)}.page h1{position:relative;padding-top:0;font-size:1em}.page h1 img{height:118px}.page main{padding:20px 0 60px}.page .fdpl{left:26px;position:absolute}}
+/* les pages : une feuille imprimée, un titre, le texte. Pas d'image */
+.page{--encre:#2f2c78;--fort:#2f2c78;--filet:#2f2c78;background:var(--papier);color:var(--encre);font-family:"Londrina Solid",sans-serif;font-weight:400;font-size:clamp(21px,5.9vw,25px);line-height:1.3;letter-spacing:.012em;display:block;position:relative;overflow-x:hidden}
+#fond{position:absolute;top:0;left:0;width:100%;display:block;pointer-events:none}
+.page h1,.page main,.page footer{position:relative}
+.page h1{margin:0;padding:clamp(112px,19vh,170px) 0 0;font-size:1em}
+.page h1 img{display:block;height:clamp(64px,19vw,122px);width:auto;max-width:calc(100% + 8px);object-fit:contain;object-position:left bottom;margin-left:-8px}
+.page main{padding:26px 0 60px;gap:13px;max-width:27em}
+.page main b{font-weight:900;color:inherit}.page main small{opacity:1;font-size:.82em}
+.page .gros{font-weight:900;font-size:1.8em;line-height:1.04;color:var(--fort)}
+.page h2{font-weight:900;font-size:1.5em;line-height:1.05;color:var(--fort);padding-top:24px}
+.page main a,.page footer a{color:inherit;text-decoration-color:var(--trait,var(--rose));text-decoration-thickness:4px;text-underline-offset:.2em}
+.page .va a{font-weight:900;font-size:1.4em}.page main a:focus-visible,.page footer a:focus-visible{outline-color:var(--encre)}
+.p-infos,.p-partenaires,.p-contact,.p-mentions{--fort:#e23f97}.p-programme{--trait:var(--rose)}.p-asso{--trait:var(--jaune)}.p-contact{--trait:var(--bleu)}.p-infos{--trait:var(--bleu)}
+@media (hover:hover){.page main a:hover,.page footer a:hover{color:inherit;text-decoration-thickness:7px}}
+.page dl{margin:0}.page dl div{border-top:3px solid var(--filet);grid-template-columns:4.6em 1fr}.page dl div:last-child{border-bottom:3px solid var(--filet)}.page dt{color:var(--fort);font-weight:900}.page dd{font-weight:900;font-size:1.2em;line-height:1.1}.page dd small{font-weight:400}
+.page .part li{border-top:3px solid var(--filet)}.page .part b{text-decoration-color:var(--trait,var(--rose));text-decoration-thickness:4px}.page .part small{font-weight:400;font-size:.66em!important}
+.page footer{border-top:3px solid var(--filet);font-size:.86em;padding-bottom:max(120px,calc(env(safe-area-inset-bottom,0px) + 110px))}
+@media (min-width:900px){.page{font-size:25px;padding-left:max(48px,calc(50vw - 470px));padding-right:max(48px,calc(50vw - 470px))}.page h1{position:relative;padding-top:150px;font-size:1em}.page h1 img{height:138px}.page main{padding:34px 0 70px}.page .fdpl{left:26px;position:absolute}}

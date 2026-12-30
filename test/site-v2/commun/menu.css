@@ -1,5 +1,5 @@
 /* le menu et le logo de la Fête, sur le papier de l'affiche */
-.fdpl svg path{stroke:var(--nuit)}.fdpl{filter:drop-shadow(0 0 0 var(--papier))}
+.fdpl svg path{stroke:#2f2c78}.mbtn .m0 path:nth-child(1){fill:#2f2c78}.mbtn .m0 path:nth-child(2),.mbtn .m0 path:nth-child(3){fill:var(--papier)}.mbtn .m1{fill:var(--rose);stroke:#2f2c78}
 .mbtn:focus-visible,.menu a:focus-visible,.menu button:focus-visible,.fdpl:focus-visible,.play:focus-visible,.share:focus-visible{outline:3px solid var(--rose)}
 .menu{font-family:"Londrina Solid",sans-serif;font-weight:900;color:var(--nuit);text-shadow:var(--bord);background:rgba(251,250,245,.80) var(--points)}
 .page .menu{background:var(--papier) var(--points)}

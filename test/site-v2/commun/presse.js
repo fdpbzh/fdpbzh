@@ -13,7 +13,7 @@ var FRAG=[
 '  float b=clamp(L.r/1.757,0.,1.); float r=clamp((L.g-.441*b)/.788,0.,1.), j=clamp((L.b-.238*b-.294*r)/1.237,0.,1.); r=clamp((L.g-.441*b-.056*j)/.788,0.,1.); float v=max(0.,min(b,j)-r)*J.z; return vec3(r+v*.42,b-v*.8,j-v*.25); }',
 'float ma(vec2 q){ return A>.5?texture2D(M,clamp(q/T,0.,1.)).a:0.; }',
 'float encre(float d,float a,vec2 q,float c,float s,float g){ float t=trame(q,c,s,P), t2=trame(q,c,s,P*.56), l=1.9/P*R, l2=1.9/(P*.56)*R;',
-'  float x=clamp(d*1.06-.03,0.,1.), k=mix(smoothstep(-l,l,x-t),mix(smoothstep(-l2,l2,x-t2),d,.72),a); k=mix(k,1.,smoothstep(.84,.97,d)); k*=step(.012,d); return k*(1.-g*mix(.42,.16,a)); }',
+'  float x=clamp(d*1.06-.03,0.,1.), k=mix(smoothstep(-l,l,x-t),mix(smoothstep(-l2,l2,x-t2),d,.72),a); k=mix(k,1.,smoothstep(.84,.97,d)); k*=smoothstep(.004,.10,d); return k*(1.-g*mix(.42,.16,a)); }',
 'void main(){ vec2 q=vec2(v.x,1.-v.y)*T, m=vec2(S,S*.8); float a=ma(q); m*=mix(1.,.35,a);',
 '  vec3 c0=lit(q+m*vec2(-.55,-.45)), c1=lit(q+m*vec2(.55,.45)), c2=lit(q+m*vec2(-.1,.6));',
 '  if(A>.5&&a<.5){ float w=0.; w=max(w,ma(q+vec2(O,0.))); w=max(w,ma(q-vec2(O,0.))); w=max(w,ma(q+vec2(0.,O))); w=max(w,ma(q-vec2(0.,O))); vec2 e=vec2(O,O)*.72; w=max(w,ma(q+e)); w=max(w,ma(q-e)); e.x=-e.x; w=max(w,ma(q+e)); w=max(w,ma(q-e)); if(w>.5){ c0=c1=c2=vec3(0.); } }',
